@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package household.v1;
+
+option go_package = "github.com/roomly/backend/proto/household/v1;householdv1";
+
+// User represents a Roomly user
+message User {
+  int64 id = 1;
+  string email = 2;
+  string name = 3;
+  string phone = 4;
+  string icon_color = 5;
+}
+
+// Household represents a shared living space
+message Household {
+  int64 id = 1;
+  string name = 2;
+  string type = 3; // "university", "family", etc.
+  bool manage_groceries = 4;
+  bool manage_chores = 5;
+  bool manage_debts = 6;
+}
+
+message CreateAccountRequest {
+  string email = 1;
+  string password = 2;
+  string name = 3;
+}
+
+message CreateAccountResponse {
+  User user = 1;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string token = 1;
+  User user = 2;
+}
+
+message CustomizeAccountRequest {
+  int64 user_id = 1;
+  string name = 2;
+  string phone = 3;
+  string icon_color = 4;
+}
+
+message CustomizeAccountResponse {
+  User user = 1;
+}
+
+message CreateHouseholdRequest {
+  int64 owner_user_id = 1;
+  string name = 2;
+  string type = 3;
+  bool manage_groceries = 4;
+  bool manage_chores = 5;
+  bool manage_debts = 6;
+}
+
+message CreateHouseholdResponse {
+  Household household = 1;
+}
+
+message InviteUserRequest {
+  int64 household_id = 1;
+  string email_to_invite = 2;
+  int64 inviter_user_id = 3;
+}
+
+message InviteUserResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message UpdateHouseholdConfigRequest {
+  int64 household_id = 1;
+  string type = 2;
+  bool manage_groceries = 3;
+  bool manage_chores = 4;
+  bool manage_debts = 5;
+}
+
+message UpdateHouseholdConfigResponse {
+  Household household = 1;
+}
+
+service HouseholdService {
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc CustomizeAccount(CustomizeAccountRequest) returns (CustomizeAccountResponse);
+  
+  rpc CreateHousehold(CreateHouseholdRequest) returns (CreateHouseholdResponse);
+  rpc InviteUser(InviteUserRequest) returns (InviteUserResponse);
+  rpc UpdateHouseholdConfig(UpdateHouseholdConfigRequest) returns (UpdateHouseholdConfigResponse);
+}
