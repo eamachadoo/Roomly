@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roomly Debug Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #d4d4d4;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            font-size: 14px;
+        }
+        h1, h2 {
+            color: #569cd6;
+            margin-top: 0;
+            font-weight: normal;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section {
+            border: 1px solid #404040;
+            padding: 15px;
+            margin-bottom: 20px;
+            background-color: #252526;
+        }
+        .form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .form-row label {
+            width: 160px;
+            color: #9cdcfe;
+            flex-shrink: 0;
+        }
+        input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
+            background-color: #3c3c3c;
+            color: #d4d4d4;
+            border: 1px solid #555;
+            padding: 4px 8px;
+            font-family: inherit;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+        input[type="checkbox"] {
+            margin-right: 8px;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        button {
+            background-color: #0e639c;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            cursor: pointer;
+            font-family: inherit;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #1177bb;
+        }
+        .output {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #1e1e1e;
+            border: 1px solid #404040;
+            color: #ce9178;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .hidden {
+            display: none;
+        }
+        .error-text {
+            color: #f44747;
+        }
+        .global-cfg {
+            border-left: 3px solid #c586c0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>[ Roomly Backend Debugger ]</h1>
+        <p style="color:#6a9955;">// Edit global variables below. Responses output directly to their respective blocks.</p>
+
+        <!-- Global Configuration -->
+        <div class="section global-cfg">
+            <h2>[GLOBAL_STATE]</h2>
+            <div class="form-row">
+                <label>API_BASE_URL:</label>
+                <input type="text" id="apiUrl" value="http://localhost:8080/api/v1">
+            </div>
+            <div class="form-row">
+                <label>JWT_TOKEN:</label>
+                <input type="text" id="token" placeholder="<empty>">
+            </div>
+            <div class="form-row">
+                <label>ACTIVE_HOUSEHOLD_ID:</label>
+                <input type="number" id="globalHouseholdId" placeholder="0">
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- Column 1 -->
+            <div>
+                <!-- 1. Register -->
+                <div class="section">
+                    <h2>[POST /register]</h2>
+                    <div class="form-row"><label>name:</label><input type="text" id="regName" value="John Doe"></div>
+                    <div class="form-row"><label>email:</label><input type="email" id="regEmail" value="test@roomly.app"></div>
+                    <div class="form-row"><label>password:</label><input type="text" id="regPass" value="password123"></div>
+                    <button onclick="register()">EXECUTE</button>
+                    <pre id="regOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 2. Login -->
+                <div class="section">
+                    <h2>[POST /login]</h2>
+                    <div class="form-row"><label>email:</label><input type="email" id="loginEmail" value="test@roomly.app"></div>
+                    <div class="form-row"><label>password:</label><input type="text" id="loginPass" value="password123"></div>
+                    <button onclick="login()">EXECUTE</button>
+                    <pre id="loginOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 3. Customize Account -->
+                <div class="section">
+                    <h2>[PUT /account] *</h2>
+                    <div class="form-row"><label>name:</label><input type="text" id="accName" value="Johnathan Doe"></div>
+                    <div class="form-row"><label>phone:</label><input type="text" id="accPhone" value="+351912345678"></div>
+                    <div class="form-row"><label>icon_color:</label><input type="text" id="accColor" value="#FF5733"></div>
+                    <button onclick="customizeAccount()">EXECUTE</button>
+                    <pre id="accOutput" class="output hidden"></pre>
+                </div>
+            </div>
+
+            <!-- Column 2 -->
+            <div>
+                <!-- 4. Create Household -->
+                <div class="section">
+                    <h2>[POST /households] *</h2>
+                    <div class="form-row"><label>name:</label><input type="text" id="hhName" value="SC25 Dream House"></div>
+                    <div class="form-row">
+                        <label>type:</label>
+                        <select id="hhType">
+                            <option value="university">university</option>
+                            <option value="family">family</option>
+                            <option value="friends">friends</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>modules:</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="hhGroceries" checked> groceries</label>
+                            <label><input type="checkbox" id="hhChores" checked> chores</label>
+                            <label><input type="checkbox" id="hhDebts" checked> debts</label>
+                        </div>
+                    </div>
+                    <button onclick="createHousehold()">EXECUTE</button>
+                    <pre id="hhOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 5. Invite User -->
+                <div class="section">
+                    <h2>[POST /households/invite] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="invHouseId" value=""></div>
+                    <div class="form-row"><label>email_to_invite:</label><input type="email" id="invEmail" value="jane@roomly.app"></div>
+                    <button onclick="inviteUser()">EXECUTE</button>
+                    <pre id="invOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 6. Update Household Config -->
+                <div class="section">
+                    <h2>[PUT /households/config] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="updHouseId" value=""></div>
+                    <div class="form-row">
+                        <label>type:</label>
+                        <select id="updType">
+                            <option value="family">family</option>
+                            <option value="university">university</option>
+                            <option value="friends">friends</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>modules:</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="updGroceries"> groceries</label>
+                            <label><input type="checkbox" id="updChores"> chores</label>
+                            <label><input type="checkbox" id="updDebts" checked> debts</label>
+                        </div>
+                    </div>
+                    <button onclick="updateConfig()">EXECUTE</button>
+                    <pre id="updOutput" class="output hidden"></pre>
+                </div>
+            </div>
+        </div>
+        <p style="color:#6a9955; text-align:center;">* Requires JWT_TOKEN</p>
+    </div>
+
+    <script>
+        const getApiUrl = () => document.getElementById('apiUrl').value;
+        const getToken = () => document.getElementById('token').value;
+        const setToken = (val) => document.getElementById('token').value = val;
+        const setHouseholdId = (val) => { 
+            document.getElementById('globalHouseholdId').value = val; 
+            document.getElementById('invHouseId').value = val; 
+            document.getElementById('updHouseId').value = val; 
+        };
+
+        function drawOutput(id, data, error = false) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden', 'error-text');
+            if (error) el.classList.add('error-text');
+            el.textContent = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+        }
+
+        async function fetchAPI(endpoint, method, body, outputId, auth = false) {
+            drawOutput(outputId, `> ${method} ${endpoint}\n> Executing...`);
+            const headers = { 'Content-Type': 'application/json' };
+            if (auth) {
+                const tk = getToken();
+                if (!tk) return drawOutput(outputId, "ERR: missing JWT_TOKEN", true);
+                headers['Authorization'] = `Bearer ${tk}`;
+            }
+
+            try {
+                const reqBody = body ? JSON.stringify(body) : null;
+                const res = await fetch(`${getApiUrl()}${endpoint}`, { method, headers, body: reqBody });
+                let data;
+                const contentType = res.headers.get("content-type");
+                if (contentType && contentType.includes("application/json")) {
+                    data = await res.json();
+                } else {
+                    data = await res.text();
+                }
+
+                if (!res.ok) {
+                    drawOutput(outputId, `HTTP ${res.status}\n\n${JSON.stringify(data, null, 2)}`, true);
+                    return null;
+                }
+                
+                drawOutput(outputId, data);
+                return data;
+            } catch (err) {
+                drawOutput(outputId, "CORS or Network ERR: " + err.message, true);
+                return null;
+            }
+        }
+
+        async function register() {
+            await fetchAPI('/register', 'POST', {
+                name: document.getElementById('regName').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value
+            }, 'regOutput');
+        }
+
+        async function login() {
+            const res = await fetchAPI('/login', 'POST', {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPass').value
+            }, 'loginOutput');
+            if (res?.token) setToken(res.token);
+        }
+
+        async function customizeAccount() {
+            await fetchAPI('/account', 'PUT', {
+                name: document.getElementById('accName').value,
+                phone: document.getElementById('accPhone').value,
+                icon_color: document.getElementById('accColor').value
+            }, 'accOutput', true);
+        }
+
+        async function createHousehold() {
+            const res = await fetchAPI('/households', 'POST', {
+                name: document.getElementById('hhName').value,
+                type: document.getElementById('hhType').value,
+                manage_groceries: document.getElementById('hhGroceries').checked,
+                manage_chores: document.getElementById('hhChores').checked,
+                manage_debts: document.getElementById('hhDebts').checked
+            }, 'hhOutput', true);
+            if (res?.household?.id) setHouseholdId(res.household.id);
+            else if (res?.id) setHouseholdId(res.id);
+        }
+
+        async function inviteUser() {
+            await fetchAPI('/households/invite', 'POST', {
+                household_id: parseInt(document.getElementById('invHouseId').value) || 0,
+                email_to_invite: document.getElementById('invEmail').value
+            }, 'invOutput', true);
+        }
+
+        async function updateConfig() {
+            await fetchAPI('/households/config', 'PUT', {
+                household_id: parseInt(document.getElementById('updHouseId').value) || 0,
+                type: document.getElementById('updType').value,
+                manage_groceries: document.getElementById('updGroceries').checked,
+                manage_chores: document.getElementById('updChores').checked,
+                manage_debts: document.getElementById('updDebts').checked
+            }, 'updOutput', true);
+        }
+    </script>
+</body>
+</html>

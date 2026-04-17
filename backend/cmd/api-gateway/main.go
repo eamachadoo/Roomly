@@ -23,6 +23,18 @@ func main() {
 
 	router := gin.Default()
 
+	// Basic CORS to allow the barebones frontend to interface with it
+	router.Use(func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+		c.Next()
+	})
+
 	api := router.Group("/api/v1")
 	{
 		api.POST("/register", h.RegisterAccount)

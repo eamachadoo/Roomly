@@ -1,4 +1,4 @@
-.PHONY: generate run-gateway run-household run kill
+.PHONY: generate run-gateway run-household run kill run-frontend
 
 generate:
 	protoc --go_out=. --go_opt=paths=source_relative \
@@ -10,6 +10,10 @@ run-gateway:
 
 run-household:
 	go run cmd/household-service/main.go
+
+run-frontend:
+	@echo "Starting barebones frontend on http://localhost:3000"
+	python3 -m http.server 3000 --directory scripts/frontend
 
 run:
 	@echo "Starting Database..."
