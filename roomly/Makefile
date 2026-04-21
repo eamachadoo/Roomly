@@ -1,15 +1,19 @@
 .PHONY: generate run-gateway run-household run kill run-frontend
 
+BACKEND_DIR = backend
+
 generate:
-	protoc --go_out=. --go_opt=paths=source_relative \
-	       --go-grpc_out=. --go-grpc_opt=paths=source_relative \
+	@echo "Generating Go code from Proto..."
+	protoc --proto_path=. \
+		   --go_out=$(BACKEND_DIR) --go_opt=paths=source_relative \
+	       --go-grpc_out=$(BACKEND_DIR) --go-grpc_opt=paths=source_relative \
 	       proto/household/v1/household.proto
 
 run-gateway:
-	go run cmd/api-gateway/main.go
+	cd $(BACKEND_DIR) && go run cmd/api-gateway/main.go
 
 run-household:
-	go run cmd/household-service/main.go
+	cd $(BACKEND_DIR) && go run cmd/household-service/main.go
 
 run-frontend:
 	@echo "Starting barebones frontend on http://localhost:3000"
