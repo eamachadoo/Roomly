@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/roomly/backend/pkg/auth"
-	pb "github.com/roomly/backend/proto/household/v1"
+	"github.com/FEUP-LGP-2026/SC25/backend/pkg/auth"
+	pb "github.com/FEUP-LGP-2026/SC25/backend/proto/household/v1"
 	"golang.org/x/crypto/bcrypt"
 )
 

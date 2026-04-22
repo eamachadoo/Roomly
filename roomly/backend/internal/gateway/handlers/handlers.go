@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	pb "github.com/roomly/backend/proto/household/v1"
+	pb "github.com/FEUP-LGP-2026/SC25/backend/proto/household/v1"
 )
 
 type GatewayHandler struct {

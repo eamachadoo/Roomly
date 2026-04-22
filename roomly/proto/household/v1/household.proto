@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package household.v1;
 
-option go_package = "github.com/roomly/backend/proto/household/v1;householdv1";
+option go_package = "github.com/FEUP-LGP-2026/SC25/backend/proto/household/v1;householdv1";
 
 // User represents a Roomly user
 message User {

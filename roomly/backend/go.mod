@@ -1,4 +1,4 @@
-module github.com/roomly/backend
+module github.com/FEUP-LGP-2026/SC25/backend
 
 go 1.26.2
 
