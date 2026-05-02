@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: roomly_db
+    environment:
+      POSTGRES_USER: roomly
+      POSTGRES_PASSWORD: roomly_password
+      POSTGRES_DB: roomly
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
