@@ -28,7 +28,6 @@ type User struct {
 	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Phone         string                 `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
-	IconColor     string                 `protobuf:"bytes,5,opt,name=icon_color,json=iconColor,proto3" json:"icon_color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -87,13 +86,6 @@ func (x *User) GetName() string {
 func (x *User) GetPhone() string {
 	if x != nil {
 		return x.Phone
-	}
-	return ""
-}
-
-func (x *User) GetIconColor() string {
-	if x != nil {
-		return x.IconColor
 	}
 	return ""
 }
@@ -867,14 +859,12 @@ var File_proto_household_v1_household_proto protoreflect.FileDescriptor
 
 const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\n" +
-	"\"proto/household/v1/household.proto\x12\fhousehold.v1\"u\n" +
+	"\"proto/household/v1/household.proto\x12\fhousehold.v1\"V\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
-	"\x05phone\x18\x04 \x01(\tR\x05phone\x12\x1d\n" +
-	"\n" +
-	"icon_color\x18\x05 \x01(\tR\ticonColor\"\xb6\x01\n" +
+	"\x05phone\x18\x04 \x01(\tR\x05phone\"\xb6\x01\n" +
 	"\tHousehold\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +

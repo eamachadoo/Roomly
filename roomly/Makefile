@@ -1,6 +1,7 @@
 .PHONY: generate run-gateway run-household run kill run-frontend
 
 BACKEND_DIR = backend
+FRONTEND_DIR = frontend
 
 generate:
 	@echo "Generating Go code from Proto..."
@@ -16,8 +17,8 @@ run-household:
 	cd $(BACKEND_DIR) && go run cmd/household-service/main.go
 
 run-frontend:
-	@echo "Starting barebones frontend on http://localhost:3000"
-	python3 -m http.server 3000 --directory scripts/frontend
+	@echo "Starting Roomly Expo Development Server..."
+	cd $(FRONTEND_DIR) && npx expo start
 
 run:
 	@echo "Starting Database..."
@@ -27,6 +28,9 @@ run:
 	@sleep 2
 	@echo "Starting API Gateway (background)..."
 	$(MAKE) run-gateway &
+	@sleep 2
+	@echo "Starting Expo Frontend..."
+	$(MAKE) run-frontend
 	@echo "All services running! Use 'make kill' to terminate them."
 
 kill:

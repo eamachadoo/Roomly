@@ -10,7 +10,6 @@ message User {
   string email = 2;
   string name = 3;
   string phone = 4;
-  string icon_color = 5;
 }
 
 // Household represents a shared living space

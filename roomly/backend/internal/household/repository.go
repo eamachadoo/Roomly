@@ -26,7 +26,7 @@ func NewRepository(dsn string) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) CreateUser(email, password, name string) (*User, error) {
+func (r *Repository) CreateUser(email, password, phone string) (*User, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
@@ -35,7 +35,7 @@ func (r *Repository) CreateUser(email, password, name string) (*User, error) {
 	user := &User{
 		Email:    email,
 		Password: string(hashedPassword),
-		Name:     name,
+		Phone:     phone,
 	}
 
 	if err := r.db.Create(user).Error; err != nil {
@@ -55,6 +55,15 @@ func (r *Repository) GetUserByEmail(email string) (*User, error) {
 func (r *Repository) GetUserByID(id uint) (*User, error) {
 	var user User
 	if err := r.db.First(&user, id).Error; err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (r *Repository) GetUserByIdentifier(identifier string) (*User, error) {
+	var user User
+	err := r.db.Where("email = ? OR phone = ?", identifier, identifier).First(&user).Error
+	if err != nil {
 		return nil, err
 	}
 	return &user, nil

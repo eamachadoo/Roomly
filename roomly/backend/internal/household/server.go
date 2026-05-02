@@ -42,7 +42,7 @@ func convertHousehold(h *Household) *pb.Household {
 
 func (s *Server) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountResponse, error) {
 	log.Printf("[MOCK NOTIFICATION] Creating account for email: %s", req.Email)
-	user, err := s.repo.CreateUser(req.Email, req.Password, req.Name)
+	user, err := s.repo.CreateUser(req.Email, req.Password, req.Phone)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
@@ -53,14 +53,14 @@ func (s *Server) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest
 }
 
 func (s *Server) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
-	user, err := s.repo.GetUserByEmail(req.Email)
+	user, err := s.repo.GetUserByIdentifier(req.Email)
 	if err != nil {
-		return nil, fmt.Errorf("invalid email or password")
+		return nil, fmt.Errorf("invalid email/phone or password")
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password))
 	if err != nil {
-		return nil, fmt.Errorf("invalid email or password")
+		return nil, fmt.Errorf("invalid email/phone or password")
 	}
 
 	token, err := auth.GenerateJWT(user.ID, user.Email)

@@ -1,0 +1,40 @@
+import { API_CONFIG } from './config';
+
+
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  phone: string;
+  icon_color: string;
+}
+
+export interface AuthResponse {
+  token?: string;
+  user: User;
+}
+
+export const api = {
+  async register(email: string, password: string, phone: string): Promise<AuthResponse> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.REGISTER}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, name: '', phone }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+    return data;
+  },
+
+  async login(email: string, password: string): Promise<AuthResponse> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.LOGIN}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    return data;
+  },
+};
