@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net"
+	"os"
 
 	"github.com/roomly/backend/internal/household"
 	pb "github.com/roomly/backend/proto/household/v1"
@@ -10,7 +11,11 @@ import (
 )
 
 func main() {
-	dsn := "host=localhost user=roomly password=roomly_password dbname=roomly port=5432 sslmode=disable TimeZone=UTC"
+	dbHost := os.Getenv("DB_HOST")
+	if dbHost == "" {
+		dbHost = "localhost"
+	}
+	dsn := "host=" + dbHost + " user=roomly password=roomly_password dbname=roomly port=5432 sslmode=disable TimeZone=UTC"
 	repo := household.NewRepository(dsn)
 	server := household.NewServer(repo)
 

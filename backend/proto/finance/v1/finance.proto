@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package finance.v1;
+
+option go_package = "github.com/roomly/backend/proto/finance/v1;financev1";
+
+message Expense {
+  int64 id = 1;
+  int64 household_id = 2;
+  int64 paid_by_user_id = 3;
+  double amount = 4;
+  string description = 5;
+  string date = 6;
+}
+
+message Debt {
+  int64 from_user_id = 1;
+  int64 to_user_id = 2;
+  double amount = 3;
+}
+
+message Balance {
+  int64 user_id = 1;
+  double amount = 2; // Positive means they are owed, negative means they owe
+}
+
+message PaymentProfile {
+  int64 user_id = 1;
+  string payment_method = 2; // e.g. "MBWay", "Revolut"
+  string account_identifier = 3; // e.g. Phone number or tag
+}
+
+message LogExpenseRequest {
+  int64 household_id = 1;
+  int64 paid_by_user_id = 2;
+  double amount = 3;
+  string description = 4;
+  string date = 5;
+  repeated int64 split_among_user_ids = 6; // Which users are splitting this expense
+}
+
+message LogExpenseResponse {
+  Expense expense = 1;
+}
+
+message GetHouseholdBalanceRequest {
+  int64 household_id = 1;
+}
+
+message GetHouseholdBalanceResponse {
+  repeated Balance balances = 1;
+}
+
+message GetUserDebtsRequest {
+  int64 household_id = 1;
+  int64 user_id = 2;
+}
+
+message GetUserDebtsResponse {
+  repeated Debt debts = 1;
+}
+
+message AddPaymentMethodRequest {
+  PaymentProfile profile = 1;
+}
+
+message AddPaymentMethodResponse {
+  bool success = 1;
+}
+
+message SettleDebtRequest {
+  int64 household_id = 1;
+  int64 from_user_id = 2;
+  int64 to_user_id = 3;
+  double amount = 4;
+}
+
+message SettleDebtResponse {
+  bool success = 1;
+}
+
+service FinanceService {
+  rpc LogExpense(LogExpenseRequest) returns (LogExpenseResponse);
+  rpc GetHouseholdBalance(GetHouseholdBalanceRequest) returns (GetHouseholdBalanceResponse);
+  rpc GetUserDebts(GetUserDebtsRequest) returns (GetUserDebtsResponse);
+  rpc AddPaymentMethod(AddPaymentMethodRequest) returns (AddPaymentMethodResponse);
+  rpc SettleDebt(SettleDebtRequest) returns (SettleDebtResponse);
+}

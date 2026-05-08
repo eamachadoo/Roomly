@@ -107,6 +107,7 @@ type Household struct {
 	ManageGroceries bool                   `protobuf:"varint,4,opt,name=manage_groceries,json=manageGroceries,proto3" json:"manage_groceries,omitempty"`
 	ManageChores    bool                   `protobuf:"varint,5,opt,name=manage_chores,json=manageChores,proto3" json:"manage_chores,omitempty"`
 	ManageDebts     bool                   `protobuf:"varint,6,opt,name=manage_debts,json=manageDebts,proto3" json:"manage_debts,omitempty"`
+	Members         []*User                `protobuf:"bytes,7,rep,name=members,proto3" json:"members,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -181,6 +182,13 @@ func (x *Household) GetManageDebts() bool {
 		return x.ManageDebts
 	}
 	return false
+}
+
+func (x *Household) GetMembers() []*User {
+	if x != nil {
+		return x.Members
+	}
+	return nil
 }
 
 type CreateAccountRequest struct {
@@ -874,14 +882,15 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
 	"\x05phone\x18\x04 \x01(\tR\x05phone\x12\x1d\n" +
 	"\n" +
-	"icon_color\x18\x05 \x01(\tR\ticonColor\"\xb6\x01\n" +
+	"icon_color\x18\x05 \x01(\tR\ticonColor\"\xe4\x01\n" +
 	"\tHousehold\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12)\n" +
 	"\x10manage_groceries\x18\x04 \x01(\bR\x0fmanageGroceries\x12#\n" +
 	"\rmanage_chores\x18\x05 \x01(\bR\fmanageChores\x12!\n" +
-	"\fmanage_debts\x18\x06 \x01(\bR\vmanageDebts\"\\\n" +
+	"\fmanage_debts\x18\x06 \x01(\bR\vmanageDebts\x12,\n" +
+	"\amembers\x18\a \x03(\v2\x12.household.v1.UserR\amembers\"\\\n" +
 	"\x14CreateAccountRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x12\n" +
@@ -965,28 +974,29 @@ var file_proto_household_v1_household_proto_goTypes = []any{
 	(*UpdateHouseholdConfigResponse)(nil), // 13: household.v1.UpdateHouseholdConfigResponse
 }
 var file_proto_household_v1_household_proto_depIdxs = []int32{
-	0,  // 0: household.v1.CreateAccountResponse.user:type_name -> household.v1.User
-	0,  // 1: household.v1.LoginResponse.user:type_name -> household.v1.User
-	0,  // 2: household.v1.CustomizeAccountResponse.user:type_name -> household.v1.User
-	1,  // 3: household.v1.CreateHouseholdResponse.household:type_name -> household.v1.Household
-	1,  // 4: household.v1.UpdateHouseholdConfigResponse.household:type_name -> household.v1.Household
-	2,  // 5: household.v1.HouseholdService.CreateAccount:input_type -> household.v1.CreateAccountRequest
-	4,  // 6: household.v1.HouseholdService.Login:input_type -> household.v1.LoginRequest
-	6,  // 7: household.v1.HouseholdService.CustomizeAccount:input_type -> household.v1.CustomizeAccountRequest
-	8,  // 8: household.v1.HouseholdService.CreateHousehold:input_type -> household.v1.CreateHouseholdRequest
-	10, // 9: household.v1.HouseholdService.InviteUser:input_type -> household.v1.InviteUserRequest
-	12, // 10: household.v1.HouseholdService.UpdateHouseholdConfig:input_type -> household.v1.UpdateHouseholdConfigRequest
-	3,  // 11: household.v1.HouseholdService.CreateAccount:output_type -> household.v1.CreateAccountResponse
-	5,  // 12: household.v1.HouseholdService.Login:output_type -> household.v1.LoginResponse
-	7,  // 13: household.v1.HouseholdService.CustomizeAccount:output_type -> household.v1.CustomizeAccountResponse
-	9,  // 14: household.v1.HouseholdService.CreateHousehold:output_type -> household.v1.CreateHouseholdResponse
-	11, // 15: household.v1.HouseholdService.InviteUser:output_type -> household.v1.InviteUserResponse
-	13, // 16: household.v1.HouseholdService.UpdateHouseholdConfig:output_type -> household.v1.UpdateHouseholdConfigResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	0,  // 0: household.v1.Household.members:type_name -> household.v1.User
+	0,  // 1: household.v1.CreateAccountResponse.user:type_name -> household.v1.User
+	0,  // 2: household.v1.LoginResponse.user:type_name -> household.v1.User
+	0,  // 3: household.v1.CustomizeAccountResponse.user:type_name -> household.v1.User
+	1,  // 4: household.v1.CreateHouseholdResponse.household:type_name -> household.v1.Household
+	1,  // 5: household.v1.UpdateHouseholdConfigResponse.household:type_name -> household.v1.Household
+	2,  // 6: household.v1.HouseholdService.CreateAccount:input_type -> household.v1.CreateAccountRequest
+	4,  // 7: household.v1.HouseholdService.Login:input_type -> household.v1.LoginRequest
+	6,  // 8: household.v1.HouseholdService.CustomizeAccount:input_type -> household.v1.CustomizeAccountRequest
+	8,  // 9: household.v1.HouseholdService.CreateHousehold:input_type -> household.v1.CreateHouseholdRequest
+	10, // 10: household.v1.HouseholdService.InviteUser:input_type -> household.v1.InviteUserRequest
+	12, // 11: household.v1.HouseholdService.UpdateHouseholdConfig:input_type -> household.v1.UpdateHouseholdConfigRequest
+	3,  // 12: household.v1.HouseholdService.CreateAccount:output_type -> household.v1.CreateAccountResponse
+	5,  // 13: household.v1.HouseholdService.Login:output_type -> household.v1.LoginResponse
+	7,  // 14: household.v1.HouseholdService.CustomizeAccount:output_type -> household.v1.CustomizeAccountResponse
+	9,  // 15: household.v1.HouseholdService.CreateHousehold:output_type -> household.v1.CreateHouseholdResponse
+	11, // 16: household.v1.HouseholdService.InviteUser:output_type -> household.v1.InviteUserResponse
+	13, // 17: household.v1.HouseholdService.UpdateHouseholdConfig:output_type -> household.v1.UpdateHouseholdConfigResponse
+	12, // [12:18] is the sub-list for method output_type
+	6,  // [6:12] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_proto_household_v1_household_proto_init() }

@@ -30,6 +30,11 @@ func convertUser(u *User) *pb.User {
 }
 
 func convertHousehold(h *Household) *pb.Household {
+	var members []*pb.User
+	for _, u := range h.Users {
+		members = append(members, convertUser(&u))
+	}
+
 	return &pb.Household{
 		Id:              int64(h.ID),
 		Name:            h.Name,
@@ -37,6 +42,7 @@ func convertHousehold(h *Household) *pb.Household {
 		ManageGroceries: h.ManageGroceries,
 		ManageChores:    h.ManageChores,
 		ManageDebts:     h.ManageDebts,
+		Members:         members,
 	}
 }
 

@@ -1,4 +1,9 @@
 api-gateway
 household-service
+chore-service
+finance-service
 
 *.log
+
+.DS_Store
+.env

@@ -87,6 +87,7 @@ func (r *Repository) CreateHousehold(name, houseType string, ownerID uint, groce
 		if err := tx.Model(household).Association("Users").Append(&owner); err != nil {
 			return err
 		}
+		
 		return nil
 	})
 

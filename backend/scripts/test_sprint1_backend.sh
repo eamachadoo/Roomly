@@ -31,7 +31,7 @@ HOUSEHOLD_RES=$(curl -s -X POST "$API_URL/households" -H "Content-Type: applicat
   -H "Authorization: Bearer $TOKEN" \
   -d '{"name":"SC25 Dream House", "type":"university", "manage_groceries":true, "manage_chores":true, "manage_debts":true}')
 echo "Response: $HOUSEHOLD_RES"
-HOUSE_ID=$(echo "$HOUSEHOLD_RES" | grep -o '"id":[0-9]*' | grep -o '[0-9]*')
+HOUSE_ID=$(echo "$HOUSEHOLD_RES" | grep -o '"id":[0-9]*' | head -n 1 | grep -o '[0-9]*')
 echo ""
 
 echo "[5] Registering Second User (Invite Target)..."

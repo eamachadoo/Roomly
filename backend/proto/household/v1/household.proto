@@ -21,6 +21,7 @@ message Household {
   bool manage_groceries = 4;
   bool manage_chores = 5;
   bool manage_debts = 6;
+  repeated User members = 7;
 }
 
 message CreateAccountRequest {
