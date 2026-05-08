@@ -133,8 +133,8 @@
             </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
-            <!-- Column 1 -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px;">
+            <!-- Column 1: Users -->
             <div>
                 <!-- 1. Register -->
                 <div class="section">
@@ -200,9 +200,18 @@
                     <pre id="hhOutput" class="output hidden"></pre>
                 </div>
 
+                <!-- 4.1 Get Household & Members -->
+                <div class="section">
+                    <h2>[GET /households/:id] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="getHhId" value="">
+                    </div>
+                    <button onclick="getHousehold()">EXECUTE</button>
+                    <pre id="getHhOutput" class="output hidden"></pre>
+                </div>
+
                 <!-- 5. Invite User -->
                 <div class="section">
-                    <h2>[POST /households/invite] *</h2>
+                    <h2>[POST /households/:id/invite] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="invHouseId" value="">
                     </div>
                     <div class="form-row"><label>email_to_invite:</label><input type="email" id="invEmail"
@@ -213,7 +222,7 @@
 
                 <!-- 6. Update Household Config -->
                 <div class="section">
-                    <h2>[PUT /households/config] *</h2>
+                    <h2>[PUT /households/:id/config] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="updHouseId" value="">
                     </div>
                     <div class="form-row">
@@ -237,11 +246,11 @@
                 </div>
             </div>
 
-            <!-- Column 3 -->
+            <!-- Column 3: Chores -->
             <div>
                 <!-- 7. Create Chore -->
                 <div class="section">
-                    <h2>[POST /chores] *</h2>
+                    <h2>[POST /households/:id/chores] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="choreHouseId" value="">
                     </div>
                     <div class="form-row"><label>name:</label><input type="text" id="choreName" value="Wash Dishes">
@@ -255,16 +264,27 @@
 
                 <!-- 8. Get Household Chores -->
                 <div class="section">
-                    <h2>[POST /chores/household] *</h2>
+                    <h2>[GET /households/:id/chores] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="getChoresHouseId"
                             value=""></div>
                     <button onclick="getHouseholdChores()">EXECUTE</button>
                     <pre id="getChoresOutput" class="output hidden"></pre>
                 </div>
 
+                <!-- 8.1 Set Availability -->
+                <div class="section">
+                    <h2>[POST /households/:id/chores/availability] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="availHouseId" value="">
+                    </div>
+                    <div class="form-row"><label>available_days (csv):</label><input type="text" id="availDays" value="Monday, Wednesday">
+                    </div>
+                    <button onclick="setAvailability()">EXECUTE</button>
+                    <pre id="availOutput" class="output hidden"></pre>
+                </div>
+
                 <!-- 9. Generate Schedule -->
                 <div class="section">
-                    <h2>[POST /chores/schedule/generate] *</h2>
+                    <h2>[POST /households/:id/chores/schedule/generate] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="schedHouseId" value="">
                     </div>
                     <div class="form-row"><label>week:</label><input type="text" id="schedWeek" value="2026-W15"></div>
@@ -272,9 +292,13 @@
                     <pre id="schedOutput" class="output hidden"></pre>
                 </div>
 
+            </div>
+
+            <!-- Column 4: Finances -->
+            <div>
                 <!-- 10. Log Expense -->
                 <div class="section">
-                    <h2>[POST /expenses] *</h2>
+                    <h2>[POST /households/:id/expenses] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="expHouseId" value="">
                     </div>
                     <div class="form-row"><label>amount:</label><input type="number" id="expAmount" value="50.0"></div>
@@ -289,7 +313,7 @@
 
                 <!-- 11. Get Balances -->
                 <div class="section">
-                    <h2>[POST /expenses/balances] *</h2>
+                    <h2>[GET /households/:id/expenses/balances] *</h2>
                     <div class="form-row"><label>household_id:</label><input type="number" id="balHouseId" value="">
                     </div>
                     <button onclick="getBalances()">EXECUTE</button>
@@ -306,10 +330,12 @@
         const setToken = (val) => document.getElementById('token').value = val;
         const setHouseholdId = (val) => {
             document.getElementById('globalHouseholdId').value = val;
+            document.getElementById('getHhId').value = val;
             document.getElementById('invHouseId').value = val;
             document.getElementById('updHouseId').value = val;
             document.getElementById('choreHouseId').value = val;
             document.getElementById('getChoresHouseId').value = val;
+            document.getElementById('availHouseId').value = val;
             document.getElementById('schedHouseId').value = val;
             document.getElementById('expHouseId').value = val;
             document.getElementById('balHouseId').value = val;
@@ -391,16 +417,21 @@
             else if (res?.id) setHouseholdId(res.id);
         }
 
+        async function getHousehold() {
+            const id = parseInt(document.getElementById('getHhId').value) || 0;
+            await fetchAPI(`/households/${id}`, 'GET', null, 'getHhOutput', true);
+        }
+
         async function inviteUser() {
-            await fetchAPI('/households/invite', 'POST', {
-                household_id: parseInt(document.getElementById('invHouseId').value) || 0,
+            const id = parseInt(document.getElementById('invHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/invite`, 'POST', {
                 email_to_invite: document.getElementById('invEmail').value
             }, 'invOutput', true);
         }
 
         async function updateConfig() {
-            await fetchAPI('/households/config', 'PUT', {
-                household_id: parseInt(document.getElementById('updHouseId').value) || 0,
+            const id = parseInt(document.getElementById('updHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/config`, 'PUT', {
                 type: document.getElementById('updType').value,
                 manage_groceries: document.getElementById('updGroceries').checked,
                 manage_chores: document.getElementById('updChores').checked,
@@ -409,8 +440,8 @@
         }
 
         async function createChore() {
-            await fetchAPI('/chores', 'POST', {
-                household_id: parseInt(document.getElementById('choreHouseId').value) || 0,
+            const id = parseInt(document.getElementById('choreHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/chores`, 'POST', {
                 name: document.getElementById('choreName').value,
                 description: document.getElementById('choreDesc').value,
                 difficulty: parseInt(document.getElementById('choreDiff').value) || 1
@@ -418,22 +449,32 @@
         }
 
         async function getHouseholdChores() {
-            await fetchAPI('/chores/household', 'POST', {
-                household_id: parseInt(document.getElementById('getChoresHouseId').value) || 0
-            }, 'getChoresOutput', true);
+            const id = parseInt(document.getElementById('getChoresHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/chores`, 'GET', null, 'getChoresOutput', true);
+        }
+
+        async function setAvailability() {
+            const id = parseInt(document.getElementById('availHouseId').value) || 0;
+            const days = document.getElementById('availDays').value.split(',').map(d => d.trim()).filter(d => d);
+            await fetchAPI(`/households/${id}/chores/availability`, 'POST', {
+                schedule: {
+                    available_days: days,
+                    is_unavailable: false
+                }
+            }, 'availOutput', true);
         }
 
         async function generateSchedule() {
-            await fetchAPI('/chores/schedule/generate', 'POST', {
-                household_id: parseInt(document.getElementById('schedHouseId').value) || 0,
+            const id = parseInt(document.getElementById('schedHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/chores/schedule/generate`, 'POST', {
                 week: document.getElementById('schedWeek').value
             }, 'schedOutput', true);
         }
 
         async function logExpense() {
+            const id = parseInt(document.getElementById('expHouseId').value) || 0;
             const splitVals = document.getElementById('expSplit').value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
-            await fetchAPI('/expenses', 'POST', {
-                household_id: parseInt(document.getElementById('expHouseId').value) || 0,
+            await fetchAPI(`/households/${id}/expenses`, 'POST', {
                 paid_by_user_id: parseInt(document.getElementById('expPaidBy').value) || 0,
                 amount: parseFloat(document.getElementById('expAmount').value) || 0.0,
                 description: document.getElementById('expDesc').value,
@@ -443,9 +484,8 @@
         }
 
         async function getBalances() {
-            await fetchAPI('/expenses/balances', 'POST', {
-                household_id: parseInt(document.getElementById('balHouseId').value) || 0
-            }, 'balOutput', true);
+            const id = parseInt(document.getElementById('balHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/expenses/balances`, 'GET', null, 'balOutput', true);
         }
     </script>
 </body>

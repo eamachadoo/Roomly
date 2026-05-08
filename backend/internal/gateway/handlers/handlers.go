@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	pbChore "github.com/roomly/backend/proto/chore/v1"
@@ -104,6 +105,9 @@ func (h *GatewayHandler) InviteUser(c *gin.Context) {
 		return
 	}
 
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	req.HouseholdId = householdID
+
 	userID, _ := c.Get("userID")
 	req.InviterUserId = int64(userID.(uint))
 
@@ -123,7 +127,25 @@ func (h *GatewayHandler) UpdateHouseholdConfig(c *gin.Context) {
 		return
 	}
 
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	req.HouseholdId = householdID
+
 	res, err := h.householdClient.UpdateHouseholdConfig(c.Request.Context(), &req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) GetHousehold(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	req := pbHousehold.GetHouseholdRequest{
+		HouseholdId: householdID,
+	}
+
+	res, err := h.householdClient.GetHousehold(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

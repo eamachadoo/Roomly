@@ -91,12 +91,31 @@ message UpdateHouseholdConfigResponse {
   Household household = 1;
 }
 
+message CheckMembershipRequest {
+  int64 household_id = 1;
+  int64 user_id = 2;
+}
+
+message CheckMembershipResponse {
+  bool is_member = 1;
+}
+
+message GetHouseholdRequest {
+  int64 household_id = 1;
+}
+
+message GetHouseholdResponse {
+  Household household = 1;
+}
+
 service HouseholdService {
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc CustomizeAccount(CustomizeAccountRequest) returns (CustomizeAccountResponse);
   
   rpc CreateHousehold(CreateHouseholdRequest) returns (CreateHouseholdResponse);
+  rpc GetHousehold(GetHouseholdRequest) returns (GetHouseholdResponse);
   rpc InviteUser(InviteUserRequest) returns (InviteUserResponse);
   rpc UpdateHouseholdConfig(UpdateHouseholdConfigRequest) returns (UpdateHouseholdConfigResponse);
+  rpc CheckMembership(CheckMembershipRequest) returns (CheckMembershipResponse);
 }

@@ -157,3 +157,25 @@ func (s *Server) UpdateHouseholdConfig(ctx context.Context, req *pb.UpdateHouseh
 		Household: convertHousehold(h),
 	}, nil
 }
+
+func (s *Server) CheckMembership(ctx context.Context, req *pb.CheckMembershipRequest) (*pb.CheckMembershipResponse, error) {
+	isMember, err := s.repo.IsUserInHousehold(uint(req.HouseholdId), uint(req.UserId))
+	if err != nil {
+		return nil, fmt.Errorf("failed to check membership: %w", err)
+	}
+
+	return &pb.CheckMembershipResponse{
+		IsMember: isMember,
+	}, nil
+}
+
+func (s *Server) GetHousehold(ctx context.Context, req *pb.GetHouseholdRequest) (*pb.GetHouseholdResponse, error) {
+	h, err := s.repo.GetHousehold(uint(req.HouseholdId))
+	if err != nil {
+		return nil, fmt.Errorf("household not found")
+	}
+
+	return &pb.GetHouseholdResponse{
+		Household: convertHousehold(h),
+	}, nil
+}

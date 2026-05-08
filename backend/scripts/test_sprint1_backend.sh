@@ -41,16 +41,16 @@ echo "Second user 'jane@roomly.app' created."
 echo ""
 
 echo "[6] Inviting Second User to Household..."
-INVITE_RES=$(curl -s -X POST "$API_URL/households/invite" -H "Content-Type: application/json" \
+INVITE_RES=$(curl -s -X POST "$API_URL/households/$HOUSE_ID/invite" -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
-  -d "{\"household_id\":$HOUSE_ID, \"email_to_invite\":\"jane@roomly.app\"}")
+  -d "{\"email_to_invite\":\"jane@roomly.app\"}")
 echo "Response: $INVITE_RES"
 echo ""
 
 echo "[7] Updating Household Config..."
-CONFIG_RES=$(curl -s -X PUT "$API_URL/households/config" -H "Content-Type: application/json" \
+CONFIG_RES=$(curl -s -X PUT "$API_URL/households/$HOUSE_ID/config" -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
-  -d "{\"household_id\":$HOUSE_ID, \"type\":\"family\", \"manage_groceries\":false, \"manage_chores\":false, \"manage_debts\":true}")
+  -d "{\"type\":\"family\", \"manage_groceries\":false, \"manage_chores\":false, \"manage_debts\":true}")
 echo "Response: $CONFIG_RES"
 echo ""
 

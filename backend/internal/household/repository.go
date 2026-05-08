@@ -100,7 +100,7 @@ func (r *Repository) CreateHousehold(name, houseType string, ownerID uint, groce
 
 func (r *Repository) GetHousehold(id uint) (*Household, error) {
 	var household Household
-	if err := r.db.First(&household, id).Error; err != nil {
+	if err := r.db.Preload("Users").First(&household, id).Error; err != nil {
 		return nil, err
 	}
 	return &household, nil
@@ -117,4 +117,13 @@ func (r *Repository) AddUserToHousehold(householdID uint, user *User) error {
 	}
 
 	return r.db.Model(&household).Association("Users").Append(user)
+}
+
+func (r *Repository) IsUserInHousehold(householdID uint, userID uint) (bool, error) {
+	var count int64
+	err := r.db.Table("household_users").Where("household_id = ? AND user_id = ?", householdID, userID).Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }

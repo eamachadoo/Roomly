@@ -67,19 +67,28 @@ func main() {
 		protected.Use(middleware.AuthRequired())
 		{
 			// Household
+			// Household Creation & Generic Actions
 			protected.PUT("/account", h.CustomizeAccount)
 			protected.POST("/households", h.CreateHousehold)
-			protected.POST("/households/invite", h.InviteUser)
-			protected.PUT("/households/config", h.UpdateHouseholdConfig)
 
-			// Chores
-			protected.POST("/chores", h.CreateChore)
-			protected.POST("/chores/household", h.GetHouseholdChores)
-			protected.POST("/chores/schedule/generate", h.GenerateSchedule)
+			// Household-Scoped Actions
+			householdScope := protected.Group("/households/:household_id")
+			householdScope.Use(middleware.HouseholdMemberRequired(householdClient))
+			{
+				householdScope.GET("", h.GetHousehold)
+				householdScope.POST("/invite", h.InviteUser)
+				householdScope.PUT("/config", h.UpdateHouseholdConfig)
 
-			// Finances
-			protected.POST("/expenses", h.LogExpense)
-			protected.POST("/expenses/balances", h.GetHouseholdBalance)
+				// Chores
+				householdScope.POST("/chores", h.CreateChore)
+				householdScope.GET("/chores", h.GetHouseholdChores)
+				householdScope.POST("/chores/schedule/generate", h.GenerateSchedule)
+				householdScope.POST("/chores/availability", h.SetUserAvailability)
+
+				// Finances
+				householdScope.POST("/expenses", h.LogExpense)
+				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
+			}
 		}
 	}
 
