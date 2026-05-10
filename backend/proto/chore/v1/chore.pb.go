@@ -529,7 +529,7 @@ func (x *GetHouseholdChoresResponse) GetChores() []*Chore {
 	return nil
 }
 
-type GenerateScheduleRequest struct {
+type GetScheduleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
 	Week          string                 `protobuf:"bytes,2,opt,name=week,proto3" json:"week,omitempty"`
@@ -537,20 +537,20 @@ type GenerateScheduleRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GenerateScheduleRequest) Reset() {
-	*x = GenerateScheduleRequest{}
+func (x *GetScheduleRequest) Reset() {
+	*x = GetScheduleRequest{}
 	mi := &file_proto_chore_v1_chore_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GenerateScheduleRequest) String() string {
+func (x *GetScheduleRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GenerateScheduleRequest) ProtoMessage() {}
+func (*GetScheduleRequest) ProtoMessage() {}
 
-func (x *GenerateScheduleRequest) ProtoReflect() protoreflect.Message {
+func (x *GetScheduleRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_proto_chore_v1_chore_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -562,46 +562,46 @@ func (x *GenerateScheduleRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GenerateScheduleRequest.ProtoReflect.Descriptor instead.
-func (*GenerateScheduleRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetScheduleRequest.ProtoReflect.Descriptor instead.
+func (*GetScheduleRequest) Descriptor() ([]byte, []int) {
 	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *GenerateScheduleRequest) GetHouseholdId() int64 {
+func (x *GetScheduleRequest) GetHouseholdId() int64 {
 	if x != nil {
 		return x.HouseholdId
 	}
 	return 0
 }
 
-func (x *GenerateScheduleRequest) GetWeek() string {
+func (x *GetScheduleRequest) GetWeek() string {
 	if x != nil {
 		return x.Week
 	}
 	return ""
 }
 
-type GenerateScheduleResponse struct {
+type GetScheduleResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Assignments   []*ChoreAssignment     `protobuf:"bytes,1,rep,name=assignments,proto3" json:"assignments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GenerateScheduleResponse) Reset() {
-	*x = GenerateScheduleResponse{}
+func (x *GetScheduleResponse) Reset() {
+	*x = GetScheduleResponse{}
 	mi := &file_proto_chore_v1_chore_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GenerateScheduleResponse) String() string {
+func (x *GetScheduleResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GenerateScheduleResponse) ProtoMessage() {}
+func (*GetScheduleResponse) ProtoMessage() {}
 
-func (x *GenerateScheduleResponse) ProtoReflect() protoreflect.Message {
+func (x *GetScheduleResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_proto_chore_v1_chore_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -613,12 +613,12 @@ func (x *GenerateScheduleResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GenerateScheduleResponse.ProtoReflect.Descriptor instead.
-func (*GenerateScheduleResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetScheduleResponse.ProtoReflect.Descriptor instead.
+func (*GetScheduleResponse) Descriptor() ([]byte, []int) {
 	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *GenerateScheduleResponse) GetAssignments() []*ChoreAssignment {
+func (x *GetScheduleResponse) GetAssignments() []*ChoreAssignment {
 	if x != nil {
 		return x.Assignments
 	}
@@ -761,22 +761,22 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\x19GetHouseholdChoresRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\"E\n" +
 	"\x1aGetHouseholdChoresResponse\x12'\n" +
-	"\x06chores\x18\x01 \x03(\v2\x0f.chore.v1.ChoreR\x06chores\"P\n" +
-	"\x17GenerateScheduleRequest\x12!\n" +
+	"\x06chores\x18\x01 \x03(\v2\x0f.chore.v1.ChoreR\x06chores\"K\n" +
+	"\x12GetScheduleRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x12\n" +
-	"\x04week\x18\x02 \x01(\tR\x04week\"W\n" +
-	"\x18GenerateScheduleResponse\x12;\n" +
+	"\x04week\x18\x02 \x01(\tR\x04week\"R\n" +
+	"\x13GetScheduleResponse\x12;\n" +
 	"\vassignments\x18\x01 \x03(\v2\x19.chore.v1.ChoreAssignmentR\vassignments\"T\n" +
 	"\x14CompleteChoreRequest\x12#\n" +
 	"\rassignment_id\x18\x01 \x01(\x03R\fassignmentId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\"1\n" +
 	"\x15CompleteChoreResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xcc\x03\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xbd\x03\n" +
 	"\fChoreService\x12b\n" +
 	"\x13SetUserAvailability\x12$.chore.v1.SetUserAvailabilityRequest\x1a%.chore.v1.SetUserAvailabilityResponse\x12J\n" +
 	"\vCreateChore\x12\x1c.chore.v1.CreateChoreRequest\x1a\x1d.chore.v1.CreateChoreResponse\x12_\n" +
-	"\x12GetHouseholdChores\x12#.chore.v1.GetHouseholdChoresRequest\x1a$.chore.v1.GetHouseholdChoresResponse\x12Y\n" +
-	"\x10GenerateSchedule\x12!.chore.v1.GenerateScheduleRequest\x1a\".chore.v1.GenerateScheduleResponse\x12P\n" +
+	"\x12GetHouseholdChores\x12#.chore.v1.GetHouseholdChoresRequest\x1a$.chore.v1.GetHouseholdChoresResponse\x12J\n" +
+	"\vGetSchedule\x12\x1c.chore.v1.GetScheduleRequest\x1a\x1d.chore.v1.GetScheduleResponse\x12P\n" +
 	"\rCompleteChore\x12\x1e.chore.v1.CompleteChoreRequest\x1a\x1f.chore.v1.CompleteChoreResponseB2Z0github.com/roomly/backend/proto/chore/v1;chorev1b\x06proto3"
 
 var (
@@ -802,8 +802,8 @@ var file_proto_chore_v1_chore_proto_goTypes = []any{
 	(*CreateChoreResponse)(nil),         // 6: chore.v1.CreateChoreResponse
 	(*GetHouseholdChoresRequest)(nil),   // 7: chore.v1.GetHouseholdChoresRequest
 	(*GetHouseholdChoresResponse)(nil),  // 8: chore.v1.GetHouseholdChoresResponse
-	(*GenerateScheduleRequest)(nil),     // 9: chore.v1.GenerateScheduleRequest
-	(*GenerateScheduleResponse)(nil),    // 10: chore.v1.GenerateScheduleResponse
+	(*GetScheduleRequest)(nil),          // 9: chore.v1.GetScheduleRequest
+	(*GetScheduleResponse)(nil),         // 10: chore.v1.GetScheduleResponse
 	(*CompleteChoreRequest)(nil),        // 11: chore.v1.CompleteChoreRequest
 	(*CompleteChoreResponse)(nil),       // 12: chore.v1.CompleteChoreResponse
 }
@@ -811,16 +811,16 @@ var file_proto_chore_v1_chore_proto_depIdxs = []int32{
 	2,  // 0: chore.v1.SetUserAvailabilityRequest.schedule:type_name -> chore.v1.UserSchedule
 	0,  // 1: chore.v1.CreateChoreResponse.chore:type_name -> chore.v1.Chore
 	0,  // 2: chore.v1.GetHouseholdChoresResponse.chores:type_name -> chore.v1.Chore
-	1,  // 3: chore.v1.GenerateScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
+	1,  // 3: chore.v1.GetScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
 	3,  // 4: chore.v1.ChoreService.SetUserAvailability:input_type -> chore.v1.SetUserAvailabilityRequest
 	5,  // 5: chore.v1.ChoreService.CreateChore:input_type -> chore.v1.CreateChoreRequest
 	7,  // 6: chore.v1.ChoreService.GetHouseholdChores:input_type -> chore.v1.GetHouseholdChoresRequest
-	9,  // 7: chore.v1.ChoreService.GenerateSchedule:input_type -> chore.v1.GenerateScheduleRequest
+	9,  // 7: chore.v1.ChoreService.GetSchedule:input_type -> chore.v1.GetScheduleRequest
 	11, // 8: chore.v1.ChoreService.CompleteChore:input_type -> chore.v1.CompleteChoreRequest
 	4,  // 9: chore.v1.ChoreService.SetUserAvailability:output_type -> chore.v1.SetUserAvailabilityResponse
 	6,  // 10: chore.v1.ChoreService.CreateChore:output_type -> chore.v1.CreateChoreResponse
 	8,  // 11: chore.v1.ChoreService.GetHouseholdChores:output_type -> chore.v1.GetHouseholdChoresResponse
-	10, // 12: chore.v1.ChoreService.GenerateSchedule:output_type -> chore.v1.GenerateScheduleResponse
+	10, // 12: chore.v1.ChoreService.GetSchedule:output_type -> chore.v1.GetScheduleResponse
 	12, // 13: chore.v1.ChoreService.CompleteChore:output_type -> chore.v1.CompleteChoreResponse
 	9,  // [9:14] is the sub-list for method output_type
 	4,  // [4:9] is the sub-list for method input_type

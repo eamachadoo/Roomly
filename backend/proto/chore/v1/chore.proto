@@ -54,12 +54,12 @@ message GetHouseholdChoresResponse {
   repeated Chore chores = 1;
 }
 
-message GenerateScheduleRequest {
+message GetScheduleRequest {
   int64 household_id = 1;
   string week = 2;
 }
 
-message GenerateScheduleResponse {
+message GetScheduleResponse {
   repeated ChoreAssignment assignments = 1;
 }
 
@@ -76,6 +76,6 @@ service ChoreService {
   rpc SetUserAvailability(SetUserAvailabilityRequest) returns (SetUserAvailabilityResponse);
   rpc CreateChore(CreateChoreRequest) returns (CreateChoreResponse);
   rpc GetHouseholdChores(GetHouseholdChoresRequest) returns (GetHouseholdChoresResponse);
-  rpc GenerateSchedule(GenerateScheduleRequest) returns (GenerateScheduleResponse);
+  rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
   rpc CompleteChore(CompleteChoreRequest) returns (CompleteChoreResponse);
 }

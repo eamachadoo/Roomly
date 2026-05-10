@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"math/rand"
 	"time"
 
@@ -20,20 +21,41 @@ func NewApplication(db ports.DBPort) *Application {
 }
 
 func (a *Application) SetUserAvailability(schedule *domain.UserSchedule) error {
-	return a.db.SaveUserSchedule(schedule)
+	err := a.db.SaveUserSchedule(schedule)
+	if err != nil {
+		return err
+	}
+	y, w := time.Now().ISOWeek()
+	currentWeek := fmt.Sprintf("%d-W%02d", y, w)
+	_, _ = a.GenerateSchedule(schedule.HouseholdID, currentWeek)
+	return nil
 }
 
 func (a *Application) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
 	chore.CreatedAt = time.Now()
-	return a.db.CreateChore(chore)
+	res, err := a.db.CreateChore(chore)
+	if err != nil {
+		return nil, err
+	}
+	y, w := time.Now().ISOWeek()
+	currentWeek := fmt.Sprintf("%d-W%02d", y, w)
+	_, _ = a.GenerateSchedule(chore.HouseholdID, currentWeek)
+	return res, nil
 }
 
 func (a *Application) GetHouseholdChores(householdID int64) ([]domain.Chore, error) {
 	return a.db.GetHouseholdChores(householdID)
 }
 
+func (a *Application) GetSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error) {
+	return a.db.GetAssignmentsByWeek(householdID, week)
+}
+
 // GenerateSchedule implements the rule-based allocation algorithm
 func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error) {
+	// 0. Clear any existing uncompleted assignments for this week to avoid duplicates / redistribute
+	_ = a.db.DeleteUncompletedAssignments(householdID, week)
+
 	// 1. Get all chores for the household
 	chores, err := a.db.GetHouseholdChores(householdID)
 	if err != nil {
@@ -61,29 +83,67 @@ func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain
 		return nil, errors.New("no available users to assign chores")
 	}
 
-	// 3. Rule-based assignment (naive fair distribution based on difficulty)
+	// 2.5 Get past assignments for recency
+	pastAssignments, _ := a.db.GetPastAssignments(householdID)
+	// Map of chore_id -> user_id of who did it last
+	lastAssignedTo := make(map[int64]int64)
+	for _, asgn := range pastAssignments {
+		if _, ok := lastAssignedTo[asgn.ChoreID]; !ok {
+			lastAssignedTo[asgn.ChoreID] = asgn.AssignedToUserID
+		}
+	}
+
+	// 3. Rule-based assignment (fair distribution based on difficulty + recency)
 	var assignments []domain.ChoreAssignment
 	userWorkload := make(map[int64]int32)
 	for _, uid := range availableUsers {
 		userWorkload[uid] = 0
 	}
 
+	// Recalculate workload based on already existing assignments for THIS week
+	existingAssignments, _ := a.db.GetAssignmentsByWeek(householdID, week)
+	for _, asgn := range existingAssignments {
+		for _, ch := range chores {
+			if ch.ID == asgn.ChoreID {
+				userWorkload[asgn.AssignedToUserID] += ch.Difficulty
+			}
+		}
+	}
+
+	// Find chores that are NOT already assigned this week
+	assignedChoreIDs := make(map[int64]bool)
+	for _, asgn := range existingAssignments {
+		assignedChoreIDs[asgn.ChoreID] = true
+	}
+
+	var choresToAssign []domain.Chore
+	for _, ch := range chores {
+		if !assignedChoreIDs[ch.ID] {
+			choresToAssign = append(choresToAssign, ch)
+		}
+	}
+
 	// Shuffle chores to randomize a bit before assigning
 	rand.Seed(time.Now().UnixNano())
-	rand.Shuffle(len(chores), func(i, j int) {
-		chores[i], chores[j] = chores[j], chores[i]
+	rand.Shuffle(len(choresToAssign), func(i, j int) {
+		choresToAssign[i], choresToAssign[j] = choresToAssign[j], choresToAssign[i]
 	})
 
-	for _, chore := range chores {
-		// Find user with least workload
+	for _, chore := range choresToAssign {
+		// Find user with least score
 		var selectedUser int64 = -1
-		var minWorkload int32 = -1
+		var minScore int32 = -1
 
 		for _, uid := range availableUsers {
-			wl := userWorkload[uid]
-			if selectedUser == -1 || wl < minWorkload {
+			score := userWorkload[uid]
+			// Recency penalty
+			if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
+				score += chore.Difficulty * 2 // Penalty for doing the same chore again
+			}
+
+			if selectedUser == -1 || score < minScore {
 				selectedUser = uid
-				minWorkload = wl
+				minScore = score
 			}
 		}
 
@@ -96,6 +156,7 @@ func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain
 				CreatedAt:        time.Now(),
 			})
 			userWorkload[selectedUser] += chore.Difficulty
+			lastAssignedTo[chore.ID] = selectedUser // Update for next iterations if any
 		}
 	}
 
@@ -105,7 +166,7 @@ func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain
 		return nil, err
 	}
 
-	return assignments, nil
+	return append(existingAssignments, assignments...), nil
 }
 
 func (a *Application) CompleteChore(assignmentID int64, userID int64) error {

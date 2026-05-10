@@ -82,12 +82,15 @@ func main() {
 				// Chores
 				householdScope.POST("/chores", h.CreateChore)
 				householdScope.GET("/chores", h.GetHouseholdChores)
-				householdScope.POST("/chores/schedule/generate", h.GenerateSchedule)
+				householdScope.GET("/chores/schedule", h.GetSchedule)
 				householdScope.POST("/chores/availability", h.SetUserAvailability)
+				householdScope.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
 
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)
 				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
+				householdScope.GET("/expenses/debts", h.GetUserDebts)
+				householdScope.POST("/expenses/settle", h.SettleDebt)
 			}
 		}
 	}

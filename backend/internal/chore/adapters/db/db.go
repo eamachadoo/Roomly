@@ -183,3 +183,57 @@ func (a *Adapter) CompleteChore(assignmentID int64, userID int64) error {
 		Where("id = ? AND assigned_to_user_id = ?", assignmentID, userID).
 		Update("completed", true).Error
 }
+
+func (a *Adapter) GetPastAssignments(householdID int64) ([]domain.ChoreAssignment, error) {
+	// First get chores for the household
+	var chores []Chore
+	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {
+		return nil, err
+	}
+
+	var choreIDs []int64
+	for _, c := range chores {
+		choreIDs = append(choreIDs, int64(c.ID))
+	}
+
+	if len(choreIDs) == 0 {
+		return []domain.ChoreAssignment{}, nil
+	}
+
+	var assignments []ChoreAssignment
+	if err := a.db.Where("chore_id IN ?", choreIDs).Order("created_at desc").Find(&assignments).Error; err != nil {
+		return nil, err
+	}
+
+	var res []domain.ChoreAssignment
+	for _, a := range assignments {
+		res = append(res, domain.ChoreAssignment{
+			ID:               int64(a.ID),
+			ChoreID:          a.ChoreID,
+			AssignedToUserID: a.AssignedToUserID,
+			Week:             a.Week,
+			Completed:        a.Completed,
+			CreatedAt:        a.CreatedAt,
+		})
+	}
+	return res, nil
+}
+
+func (a *Adapter) DeleteUncompletedAssignments(householdID int64, week string) error {
+	// First get chores for the household
+	var chores []Chore
+	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {
+		return err
+	}
+
+	var choreIDs []int64
+	for _, c := range chores {
+		choreIDs = append(choreIDs, int64(c.ID))
+	}
+
+	if len(choreIDs) == 0 {
+		return nil
+	}
+
+	return a.db.Where("week = ? AND completed = ? AND chore_id IN ?", week, false, choreIDs).Delete(&ChoreAssignment{}).Error
+}

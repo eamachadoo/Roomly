@@ -74,8 +74,8 @@ func (a *Adapter) GetHouseholdChores(ctx context.Context, req *pb.GetHouseholdCh
 	return &pb.GetHouseholdChoresResponse{Chores: pbChores}, nil
 }
 
-func (a *Adapter) GenerateSchedule(ctx context.Context, req *pb.GenerateScheduleRequest) (*pb.GenerateScheduleResponse, error) {
-	assignments, err := a.api.GenerateSchedule(req.HouseholdId, req.Week)
+func (a *Adapter) GetSchedule(ctx context.Context, req *pb.GetScheduleRequest) (*pb.GetScheduleResponse, error) {
+	assignments, err := a.api.GetSchedule(req.HouseholdId, req.Week)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (a *Adapter) GenerateSchedule(ctx context.Context, req *pb.GenerateSchedule
 		})
 	}
 
-	return &pb.GenerateScheduleResponse{Assignments: pbAssignments}, nil
+	return &pb.GetScheduleResponse{Assignments: pbAssignments}, nil
 }
 
 func (a *Adapter) CompleteChore(ctx context.Context, req *pb.CompleteChoreRequest) (*pb.CompleteChoreResponse, error) {

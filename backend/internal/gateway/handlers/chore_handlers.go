@@ -42,17 +42,21 @@ func (h *GatewayHandler) GetHouseholdChores(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h *GatewayHandler) GenerateSchedule(c *gin.Context) {
-	var req pb.GenerateScheduleRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+func (h *GatewayHandler) GetSchedule(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	week := c.Query("week")
+
+	if week == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "week query parameter is required"})
 		return
 	}
 
-	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
-	req.HouseholdId = householdID
+	req := pb.GetScheduleRequest{
+		HouseholdId: householdID,
+		Week:        week,
+	}
 
-	res, err := h.choreClient.GenerateSchedule(c.Request.Context(), &req)
+	res, err := h.choreClient.GetSchedule(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -84,6 +88,29 @@ func (h *GatewayHandler) SetUserAvailability(c *gin.Context) {
 	req.Schedule.HouseholdId = householdID
 
 	res, err := h.choreClient.SetUserAvailability(c.Request.Context(), &req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) CompleteChore(c *gin.Context) {
+	assignmentID, _ := strconv.ParseInt(c.Param("assignment_id"), 10, 64)
+	
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	req := pb.CompleteChoreRequest{
+		AssignmentId: assignmentID,
+		UserId:       int64(userID.(uint)),
+	}
+
+	res, err := h.choreClient.CompleteChore(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
