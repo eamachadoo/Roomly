@@ -32,6 +32,13 @@ func (a *Application) SetUserAvailability(schedule *domain.UserSchedule) error {
 }
 
 func (a *Application) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
+	if chore.Name == "" {
+		return nil, errors.New("chore name cannot be empty")
+	}
+	if chore.Difficulty <= 0 {
+		return nil, errors.New("chore difficulty must be strictly positive")
+	}
+
 	chore.CreatedAt = time.Now()
 	res, err := a.db.CreateChore(chore)
 	if err != nil {

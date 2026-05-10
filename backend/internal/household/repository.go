@@ -26,6 +26,10 @@ func NewRepository(dsn string) *Repository {
 	return &Repository{db: db}
 }
 
+func NewRepositoryWithDB(db *gorm.DB) *Repository {
+	return &Repository{db: db}
+}
+
 func (r *Repository) CreateUser(email, password, name string) (*User, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {

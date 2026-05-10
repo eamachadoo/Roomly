@@ -21,6 +21,9 @@ func NewApplication(db ports.DBPort) *Application {
 
 // LogExpense implements the Auto-Split logic (US12)
 func (a *Application) LogExpense(expense *domain.Expense, splitAmongUserIDs []int64) (*domain.Expense, error) {
+	if expense.PaidByUserID <= 0 {
+		return nil, errors.New("paid by user ID must be valid")
+	}
 	if expense.Amount <= 0 {
 		return nil, errors.New("expense amount must be greater than 0")
 	}
@@ -175,5 +178,11 @@ func (a *Application) AddPaymentMethod(profile *domain.PaymentProfile) error {
 }
 
 func (a *Application) SettleDebt(householdID int64, fromUserID int64, toUserID int64, amount float64) error {
+	if amount <= 0 {
+		return errors.New("settlement amount must be greater than 0")
+	}
+	if fromUserID == toUserID {
+		return errors.New("cannot settle debt with yourself")
+	}
 	return a.db.RecordSettlement(householdID, fromUserID, toUserID, amount)
 }

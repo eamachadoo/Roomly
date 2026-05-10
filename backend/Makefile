@@ -1,4 +1,4 @@
-.PHONY: generate run-gateway run-household run kill run-frontend build
+.PHONY: generate run-gateway run-household run kill run-frontend build test
 
 generate:
 	protoc --go_out=. --go_opt=paths=source_relative \
@@ -38,3 +38,7 @@ run:
 kill:
 	@echo "Stopping all services..."
 	docker compose down
+
+test:
+	@echo "Running all backend tests..."
+	go test ./... -v -cover
