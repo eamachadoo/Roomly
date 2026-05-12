@@ -14,15 +14,17 @@ export default function LoginScreen() {
     const [password, setPassword] = useState('');
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
 
     const handleLogin = async () => {
         if (!identifier || !password) {
-             setAlert({ visible: true, title: 'Login Failed', message: 'Please fill in all fields'});
+            setShowErrors(true);
+            setAlert({ visible: true, title: 'Login Failed', message: 'Please fill in all fields'});
             return;
         }
-
+        setShowErrors(false);
         setIsLoading(true);
         try {
             const data = await api.login(identifier, password);
@@ -51,7 +53,7 @@ export default function LoginScreen() {
             <View style={AuthStyles.inputGroup}>
                 <Text style={AuthStyles.label}>Email or Phone Number</Text>
                 <TextInput 
-                    style={AuthStyles.input}
+                    style={[AuthStyles.input, showErrors && !identifier && { borderColor: Colors.error }]}
                     placeholder="..."
                     value={identifier}
                     onChangeText={setIdentifier}
@@ -65,7 +67,7 @@ export default function LoginScreen() {
             {/* --- Password Input Group --- */}
             <View style={AuthStyles.inputGroup}>
                 <Text style={AuthStyles.label}>Password</Text>
-                <View style={AuthStyles.passwordContainer}>
+                <View style={[AuthStyles.passwordContainer, showErrors && !password && { borderColor: Colors.error }]}>
                     <TextInput 
                         style={AuthStyles.passwordInput}
                         placeholder="..."
