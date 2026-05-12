@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roomly Debug Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #d4d4d4;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        h1,
+        h2 {
+            color: #569cd6;
+            margin-top: 0;
+            font-weight: normal;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section {
+            border: 1px solid #404040;
+            padding: 15px;
+            margin-bottom: 20px;
+            background-color: #252526;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .form-row label {
+            width: 160px;
+            color: #9cdcfe;
+            flex-shrink: 0;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        select {
+            background-color: #3c3c3c;
+            color: #d4d4d4;
+            border: 1px solid #555;
+            padding: 4px 8px;
+            font-family: inherit;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        button {
+            background-color: #0e639c;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            cursor: pointer;
+            font-family: inherit;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #1177bb;
+        }
+
+        .output {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #1e1e1e;
+            border: 1px solid #404040;
+            color: #ce9178;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .error-text {
+            color: #f44747;
+        }
+
+        .global-cfg {
+            border-left: 3px solid #c586c0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>[ Roomly Backend Debugger ]</h1>
+        <p style="color:#6a9955;">// Edit global variables below. Responses output directly to their respective blocks.
+        </p>
+
+        <!-- Global Configuration -->
+        <div class="section global-cfg">
+            <h2>[GLOBAL_STATE]</h2>
+            <div class="form-row">
+                <label>API_BASE_URL:</label>
+                <input type="text" id="apiUrl" value="http://localhost:8080/api/v1">
+            </div>
+            <div class="form-row">
+                <label>JWT_TOKEN:</label>
+                <input type="text" id="token" placeholder="<empty>">
+            </div>
+            <div class="form-row">
+                <label>ACTIVE_HOUSEHOLD_ID:</label>
+                <input type="number" id="globalHouseholdId" placeholder="0">
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px;">
+            <!-- Column 1: Users -->
+            <div>
+                <!-- 1. Register -->
+                <div class="section">
+                    <h2>[POST /register]</h2>
+                    <div class="form-row"><label>name:</label><input type="text" id="regName" value="John Doe"></div>
+                    <div class="form-row"><label>email:</label><input type="email" id="regEmail"
+                            value="test@roomly.app"></div>
+                    <div class="form-row"><label>password:</label><input type="text" id="regPass" value="password123">
+                    </div>
+                    <button onclick="register()">EXECUTE</button>
+                    <pre id="regOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 2. Login -->
+                <div class="section">
+                    <h2>[POST /login]</h2>
+                    <div class="form-row"><label>email:</label><input type="email" id="loginEmail"
+                            value="test@roomly.app"></div>
+                    <div class="form-row"><label>password:</label><input type="text" id="loginPass" value="password123">
+                    </div>
+                    <button onclick="login()">EXECUTE</button>
+                    <pre id="loginOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 3. Customize Account -->
+                <div class="section">
+                    <h2>[PUT /account] *</h2>
+                    <div class="form-row"><label>name:</label><input type="text" id="accName" value="Johnathan Doe">
+                    </div>
+                    <div class="form-row"><label>phone:</label><input type="text" id="accPhone" value="+351912345678">
+                    </div>
+                    </div>
+                    <button onclick="customizeAccount()">EXECUTE</button>
+                    <pre id="accOutput" class="output hidden"></pre>
+                </div>
+            </div>
+
+            <!-- Column 2 -->
+            <div>
+                <!-- 4. Create Household -->
+                <div class="section">
+                    <h2>[POST /households] *</h2>
+                    <div class="form-row"><label>name:</label><input type="text" id="hhName" value="SC25 Dream House">
+                    </div>
+                    <div class="form-row">
+                        <label>type:</label>
+                        <select id="hhType">
+                            <option value="university">university</option>
+                            <option value="family">family</option>
+                            <option value="friends">friends</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>modules:</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="hhGroceries" checked> groceries</label>
+                            <label><input type="checkbox" id="hhChores" checked> chores</label>
+                            <label><input type="checkbox" id="hhDebts" checked> debts</label>
+                        </div>
+                    </div>
+                    <button onclick="createHousehold()">EXECUTE</button>
+                    <pre id="hhOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 4.1 Get Household & Members -->
+                <div class="section">
+                    <h2>[GET /households/:id] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="getHhId" value="">
+                    </div>
+                    <button onclick="getHousehold()">EXECUTE</button>
+                    <pre id="getHhOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 5. Invite User -->
+                <div class="section">
+                    <h2>[POST /households/:id/invite] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="invHouseId" value="">
+                    </div>
+                    <div class="form-row"><label>email_to_invite:</label><input type="email" id="invEmail"
+                            value="jane@roomly.app"></div>
+                    <button onclick="inviteUser()">EXECUTE</button>
+                    <pre id="invOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 6. Update Household Config -->
+                <div class="section">
+                    <h2>[PUT /households/:id/config] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="updHouseId" value="">
+                    </div>
+                    <div class="form-row">
+                        <label>type:</label>
+                        <select id="updType">
+                            <option value="family">family</option>
+                            <option value="university">university</option>
+                            <option value="friends">friends</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>modules:</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="updGroceries"> groceries</label>
+                            <label><input type="checkbox" id="updChores"> chores</label>
+                            <label><input type="checkbox" id="updDebts" checked> debts</label>
+                        </div>
+                    </div>
+                    <button onclick="updateConfig()">EXECUTE</button>
+                    <pre id="updOutput" class="output hidden"></pre>
+                </div>
+            </div>
+
+            <!-- Column 3: Chores -->
+            <div>
+                <!-- 7. Create Chore -->
+                <div class="section">
+                    <h2>[POST /households/:id/chores] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="choreHouseId" value="">
+                    </div>
+                    <div class="form-row"><label>name:</label><input type="text" id="choreName" value="Wash Dishes">
+                    </div>
+                    <div class="form-row"><label>description:</label><input type="text" id="choreDesc"
+                            value="Kitchen sink"></div>
+                    <div class="form-row"><label>difficulty:</label><input type="number" id="choreDiff" value="2"></div>
+                    <button onclick="createChore()">EXECUTE</button>
+                    <pre id="choreOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 8. Get Household Chores -->
+                <div class="section">
+                    <h2>[GET /households/:id/chores] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="getChoresHouseId"
+                            value=""></div>
+                    <button onclick="getHouseholdChores()">EXECUTE</button>
+                    <pre id="getChoresOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 8.1 Set Availability -->
+                <div class="section">
+                    <h2>[POST /households/:id/chores/availability] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="availHouseId" value="">
+                    </div>
+                    <div class="form-row"><label>available_days (csv):</label><input type="text" id="availDays" value="Monday, Wednesday">
+                    </div>
+                    <button onclick="setAvailability()">EXECUTE</button>
+                    <pre id="availOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 9. Get Schedule -->
+                <div class="section">
+                    <h2>[GET /households/:id/chores/schedule?week=...] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="schedHouseId" value="">
+                    </div>
+                    <div class="form-row"><label>week:</label><input type="text" id="schedWeek" value="2026-W15"></div>
+                    <button onclick="getSchedule()">EXECUTE</button>
+                    <pre id="schedOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 9.1 Complete Chore -->
+                <div class="section">
+                    <h2>[POST /.../assignments/:id/complete] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="compHouseId" value=""></div>
+                    <div class="form-row"><label>assignment_id:</label><input type="number" id="compAsgnId" value=""></div>
+                    <button onclick="completeChore()">EXECUTE</button>
+                    <pre id="compOutput" class="output hidden"></pre>
+                </div>
+
+            </div>
+
+            <!-- Column 4: Finances -->
+            <div>
+                <!-- 10. Log Expense -->
+                <div class="section">
+                    <h2>[POST /households/:id/expenses] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="expHouseId" value="">
+                    </div>
+                    <div class="form-row"><label>amount:</label><input type="number" id="expAmount" value="50.0"></div>
+                    <div class="form-row"><label>description:</label><input type="text" id="expDesc" value="Groceries">
+                    </div>
+                    <div class="form-row"><label>paid_by_uid:</label><input type="number" id="expPaidBy" value=""></div>
+                    <div class="form-row"><label>split_with (csv):</label><input type="text" id="expSplit" value="1,2">
+                    </div>
+                    <button onclick="logExpense()">EXECUTE</button>
+                    <pre id="expOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 11. Get Balances -->
+                <div class="section">
+                    <h2>[GET /households/:id/expenses/balances] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="balHouseId" value="">
+                    </div>
+                    <button onclick="getBalances()">EXECUTE</button>
+                    <pre id="balOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 12. Get User Debts -->
+                <div class="section">
+                    <h2>[GET /households/:id/expenses/debts] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="debtsHouseId" value=""></div>
+                    <button onclick="getUserDebts()">EXECUTE</button>
+                    <pre id="debtsOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 13. Settle Debt -->
+                <div class="section">
+                    <h2>[POST /households/:id/expenses/settle] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="settleHouseId" value=""></div>
+                    <div class="form-row"><label>to_user_id:</label><input type="number" id="settleToUser" value=""></div>
+                    <div class="form-row"><label>amount:</label><input type="number" id="settleAmount" value="0.0"></div>
+                    <button onclick="settleDebt()">EXECUTE</button>
+                    <pre id="settleOutput" class="output hidden"></pre>
+                </div>
+            </div>
+        </div>
+        <p style="color:#6a9955; text-align:center;">* Requires JWT_TOKEN</p>
+    </div>
+
+    <script>
+        const getApiUrl = () => document.getElementById('apiUrl').value;
+        const getToken = () => document.getElementById('token').value;
+        const setToken = (val) => document.getElementById('token').value = val;
+        const setHouseholdId = (val) => {
+            document.getElementById('globalHouseholdId').value = val;
+            document.getElementById('getHhId').value = val;
+            document.getElementById('invHouseId').value = val;
+            document.getElementById('updHouseId').value = val;
+            document.getElementById('choreHouseId').value = val;
+            document.getElementById('getChoresHouseId').value = val;
+            document.getElementById('availHouseId').value = val;
+            document.getElementById('schedHouseId').value = val;
+            document.getElementById('compHouseId').value = val;
+            document.getElementById('expHouseId').value = val;
+            document.getElementById('balHouseId').value = val;
+            document.getElementById('debtsHouseId').value = val;
+            document.getElementById('settleHouseId').value = val;
+        };
+
+        function drawOutput(id, data, error = false) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden', 'error-text');
+            if (error) el.classList.add('error-text');
+            el.textContent = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+        }
+
+        async function fetchAPI(endpoint, method, body, outputId, auth = false) {
+            drawOutput(outputId, `> ${method} ${endpoint}\n> Executing...`);
+            const headers = { 'Content-Type': 'application/json' };
+            if (auth) {
+                const tk = getToken();
+                if (!tk) return drawOutput(outputId, "ERR: missing JWT_TOKEN", true);
+                headers['Authorization'] = `Bearer ${tk}`;
+            }
+
+            try {
+                const reqBody = body ? JSON.stringify(body) : null;
+                const res = await fetch(`${getApiUrl()}${endpoint}`, { method, headers, body: reqBody });
+                let data;
+                const contentType = res.headers.get("content-type");
+                if (contentType && contentType.includes("application/json")) {
+                    data = await res.json();
+                } else {
+                    data = await res.text();
+                }
+
+                if (!res.ok) {
+                    drawOutput(outputId, `HTTP ${res.status}\n\n${JSON.stringify(data, null, 2)}`, true);
+                    return null;
+                }
+
+                drawOutput(outputId, data);
+                return data;
+            } catch (err) {
+                drawOutput(outputId, "CORS or Network ERR: " + err.message, true);
+                return null;
+            }
+        }
+
+        async function register() {
+            await fetchAPI('/register', 'POST', {
+                name: document.getElementById('regName').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value
+            }, 'regOutput');
+        }
+
+        async function login() {
+            const res = await fetchAPI('/login', 'POST', {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPass').value
+            }, 'loginOutput');
+            if (res?.token) setToken(res.token);
+        }
+
+        async function customizeAccount() {
+            await fetchAPI('/account', 'PUT', {
+                name: document.getElementById('accName').value,
+                phone: document.getElementById('accPhone').value
+            }, 'accOutput', true);
+        }
+
+        async function createHousehold() {
+            const res = await fetchAPI('/households', 'POST', {
+                name: document.getElementById('hhName').value,
+                type: document.getElementById('hhType').value,
+                manage_groceries: document.getElementById('hhGroceries').checked,
+                manage_chores: document.getElementById('hhChores').checked,
+                manage_debts: document.getElementById('hhDebts').checked
+            }, 'hhOutput', true);
+            if (res?.household?.id) setHouseholdId(res.household.id);
+            else if (res?.id) setHouseholdId(res.id);
+        }
+
+        async function getHousehold() {
+            const id = parseInt(document.getElementById('getHhId').value) || 0;
+            await fetchAPI(`/households/${id}`, 'GET', null, 'getHhOutput', true);
+        }
+
+        async function inviteUser() {
+            const id = parseInt(document.getElementById('invHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/invite`, 'POST', {
+                email_to_invite: document.getElementById('invEmail').value
+            }, 'invOutput', true);
+        }
+
+        async function updateConfig() {
+            const id = parseInt(document.getElementById('updHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/config`, 'PUT', {
+                type: document.getElementById('updType').value,
+                manage_groceries: document.getElementById('updGroceries').checked,
+                manage_chores: document.getElementById('updChores').checked,
+                manage_debts: document.getElementById('updDebts').checked
+            }, 'updOutput', true);
+        }
+
+        async function createChore() {
+            const id = parseInt(document.getElementById('choreHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/chores`, 'POST', {
+                name: document.getElementById('choreName').value,
+                description: document.getElementById('choreDesc').value,
+                difficulty: parseInt(document.getElementById('choreDiff').value) || 1
+            }, 'choreOutput', true);
+        }
+
+        async function getHouseholdChores() {
+            const id = parseInt(document.getElementById('getChoresHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/chores`, 'GET', null, 'getChoresOutput', true);
+        }
+
+        async function setAvailability() {
+            const id = parseInt(document.getElementById('availHouseId').value) || 0;
+            const days = document.getElementById('availDays').value.split(',').map(d => d.trim()).filter(d => d);
+            await fetchAPI(`/households/${id}/chores/availability`, 'POST', {
+                schedule: {
+                    available_days: days,
+                    is_unavailable: false
+                }
+            }, 'availOutput', true);
+        }
+
+        async function getSchedule() {
+            const id = parseInt(document.getElementById('schedHouseId').value) || 0;
+            const week = document.getElementById('schedWeek').value;
+            await fetchAPI(`/households/${id}/chores/schedule?week=${week}`, 'GET', null, 'schedOutput', true);
+        }
+
+        async function logExpense() {
+            const id = parseInt(document.getElementById('expHouseId').value) || 0;
+            const splitVals = document.getElementById('expSplit').value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
+            await fetchAPI(`/households/${id}/expenses`, 'POST', {
+                paid_by_user_id: parseInt(document.getElementById('expPaidBy').value) || 0,
+                amount: parseFloat(document.getElementById('expAmount').value) || 0.0,
+                description: document.getElementById('expDesc').value,
+                date: "2026-05-07",
+                split_among_user_ids: splitVals
+            }, 'expOutput', true);
+        }
+
+        async function getBalances() {
+            const id = parseInt(document.getElementById('balHouseId').value) || 0;
+            await fetchAPI(`/households/${id}/expenses/balances`, 'GET', null, 'balOutput', true);
+        }
+
+        async function completeChore() {
+            const hid = parseInt(document.getElementById('compHouseId').value) || 0;
+            const aid = parseInt(document.getElementById('compAsgnId').value) || 0;
+            await fetchAPI(`/households/${hid}/chores/assignments/${aid}/complete`, 'POST', null, 'compOutput', true);
+        }
+
+        async function getUserDebts() {
+            const hid = parseInt(document.getElementById('debtsHouseId').value) || 0;
+            await fetchAPI(`/households/${hid}/expenses/debts`, 'GET', null, 'debtsOutput', true);
+        }
+
+        async function settleDebt() {
+            const hid = parseInt(document.getElementById('settleHouseId').value) || 0;
+            await fetchAPI(`/households/${hid}/expenses/settle`, 'POST', {
+                to_user_id: parseInt(document.getElementById('settleToUser').value) || 0,
+                amount: parseFloat(document.getElementById('settleAmount').value) || 0.0
+            }, 'settleOutput', true);
+        }
+    </script>
+</body>
+
+</html>

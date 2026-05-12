@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/FEUP-LGP-2026/SC25/backend/pkg/auth"
+	"github.com/FEUP-LGP-2026/SC25/roomly/backend/pkg/auth"
 )
 
 func AuthRequired() gin.HandlerFunc {

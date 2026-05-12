@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/FEUP-LGP-2026/SC25/backend/pkg/auth"
-	pb "github.com/FEUP-LGP-2026/SC25/backend/proto/household/v1"
+	"github.com/FEUP-LGP-2026/SC25/roomly/backend/pkg/auth"
+	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -21,15 +21,19 @@ func NewServer(repo *Repository) *Server {
 
 func convertUser(u *User) *pb.User {
 	return &pb.User{
-		Id:        int64(u.ID),
-		Email:     u.Email,
-		Name:      u.Name,
-		Phone:     u.Phone,
-		IconColor: u.IconColor,
+		Id:    int64(u.ID),
+		Email: u.Email,
+		Name:  u.Name,
+		Phone: u.Phone,
 	}
 }
 
 func convertHousehold(h *Household) *pb.Household {
+	var members []*pb.User
+	for _, u := range h.Users {
+		members = append(members, convertUser(&u))
+	}
+
 	return &pb.Household{
 		Id:              int64(h.ID),
 		Name:            h.Name,
@@ -37,6 +41,7 @@ func convertHousehold(h *Household) *pb.Household {
 		ManageGroceries: h.ManageGroceries,
 		ManageChores:    h.ManageChores,
 		ManageDebts:     h.ManageDebts,
+		Members:         members,
 	}
 }
 
@@ -84,7 +89,6 @@ func (s *Server) CustomizeAccount(ctx context.Context, req *pb.CustomizeAccountR
 
 	user.Name = req.Name
 	user.Phone = req.Phone
-	user.IconColor = req.IconColor
 
 	if err := s.repo.UpdateUser(user); err != nil {
 		return nil, fmt.Errorf("failed to update user")
@@ -148,6 +152,28 @@ func (s *Server) UpdateHouseholdConfig(ctx context.Context, req *pb.UpdateHouseh
 	log.Printf("[MOCK NOTIFICATION] Household config updated for household %d", h.ID)
 
 	return &pb.UpdateHouseholdConfigResponse{
+		Household: convertHousehold(h),
+	}, nil
+}
+
+func (s *Server) CheckMembership(ctx context.Context, req *pb.CheckMembershipRequest) (*pb.CheckMembershipResponse, error) {
+	isMember, err := s.repo.IsUserInHousehold(uint(req.HouseholdId), uint(req.UserId))
+	if err != nil {
+		return nil, fmt.Errorf("failed to check membership: %w", err)
+	}
+
+	return &pb.CheckMembershipResponse{
+		IsMember: isMember,
+	}, nil
+}
+
+func (s *Server) GetHousehold(ctx context.Context, req *pb.GetHouseholdRequest) (*pb.GetHouseholdResponse, error) {
+	h, err := s.repo.GetHousehold(uint(req.HouseholdId))
+	if err != nil {
+		return nil, fmt.Errorf("household not found")
+	}
+
+	return &pb.GetHouseholdResponse{
 		Household: convertHousehold(h),
 	}, nil
 }
