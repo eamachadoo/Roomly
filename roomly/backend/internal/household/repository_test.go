@@ -36,6 +36,8 @@ func TestCreateUser(t *testing.T) {
 		t.Fatalf("failed to set up test DB: %s", err)
 	}
 
+	t.Fail()
+
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(`INSERT INTO "users"`)).
 		WithArgs(
