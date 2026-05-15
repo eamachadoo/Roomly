@@ -2,8 +2,8 @@ package auth
 
 import (
 	"errors"
-	"time"
 	"github.com/golang-jwt/jwt/v5"
+	"time"
 )
 
 var JwtSecret = []byte("super-secret-roomly-key-for-sprint-1")

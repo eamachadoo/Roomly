@@ -1,0 +1,15 @@
+package ports
+
+import "github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
+
+type DBPort interface {
+	SaveUserSchedule(schedule *domain.UserSchedule) error
+	GetUserSchedules(householdID int64) ([]domain.UserSchedule, error)
+	CreateChore(chore *domain.Chore) (*domain.Chore, error)
+	GetHouseholdChores(householdID int64) ([]domain.Chore, error)
+	SaveAssignments(assignments []domain.ChoreAssignment) error
+	GetAssignmentsByWeek(householdID int64, week string) ([]domain.ChoreAssignment, error)
+	GetPastAssignments(householdID int64) ([]domain.ChoreAssignment, error)
+	DeleteUncompletedAssignments(householdID int64, week string) error
+	CompleteChore(assignmentID int64, userID int64) error
+}

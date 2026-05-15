@@ -2,27 +2,44 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 
+	pbChore "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
+	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
+	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
+	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 	"github.com/gin-gonic/gin"
-	pb "github.com/FEUP-LGP-2026/SC25/backend/proto/household/v1"
 )
 
 type GatewayHandler struct {
-	client pb.HouseholdServiceClient
+	householdClient    pbHousehold.HouseholdServiceClient
+	choreClient        pbChore.ChoreServiceClient
+	financeClient      pbFinance.FinanceServiceClient
+	notificationClient pbNotification.NotificationServiceClient
 }
 
-func NewGatewayHandler(client pb.HouseholdServiceClient) *GatewayHandler {
-	return &GatewayHandler{client: client}
+func NewGatewayHandler(
+	householdClient pbHousehold.HouseholdServiceClient,
+	choreClient pbChore.ChoreServiceClient,
+	financeClient pbFinance.FinanceServiceClient,
+	notificationClient pbNotification.NotificationServiceClient,
+) *GatewayHandler {
+	return &GatewayHandler{
+		householdClient:    householdClient,
+		choreClient:        choreClient,
+		financeClient:      financeClient,
+		notificationClient: notificationClient,
+	}
 }
 
 func (h *GatewayHandler) RegisterAccount(c *gin.Context) {
-	var req pb.CreateAccountRequest
+	var req pbHousehold.CreateAccountRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	res, err := h.client.CreateAccount(c.Request.Context(), &req)
+	res, err := h.householdClient.CreateAccount(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -32,13 +49,13 @@ func (h *GatewayHandler) RegisterAccount(c *gin.Context) {
 }
 
 func (h *GatewayHandler) Login(c *gin.Context) {
-	var req pb.LoginRequest
+	var req pbHousehold.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	res, err := h.client.Login(c.Request.Context(), &req)
+	res, err := h.householdClient.Login(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
@@ -48,17 +65,16 @@ func (h *GatewayHandler) Login(c *gin.Context) {
 }
 
 func (h *GatewayHandler) CustomizeAccount(c *gin.Context) {
-	var req pb.CustomizeAccountRequest
+	var req pbHousehold.CustomizeAccountRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// Extract UserID from token via middleware
 	userID, _ := c.Get("userID")
 	req.UserId = int64(userID.(uint))
 
-	res, err := h.client.CustomizeAccount(c.Request.Context(), &req)
+	res, err := h.householdClient.CustomizeAccount(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -68,7 +84,7 @@ func (h *GatewayHandler) CustomizeAccount(c *gin.Context) {
 }
 
 func (h *GatewayHandler) CreateHousehold(c *gin.Context) {
-	var req pb.CreateHouseholdRequest
+	var req pbHousehold.CreateHouseholdRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -77,7 +93,7 @@ func (h *GatewayHandler) CreateHousehold(c *gin.Context) {
 	userID, _ := c.Get("userID")
 	req.OwnerUserId = int64(userID.(uint))
 
-	res, err := h.client.CreateHousehold(c.Request.Context(), &req)
+	res, err := h.householdClient.CreateHousehold(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -87,16 +103,44 @@ func (h *GatewayHandler) CreateHousehold(c *gin.Context) {
 }
 
 func (h *GatewayHandler) InviteUser(c *gin.Context) {
-	var req pb.InviteUserRequest
+	var req pbHousehold.InviteUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	req.HouseholdId = householdID
+
 	userID, _ := c.Get("userID")
 	req.InviterUserId = int64(userID.(uint))
 
-	res, err := h.client.InviteUser(c.Request.Context(), &req)
+	res, err := h.householdClient.InviteUser(c.Request.Context(), &req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	h.notify(c.Request.Context(), res.InvitedUserId,
+		"household_invite",
+		"You've been added to a household",
+		"You were added to household #"+strconv.FormatInt(req.HouseholdId, 10),
+	)
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) UpdateHouseholdConfig(c *gin.Context) {
+	var req pbHousehold.UpdateHouseholdConfigRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	req.HouseholdId = householdID
+
+	res, err := h.householdClient.UpdateHouseholdConfig(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -105,14 +149,13 @@ func (h *GatewayHandler) InviteUser(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h *GatewayHandler) UpdateHouseholdConfig(c *gin.Context) {
-	var req pb.UpdateHouseholdConfigRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
+func (h *GatewayHandler) GetHousehold(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	req := pbHousehold.GetHouseholdRequest{
+		HouseholdId: householdID,
 	}
 
-	res, err := h.client.UpdateHouseholdConfig(c.Request.Context(), &req)
+	res, err := h.householdClient.GetHousehold(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

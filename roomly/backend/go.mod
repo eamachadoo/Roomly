@@ -1,8 +1,10 @@
-module github.com/FEUP-LGP-2026/SC25/backend
+module github.com/FEUP-LGP-2026/SC25/roomly/backend
 
 go 1.26.2
 
 require (
+	github.com/DATA-DOG/go-sqlmock v1.5.2
+	github.com/gin-contrib/cors v1.7.7
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	golang.org/x/crypto v0.50.0

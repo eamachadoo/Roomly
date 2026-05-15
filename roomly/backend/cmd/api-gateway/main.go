@@ -1,0 +1,116 @@
+package main
+
+import (
+	"log"
+	"os"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/gateway/handlers"
+	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/gateway/middleware"
+	pbChore "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
+	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
+	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
+	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+func getEnvOrDefault(key, fallback string) string {
+	if val := os.Getenv(key); val != "" {
+		return val
+	}
+	return fallback
+}
+
+func main() {
+	householdHost := getEnvOrDefault("HOUSEHOLD_HOST", "localhost:50052")
+	householdConn, err := grpc.Dial(householdHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("Failed to connect to household service: %v", err)
+	}
+	defer householdConn.Close()
+	householdClient := pbHousehold.NewHouseholdServiceClient(householdConn)
+
+	choreHost := getEnvOrDefault("CHORE_HOST", "localhost:50053")
+	choreConn, err := grpc.Dial(choreHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("Failed to connect to chore service: %v", err)
+	}
+	defer choreConn.Close()
+	choreClient := pbChore.NewChoreServiceClient(choreConn)
+
+	financeHost := getEnvOrDefault("FINANCE_HOST", "localhost:50054")
+	financeConn, err := grpc.Dial(financeHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("Failed to connect to finance service: %v", err)
+	}
+	defer financeConn.Close()
+	financeClient := pbFinance.NewFinanceServiceClient(financeConn)
+
+	notificationHost := getEnvOrDefault("NOTIFICATION_HOST", "localhost:50055")
+	notificationConn, err := grpc.Dial(notificationHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("Failed to connect to notification service: %v", err)
+	}
+	defer notificationConn.Close()
+	notificationClient := pbNotification.NewNotificationServiceClient(notificationConn)
+
+	h := handlers.NewGatewayHandler(householdClient, choreClient, financeClient, notificationClient)
+
+	router := gin.Default()
+
+	// Use official CORS middleware
+	config := cors.DefaultConfig()
+	config.AllowAllOrigins = true
+	config.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+	config.AllowHeaders = []string{"Origin", "Content-Length", "Content-Type", "Authorization"}
+	router.Use(cors.New(config))
+
+	api := router.Group("/api/v1")
+	{
+		api.POST("/register", h.RegisterAccount)
+		api.POST("/login", h.Login)
+
+		protected := api.Group("/")
+		protected.Use(middleware.AuthRequired())
+		{
+			// Household
+			// Household Creation & Generic Actions
+			protected.PUT("/account", h.CustomizeAccount)
+			protected.POST("/households", h.CreateHousehold)
+
+			// Notifications
+			protected.GET("/notifications", h.GetNotifications)
+			protected.PUT("/notifications/read-all", h.MarkAllNotificationsRead)
+			protected.PUT("/notifications/:notification_id/read", h.MarkNotificationRead)
+
+			// Household-Scoped Actions
+			householdScope := protected.Group("/households/:household_id")
+			householdScope.Use(middleware.HouseholdMemberRequired(householdClient))
+			{
+				householdScope.GET("", h.GetHousehold)
+				householdScope.POST("/invite", h.InviteUser)
+				householdScope.PUT("/config", h.UpdateHouseholdConfig)
+
+				// Chores
+				householdScope.POST("/chores", h.CreateChore)
+				householdScope.GET("/chores", h.GetHouseholdChores)
+				householdScope.GET("/chores/schedule", h.GetSchedule)
+				householdScope.POST("/chores/availability", h.SetUserAvailability)
+				householdScope.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
+
+				// Finances
+				householdScope.POST("/expenses", h.LogExpense)
+				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
+				householdScope.GET("/expenses/debts", h.GetUserDebts)
+				householdScope.POST("/expenses/settle", h.SettleDebt)
+			}
+		}
+	}
+
+	log.Println("API Gateway listening on :8080")
+	if err := router.Run(":8080"); err != nil {
+		log.Fatalf("Failed to run gateway: %v", err)
+	}
+}

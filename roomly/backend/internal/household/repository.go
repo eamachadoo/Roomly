@@ -26,6 +26,10 @@ func NewRepository(dsn string) *Repository {
 	return &Repository{db: db}
 }
 
+func NewRepositoryWithDB(db *gorm.DB) *Repository {
+	return &Repository{db: db}
+}
+
 func (r *Repository) CreateUser(email, password, phone string) (*User, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -60,6 +64,7 @@ func (r *Repository) GetUserByID(id uint) (*User, error) {
 	return &user, nil
 }
 
+// TODO: find better solution
 func (r *Repository) GetUserByIdentifier(identifier string) (*User, error) {
 	var user User
 	err := r.db.Where("email = ? OR phone = ?", identifier, identifier).First(&user).Error
@@ -96,6 +101,7 @@ func (r *Repository) CreateHousehold(name, houseType string, ownerID uint, groce
 		if err := tx.Model(household).Association("Users").Append(&owner); err != nil {
 			return err
 		}
+
 		return nil
 	})
 
@@ -108,7 +114,7 @@ func (r *Repository) CreateHousehold(name, houseType string, ownerID uint, groce
 
 func (r *Repository) GetHousehold(id uint) (*Household, error) {
 	var household Household
-	if err := r.db.First(&household, id).Error; err != nil {
+	if err := r.db.Preload("Users").First(&household, id).Error; err != nil {
 		return nil, err
 	}
 	return &household, nil
@@ -125,4 +131,13 @@ func (r *Repository) AddUserToHousehold(householdID uint, user *User) error {
 	}
 
 	return r.db.Model(&household).Association("Users").Append(user)
+}
+
+func (r *Repository) IsUserInHousehold(householdID uint, userID uint) (bool, error) {
+	var count int64
+	err := r.db.Table("household_users").Where("household_id = ? AND user_id = ?", householdID, userID).Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }

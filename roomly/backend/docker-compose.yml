@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: roomly_db
+    environment:
+      POSTGRES_USER: roomly
+      POSTGRES_PASSWORD: roomly_password
+      POSTGRES_DB: roomly
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roomly -d roomly"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  household-service:
+    build:
+      context: .
+      dockerfile: cmd/household-service/Dockerfile
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "50052:50052"
+
+  chore-service:
+    build:
+      context: .
+      dockerfile: cmd/chore-service/Dockerfile
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "50053:50053"
+
+  finance-service:
+    build:
+      context: .
+      dockerfile: cmd/finance-service/Dockerfile
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "50054:50054"
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: cmd/notification-service/Dockerfile
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "50055:50055"
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: cmd/api-gateway/Dockerfile
+    environment:
+      - HOUSEHOLD_HOST=household-service:50052
+      - CHORE_HOST=chore-service:50053
+      - FINANCE_HOST=finance-service:50054
+      - NOTIFICATION_HOST=notification-service:50055
+    depends_on:
+      - household-service
+      - chore-service
+      - finance-service
+      - notification-service
+    ports:
+      - "8080:8080"
