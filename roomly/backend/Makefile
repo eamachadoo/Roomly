@@ -10,6 +10,9 @@ generate:
 	protoc --go_out=. --go_opt=paths=source_relative \
 	       --go-grpc_out=. --go-grpc_opt=paths=source_relative \
 	       proto/finance/v1/finance.proto
+	protoc --go_out=. --go_opt=paths=source_relative \
+	       --go-grpc_out=. --go-grpc_opt=paths=source_relative \
+	       proto/notification/v1/notification.proto
 
 build:
 	docker compose build
@@ -32,7 +35,7 @@ run-frontend:
 
 run:
 	@echo "Starting all services via Docker Compose..."
-	docker compose up -d
+	docker compose up -d --build
 	@echo "All services running! Use 'make kill' to terminate them."
 
 kill:

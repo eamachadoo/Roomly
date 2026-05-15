@@ -88,7 +88,7 @@ func TestRegisterAccount(t *testing.T) {
 			User: &pbHousehold.User{Id: 1, Email: "test@example.com"},
 		},
 	}
-	handler := handlers.NewGatewayHandler(mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(mockClient, nil, nil, nil)
 	r := setupRouter(handler)
 
 	tests := []struct {
@@ -153,7 +153,7 @@ func TestLogin(t *testing.T) {
 			Token: "valid-token",
 		},
 	}
-	handler := handlers.NewGatewayHandler(mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(mockClient, nil, nil, nil)
 	r := setupRouter(handler)
 
 	tests := []struct {
@@ -205,7 +205,7 @@ func TestCustomizeAccount(t *testing.T) {
 			User: &pbHousehold.User{Id: 1, Name: "Updated Name"},
 		},
 	}
-	handler := handlers.NewGatewayHandler(mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(mockClient, nil, nil, nil)
 	r := setupRouter(handler)
 
 	tests := []struct {
@@ -258,7 +258,7 @@ func TestCreateHousehold(t *testing.T) {
 			Household: &pbHousehold.Household{Id: 1, Name: "My House"},
 		},
 	}
-	handler := handlers.NewGatewayHandler(mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(mockClient, nil, nil, nil)
 	r := setupRouter(handler)
 
 	tests := []struct {
@@ -309,7 +309,7 @@ func TestInviteUser(t *testing.T) {
 	mockClient := &mockHouseholdClient{
 		inviteUserRes: &pbHousehold.InviteUserResponse{Success: true, Message: "User added"},
 	}
-	handler := handlers.NewGatewayHandler(mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(mockClient, nil, nil, nil)
 	r := setupRouter(handler)
 
 	tests := []struct {
@@ -352,7 +352,7 @@ func TestGetHousehold(t *testing.T) {
 			Household: &pbHousehold.Household{Id: 1, Name: "My House"},
 		},
 	}
-	handler := handlers.NewGatewayHandler(mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(mockClient, nil, nil, nil)
 	r := setupRouter(handler)
 
 	req, _ := http.NewRequest(http.MethodGet, "/household/1", nil)

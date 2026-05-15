@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: roomly_password
       POSTGRES_DB: roomly
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U roomly -d roomly"]
       interval: 5s
@@ -50,6 +50,18 @@ services:
     ports:
       - "50054:50054"
 
+  notification-service:
+    build:
+      context: .
+      dockerfile: cmd/notification-service/Dockerfile
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "50055:50055"
+
   api-gateway:
     build:
       context: .
@@ -58,9 +70,11 @@ services:
       - HOUSEHOLD_HOST=household-service:50052
       - CHORE_HOST=chore-service:50053
       - FINANCE_HOST=finance-service:50054
+      - NOTIFICATION_HOST=notification-service:50055
     depends_on:
       - household-service
       - chore-service
       - finance-service
+      - notification-service
     ports:
       - "8080:8080"

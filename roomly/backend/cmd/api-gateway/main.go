@@ -11,6 +11,7 @@ import (
 	pbChore "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
 	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
+	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -47,7 +48,15 @@ func main() {
 	defer financeConn.Close()
 	financeClient := pbFinance.NewFinanceServiceClient(financeConn)
 
-	h := handlers.NewGatewayHandler(householdClient, choreClient, financeClient)
+	notificationHost := getEnvOrDefault("NOTIFICATION_HOST", "localhost:50055")
+	notificationConn, err := grpc.Dial(notificationHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("Failed to connect to notification service: %v", err)
+	}
+	defer notificationConn.Close()
+	notificationClient := pbNotification.NewNotificationServiceClient(notificationConn)
+
+	h := handlers.NewGatewayHandler(householdClient, choreClient, financeClient, notificationClient)
 
 	router := gin.Default()
 
@@ -70,6 +79,11 @@ func main() {
 			// Household Creation & Generic Actions
 			protected.PUT("/account", h.CustomizeAccount)
 			protected.POST("/households", h.CreateHousehold)
+
+			// Notifications
+			protected.GET("/notifications", h.GetNotifications)
+			protected.PUT("/notifications/read-all", h.MarkAllNotificationsRead)
+			protected.PUT("/notifications/:notification_id/read", h.MarkNotificationRead)
 
 			// Household-Scoped Actions
 			householdScope := protected.Group("/households/:household_id")

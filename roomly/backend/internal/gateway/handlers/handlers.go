@@ -7,24 +7,28 @@ import (
 	pbChore "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
 	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
+	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 	"github.com/gin-gonic/gin"
 )
 
 type GatewayHandler struct {
-	householdClient pbHousehold.HouseholdServiceClient
-	choreClient     pbChore.ChoreServiceClient
-	financeClient   pbFinance.FinanceServiceClient
+	householdClient    pbHousehold.HouseholdServiceClient
+	choreClient        pbChore.ChoreServiceClient
+	financeClient      pbFinance.FinanceServiceClient
+	notificationClient pbNotification.NotificationServiceClient
 }
 
 func NewGatewayHandler(
 	householdClient pbHousehold.HouseholdServiceClient,
 	choreClient pbChore.ChoreServiceClient,
 	financeClient pbFinance.FinanceServiceClient,
+	notificationClient pbNotification.NotificationServiceClient,
 ) *GatewayHandler {
 	return &GatewayHandler{
-		householdClient: householdClient,
-		choreClient:     choreClient,
-		financeClient:   financeClient,
+		householdClient:    householdClient,
+		choreClient:        choreClient,
+		financeClient:      financeClient,
+		notificationClient: notificationClient,
 	}
 }
 
@@ -116,6 +120,12 @@ func (h *GatewayHandler) InviteUser(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+
+	h.notify(c.Request.Context(), res.InvitedUserId,
+		"household_invite",
+		"You've been added to a household",
+		"You were added to household #"+strconv.FormatInt(req.HouseholdId, 10),
+	)
 
 	c.JSON(http.StatusOK, res)
 }
