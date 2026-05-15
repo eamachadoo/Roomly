@@ -687,6 +687,7 @@ type InviteUserResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	InvitedUserId int64                  `protobuf:"varint,3,opt,name=invited_user_id,json=invitedUserId,proto3" json:"invited_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -733,6 +734,13 @@ func (x *InviteUserResponse) GetMessage() string {
 		return x.Message
 	}
 	return ""
+}
+
+func (x *InviteUserResponse) GetInvitedUserId() int64 {
+	if x != nil {
+		return x.InvitedUserId
+	}
+	return 0
 }
 
 type UpdateHouseholdConfigRequest struct {
@@ -1087,10 +1095,11 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x11InviteUserRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12&\n" +
 	"\x0femail_to_invite\x18\x02 \x01(\tR\remailToInvite\x12&\n" +
-	"\x0finviter_user_id\x18\x03 \x01(\x03R\rinviterUserId\"H\n" +
+	"\x0finviter_user_id\x18\x03 \x01(\x03R\rinviterUserId\"p\n" +
 	"\x12InviteUserResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\xc8\x01\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x12&\n" +
+	"\x0finvited_user_id\x18\x03 \x01(\x03R\rinvitedUserId\"\xc8\x01\n" +
 	"\x1cUpdateHouseholdConfigRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12)\n" +

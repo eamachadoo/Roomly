@@ -75,6 +75,7 @@ message InviteUserRequest {
 message InviteUserResponse {
   bool success = 1;
   string message = 2;
+  int64 invited_user_id = 3;
 }
 
 message UpdateHouseholdConfigRequest {

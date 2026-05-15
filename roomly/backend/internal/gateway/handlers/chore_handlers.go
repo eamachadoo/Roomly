@@ -116,5 +116,11 @@ func (h *GatewayHandler) CompleteChore(c *gin.Context) {
 		return
 	}
 
+	h.notify(c.Request.Context(), int64(userID.(uint)),
+		"chore_completed",
+		"Chore marked as done",
+		"You completed assignment #"+strconv.FormatInt(assignmentID, 10),
+	)
+
 	c.JSON(http.StatusOK, res)
 }
