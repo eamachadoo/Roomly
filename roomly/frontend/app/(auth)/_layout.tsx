@@ -10,7 +10,7 @@ export default function AuthLayout() {
         const checkSession = async () => {
             const token = await AsyncStorage.getItem('token');
             if (token) {
-                router.replace('/(tabs)/home');
+                router.replace('/(onboarding)/household-selector');
             }
             setChecked(true);
         };

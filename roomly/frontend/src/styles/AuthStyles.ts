@@ -35,7 +35,7 @@ export const AuthStyles = StyleSheet.create({
     },
     title: {
         fontSize: 25,
-        color: Colors.text,
+        color: Colors.tint_dark,
     },
     input: {
         width: '100%',
