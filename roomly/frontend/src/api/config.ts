@@ -21,5 +21,7 @@ export const API_CONFIG = {
   ENDPOINTS: {
     LOGIN: '/login',
     REGISTER: '/register',
+    ME: '/me',
+    CREATE_HOUSEHOLD: '/households',
   },
 };

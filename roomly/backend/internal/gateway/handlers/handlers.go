@@ -149,6 +149,21 @@ func (h *GatewayHandler) UpdateHouseholdConfig(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+func (h *GatewayHandler) GetMe(c *gin.Context) {
+	userID, _ := c.Get("userID")
+	res, err := h.householdClient.GetUser(c.Request.Context(), &pbHousehold.GetUserRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user no longer exists"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"user_id": res.User.Id,
+		"email":   res.User.Email,
+	})
+}
+
 func (h *GatewayHandler) GetHousehold(c *gin.Context) {
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
 	req := pbHousehold.GetHouseholdRequest{

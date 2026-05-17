@@ -1,14 +1,50 @@
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from '../src/api/auth';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { Colors } from '../src/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    'Sifonn': require('../assets/fonts/Sifonn.otf'), 
+    'Sifonn': require('../assets/fonts/Sifonn.otf'),
   });
+
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasHousehold, setHasHousehold] = useState(false);
+
+  useEffect(() => {
+    const checkUserStatus = async () => {
+      try {
+        const token = await AsyncStorage.getItem('token');
+        console.log('[AUTH] token in storage:', token ? 'present' : 'null');
+
+        if (!token) {
+          console.log('[AUTH] no token -> unauthenticated');
+          setIsAuthenticated(false);
+          return;
+        }
+
+        const me = await api.verifyToken(token);
+        console.log('[AUTH] token valid, user:', me);
+        setIsAuthenticated(true);
+        setHasHousehold(true);
+      } catch (e) {
+        console.log('[AUTH] token invalid or user not found:', e);
+        await AsyncStorage.removeItem('token');
+        await AsyncStorage.removeItem('user');
+        setIsAuthenticated(false);
+      } finally {
+        setIsCheckingAuth(false);
+      }
+    };
+    checkUserStatus();
+  }, []);
 
   useEffect(() => {
     if (loaded || error) {
@@ -16,13 +52,26 @@ export default function RootLayout() {
     }
   }, [loaded, error]);
 
-  if (!loaded && !error) {
-    return null;
+  if ((!loaded && !error) || isCheckingAuth) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background }}>
+        <ActivityIndicator size="large" color={Colors.tint_dark} />
+      </View>
+    );
   }
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(auth)" />
+      {!isAuthenticated ? (
+        // STATE 1: User is not logged in -> Only show Auth Flow (Login/Register)
+        <Stack.Screen name="(auth)" />
+      ) : !hasHousehold ? (
+        // STATE 2: User logged in but no household -> Send to Household Selector
+        <Stack.Screen name="(onboarding)/household-selector" />
+      ) : (
+        // STATE 3: User logged in + Has Household -> Send to Main App
+        <Stack.Screen name="(tabs)/home" />
+      )}
     </Stack>
   );
 }

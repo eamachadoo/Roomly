@@ -1,23 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Stack, useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Stack } from 'expo-router';
 
 export default function AuthLayout() {
-    const router = useRouter();
-    const [checked, setChecked] = useState(false);
-
-    useEffect(() => {
-        const checkSession = async () => {
-            const token = await AsyncStorage.getItem('token');
-            if (token) {
-                router.replace('/(onboarding)/household-selector');
-            }
-            setChecked(true);
-        };
-        checkSession();
-    }, []);
-
-    if (!checked) return null;
-
-    return <Stack screenOptions={{ headerShown: false }} />;
+    return (
+        <Stack screenOptions={{ headerShown: false }} >
+            <Stack.Screen 
+                name="login" 
+                options={{ animation: 'slide_from_left' }} 
+            />
+            
+            <Stack.Screen 
+                name="register" 
+                options={{ animation: 'slide_from_right' }} 
+            />
+        </Stack>
+    );
 }

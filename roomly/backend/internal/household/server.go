@@ -95,6 +95,14 @@ func (s *Server) CustomizeAccount(ctx context.Context, req *pb.CustomizeAccountR
 	}, nil
 }
 
+func (s *Server) GetUser(ctx context.Context, req *pb.GetUserRequest) (*pb.GetUserResponse, error) {
+	user, err := s.repo.GetUserByID(uint(req.UserId))
+	if err != nil {
+		return nil, fmt.Errorf("user not found")
+	}
+	return &pb.GetUserResponse{User: convertUser(user)}, nil
+}
+
 func (s *Server) CreateHousehold(ctx context.Context, req *pb.CreateHouseholdRequest) (*pb.CreateHouseholdResponse, error) {
 	h, err := s.repo.CreateHousehold(
 		req.Name, req.Type, uint(req.OwnerUserId),

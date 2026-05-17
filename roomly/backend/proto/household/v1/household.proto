@@ -107,11 +107,20 @@ message GetHouseholdResponse {
   Household household = 1;
 }
 
+message GetUserRequest {
+  int64 user_id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
 service HouseholdService {
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc CustomizeAccount(CustomizeAccountRequest) returns (CustomizeAccountResponse);
-  
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+
   rpc CreateHousehold(CreateHouseholdRequest) returns (CreateHouseholdResponse);
   rpc GetHousehold(GetHouseholdRequest) returns (GetHouseholdResponse);
   rpc InviteUser(InviteUserRequest) returns (InviteUserResponse);

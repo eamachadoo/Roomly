@@ -1,7 +1,6 @@
 import { API_CONFIG } from './config';
 
 
-
 export interface User {
   id: number;
   email: string;
@@ -13,7 +12,7 @@ export interface User {
 export interface AuthResponse {
   token?: string;
   user: User;
-}
+} 
 
 export const api = {
   async register(email: string, password: string, phone: string): Promise<AuthResponse> {
@@ -25,6 +24,14 @@ export const api = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Registration failed');
     return data;
+  },
+
+  async verifyToken(token: string): Promise<{ user_id: number; email: string }> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ME}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Invalid or expired session');
+    return res.json();
   },
 
   async login(email: string, password: string): Promise<AuthResponse> {

@@ -77,6 +77,7 @@ func main() {
 		{
 			// Household
 			// Household Creation & Generic Actions
+			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
 			protected.POST("/households", h.CreateHousehold)
 
