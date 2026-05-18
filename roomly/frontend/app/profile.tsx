@@ -14,12 +14,33 @@ export default function ProfileScreen() {
 
     return (
         <View style={styles.container}>
-            {/* Profile Avatar Placeholder */}
+            <View style={styles.titleContainer}>
+                <TouchableOpacity 
+                    style={styles.backButton} 
+                    onPress={() => router.back()}
+                    activeOpacity={0.7}
+                >
+                    <Ionicons name="chevron-back" size={28} color={Colors.tint_dark} />
+                </TouchableOpacity>
+                <Text style={AuthStyles.title}>Profile</Text>
+                <View style={styles.rightSpacer} />
+            </View>
+            <View style={AuthStyles.blankSeperator} />
+            <View style={AuthStyles.lineSeperator} />
+            <View style={AuthStyles.blankSeperator} />
             <View style={styles.avatarContainer}>
                 <Ionicons name="person-circle" size={150} color={Colors.tint_dark} />
                 <Text style={styles.userName}>John Doe</Text>
                 <Text style={styles.userEmail}>john.doe@example.com</Text>
+
+                <View style={styles.phoneContainer}>
+                    <Ionicons name="call-outline" size={14} color={Colors.tabIconDefault} style={styles.phoneIcon} />
+                    <Text style={styles.userPhone}>+1 (555) 019-2834</Text>
+                </View>
             </View>
+
+            <View style={AuthStyles.blankSeperator} />
+            <View style={AuthStyles.blankSeperator} />
 
             {/* Account Options List */}
             <View style={styles.menuContainer}>
@@ -34,6 +55,9 @@ export default function ProfileScreen() {
                     <Ionicons name="chevron-forward" size={18} color={Colors.icon} />
                 </TouchableOpacity>
             </View>
+
+            <View style={AuthStyles.blankSeperator} />
+            <View style={AuthStyles.blankSeperator} />
 
             <AlertModal
                 visible={alert.visible}
@@ -51,10 +75,23 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background_light,
         paddingHorizontal: 24,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    titleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
+    },
+    backButton: {
+        padding: 4,
+    },
+    rightSpacer: {
+        width: 36,
     },
     avatarContainer: {
         alignItems: 'center',
-        marginVertical: 30,
     },
     userName: {
         fontFamily: Fonts.sifonn,
@@ -68,12 +105,24 @@ const styles = StyleSheet.create({
         color: Colors.tabIconDefault,
         marginTop: 4,
     },
+    phoneContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: 4,
+    },
+    phoneIcon: {
+        marginRight: 4,
+    },
+    userPhone: {
+        fontSize: 14,
+        color: Colors.tabIconDefault,
+    },
     menuContainer: {
         backgroundColor: '#ffffff',
+        width: '100%',
         borderRadius: 16,
         paddingVertical: 8,
         paddingHorizontal: 16,
-        marginBottom: 30,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
