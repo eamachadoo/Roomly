@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "frontend",
-    "backgroundColor": "#fff5e2",
+    "backgroundColor": "#fffdf9",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {

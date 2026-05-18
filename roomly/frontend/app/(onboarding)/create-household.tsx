@@ -7,9 +7,11 @@ import { Ionicons } from '@expo/vector-icons';
 import AlertModal from '../../src/components/AlertModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { householdApi } from '../../src/api/household';
+import { useHousehold } from '../../src/context/HouseholdContext';
 
 export default function CreateHousehold() {
     const router = useRouter();
+    const { setFocusedHousehold } = useHousehold();
     const [name, setName] = useState('');
     const [houseType, setHouseType] = useState('Apartment');
     const [groceries, setGroceries] = useState(true);
@@ -26,10 +28,17 @@ export default function CreateHousehold() {
             setAlert({ visible: true, title: 'Failed to Create', message: 'Please enter a household name.' });
             return;
         }
+        const token = await AsyncStorage.getItem('token');
+        if (!token) {
+            router.replace('/(auth)/login');
+            return;
+        }
+
         setIsLoading(true);
         try {
-            const token = await AsyncStorage.getItem('token');
-            await householdApi.createHousehold(name, houseType, groceries, chores, debts, token!);
+            const { household } = await householdApi.createHousehold(name, houseType, groceries, chores, debts, token);
+            await AsyncStorage.setItem('focused_household_id', String(household.id));
+            setFocusedHousehold(household);
             router.replace('/(tabs)/home');
         } catch (err: any) {
             setAlert({ visible: true, title: 'Failed to Create', message: err.message });

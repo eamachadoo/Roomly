@@ -2,6 +2,8 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../src/api/auth';
+import { householdApi } from '../src/api/household';
+import { HouseholdProvider, useHousehold } from '../src/context/HouseholdContext';
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
@@ -10,6 +12,16 @@ import { Colors } from '../src/constants/theme';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  return (
+    <HouseholdProvider>
+      <RootLayoutInner />
+    </HouseholdProvider>
+  );
+}
+
+function RootLayoutInner() {
+  const { setFocusedHousehold } = useHousehold();
+
   const [loaded, error] = useFonts({
     'Sifonn': require('../assets/fonts/Sifonn.otf'),
   });
@@ -33,18 +45,31 @@ export default function RootLayout() {
         const me = await api.verifyToken(token);
         console.log('[AUTH] token valid, user:', me);
         setIsAuthenticated(true);
-        setHasHousehold(true);
+
+        const householdId = await AsyncStorage.getItem('focused_household_id');
+        console.log('[AUTH] focused_household_id in storage:', householdId);
+
+        if (householdId) {
+          const household = await householdApi.getHousehold(Number(householdId), token);
+          console.log('[AUTH] household restored:', household.name);
+          setFocusedHousehold(household);
+          setHasHousehold(true);
+        } else {
+          console.log('[AUTH] no household -> onboarding');
+          setHasHousehold(false);
+        }
       } catch (e) {
-        console.log('[AUTH] token invalid or user not found:', e);
+        console.log('[AUTH] check failed:', e);
         await AsyncStorage.removeItem('token');
         await AsyncStorage.removeItem('user');
+        await AsyncStorage.removeItem('focused_household_id');
         setIsAuthenticated(false);
       } finally {
         setIsCheckingAuth(false);
       }
     };
     checkUserStatus();
-  }, []);
+  }, [setFocusedHousehold]);
 
   useEffect(() => {
     if (loaded || error) {
@@ -54,7 +79,7 @@ export default function RootLayout() {
 
   if ((!loaded && !error) || isCheckingAuth) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background_light }}>
         <ActivityIndicator size="large" color={Colors.tint_dark} />
       </View>
     );
