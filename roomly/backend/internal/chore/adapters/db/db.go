@@ -237,3 +237,28 @@ func (a *Adapter) DeleteUncompletedAssignments(householdID int64, week string) e
 
 	return a.db.Where("week = ? AND completed = ? AND chore_id IN ?", week, false, choreIDs).Delete(&ChoreAssignment{}).Error
 }
+
+func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error) {
+	var c Chore
+	if err := a.db.First(&c, id).Error; err != nil {
+		return nil, err
+	}
+	c.Name = name
+	c.Description = description
+	c.Difficulty = difficulty
+	if err := a.db.Save(&c).Error; err != nil {
+		return nil, err
+	}
+	return &domain.Chore{
+		ID:          int64(c.ID),
+		HouseholdID: c.HouseholdID,
+		Name:        c.Name,
+		Description: c.Description,
+		Difficulty:  c.Difficulty,
+		CreatedAt:   c.CreatedAt,
+	}, nil
+}
+
+func (a *Adapter) DeleteChore(id int64) error {
+	return a.db.Delete(&Chore{}, id).Error
+}

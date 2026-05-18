@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go build *)",
+      "Read(//tmp/**)",
+      "Bash(go vet *)",
+      "Bash(go -C /home/master/Documents/School/Masters/Year1/LGP/Roomly/SC25/roomly/backend build ./...)"
+    ]
+  }
+}

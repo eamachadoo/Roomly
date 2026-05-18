@@ -12,4 +12,6 @@ type DBPort interface {
 	GetPastAssignments(householdID int64) ([]domain.ChoreAssignment, error)
 	DeleteUncompletedAssignments(householdID int64, week string) error
 	CompleteChore(assignmentID int64, userID int64) error
+	UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error)
+	DeleteChore(id int64) error
 }

@@ -1,13 +1,19 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { AuthStyles } from '../../src/styles/AuthStyles';
 import { Ionicons } from '@expo/vector-icons';
 import AlertModal from '../../src/components/AlertModal';
+import { householdApi } from '../../src/api/household';
+import { useHousehold } from '../../src/context/HouseholdContext';
+import { useAuth } from '../../src/context/AuthContext';
 
 export default function JoinHousehold() {
     const router = useRouter();
+    const { setFocusedHousehold } = useHousehold();
+    const { setAuthState } = useAuth();
     const [code, setCode] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
@@ -19,7 +25,12 @@ export default function JoinHousehold() {
         }
         setIsLoading(true);
         try {
-            // TODO: call your join household API with code
+            const token = await AsyncStorage.getItem('token');
+            if (!token) throw new Error('Not authenticated');
+            const { household } = await householdApi.joinByCode(code.trim().toUpperCase(), token);
+            await AsyncStorage.setItem('focused_household_id', String(household.id));
+            setFocusedHousehold(household);
+            setAuthState({ hasHousehold: true });
             router.replace('/(tabs)/home');
         } catch (err: any) {
             setAlert({ visible: true, title: 'Failed to join', message: err.message });
@@ -81,7 +92,7 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         flexDirection: 'column',
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.background_light,
     },
     topSection: {
         justifyContent: 'center',

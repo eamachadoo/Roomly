@@ -79,7 +79,9 @@ func main() {
 			// Household Creation & Generic Actions
 			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
+			protected.GET("/households", h.GetUserHouseholds)
 			protected.POST("/households", h.CreateHousehold)
+			protected.POST("/households/join", h.JoinHouseholdByCode)
 
 			// Notifications
 			protected.GET("/notifications", h.GetNotifications)
@@ -92,6 +94,7 @@ func main() {
 			{
 				householdScope.GET("", h.GetHousehold)
 				householdScope.POST("/invite", h.InviteUser)
+				householdScope.POST("/invite-code", h.GenerateInviteCode)
 				householdScope.PUT("/config", h.UpdateHouseholdConfig)
 
 				// Chores
@@ -100,6 +103,8 @@ func main() {
 				householdScope.GET("/chores/schedule", h.GetSchedule)
 				householdScope.POST("/chores/availability", h.SetUserAvailability)
 				householdScope.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
+				householdScope.PUT("/chores/:chore_id", h.UpdateChore)
+				householdScope.DELETE("/chores/:chore_id", h.DeleteChore)
 
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)

@@ -179,3 +179,52 @@ func (h *GatewayHandler) GetHousehold(c *gin.Context) {
 
 	c.JSON(http.StatusOK, res)
 }
+
+func (h *GatewayHandler) GetUserHouseholds(c *gin.Context) {
+	userID, _ := c.Get("userID")
+	res, err := h.householdClient.GetUserHouseholds(c.Request.Context(), &pbHousehold.GetUserHouseholdsRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) GenerateInviteCode(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+
+	res, err := h.householdClient.GenerateInviteCode(c.Request.Context(), &pbHousehold.GenerateInviteCodeRequest{
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"code": res.Code, "expires_at": res.ExpiresAt})
+}
+
+func (h *GatewayHandler) JoinHouseholdByCode(c *gin.Context) {
+	var body struct {
+		Code string `json:"code"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.Code == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "code is required"})
+		return
+	}
+
+	userID, _ := c.Get("userID")
+
+	res, err := h.householdClient.JoinHouseholdByCode(c.Request.Context(), &pbHousehold.JoinHouseholdByCodeRequest{
+		Code:   body.Code,
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}

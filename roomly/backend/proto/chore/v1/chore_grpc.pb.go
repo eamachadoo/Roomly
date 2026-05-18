@@ -24,6 +24,8 @@ const (
 	ChoreService_GetHouseholdChores_FullMethodName  = "/chore.v1.ChoreService/GetHouseholdChores"
 	ChoreService_GetSchedule_FullMethodName         = "/chore.v1.ChoreService/GetSchedule"
 	ChoreService_CompleteChore_FullMethodName       = "/chore.v1.ChoreService/CompleteChore"
+	ChoreService_UpdateChore_FullMethodName         = "/chore.v1.ChoreService/UpdateChore"
+	ChoreService_DeleteChore_FullMethodName         = "/chore.v1.ChoreService/DeleteChore"
 )
 
 // ChoreServiceClient is the client API for ChoreService service.
@@ -35,6 +37,8 @@ type ChoreServiceClient interface {
 	GetHouseholdChores(ctx context.Context, in *GetHouseholdChoresRequest, opts ...grpc.CallOption) (*GetHouseholdChoresResponse, error)
 	GetSchedule(ctx context.Context, in *GetScheduleRequest, opts ...grpc.CallOption) (*GetScheduleResponse, error)
 	CompleteChore(ctx context.Context, in *CompleteChoreRequest, opts ...grpc.CallOption) (*CompleteChoreResponse, error)
+	UpdateChore(ctx context.Context, in *UpdateChoreRequest, opts ...grpc.CallOption) (*UpdateChoreResponse, error)
+	DeleteChore(ctx context.Context, in *DeleteChoreRequest, opts ...grpc.CallOption) (*DeleteChoreResponse, error)
 }
 
 type choreServiceClient struct {
@@ -95,6 +99,26 @@ func (c *choreServiceClient) CompleteChore(ctx context.Context, in *CompleteChor
 	return out, nil
 }
 
+func (c *choreServiceClient) UpdateChore(ctx context.Context, in *UpdateChoreRequest, opts ...grpc.CallOption) (*UpdateChoreResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateChoreResponse)
+	err := c.cc.Invoke(ctx, ChoreService_UpdateChore_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *choreServiceClient) DeleteChore(ctx context.Context, in *DeleteChoreRequest, opts ...grpc.CallOption) (*DeleteChoreResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteChoreResponse)
+	err := c.cc.Invoke(ctx, ChoreService_DeleteChore_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ChoreServiceServer is the server API for ChoreService service.
 // All implementations must embed UnimplementedChoreServiceServer
 // for forward compatibility.
@@ -104,6 +128,8 @@ type ChoreServiceServer interface {
 	GetHouseholdChores(context.Context, *GetHouseholdChoresRequest) (*GetHouseholdChoresResponse, error)
 	GetSchedule(context.Context, *GetScheduleRequest) (*GetScheduleResponse, error)
 	CompleteChore(context.Context, *CompleteChoreRequest) (*CompleteChoreResponse, error)
+	UpdateChore(context.Context, *UpdateChoreRequest) (*UpdateChoreResponse, error)
+	DeleteChore(context.Context, *DeleteChoreRequest) (*DeleteChoreResponse, error)
 	mustEmbedUnimplementedChoreServiceServer()
 }
 
@@ -128,6 +154,12 @@ func (UnimplementedChoreServiceServer) GetSchedule(context.Context, *GetSchedule
 }
 func (UnimplementedChoreServiceServer) CompleteChore(context.Context, *CompleteChoreRequest) (*CompleteChoreResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CompleteChore not implemented")
+}
+func (UnimplementedChoreServiceServer) UpdateChore(context.Context, *UpdateChoreRequest) (*UpdateChoreResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateChore not implemented")
+}
+func (UnimplementedChoreServiceServer) DeleteChore(context.Context, *DeleteChoreRequest) (*DeleteChoreResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteChore not implemented")
 }
 func (UnimplementedChoreServiceServer) mustEmbedUnimplementedChoreServiceServer() {}
 func (UnimplementedChoreServiceServer) testEmbeddedByValue()                      {}
@@ -240,6 +272,42 @@ func _ChoreService_CompleteChore_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ChoreService_UpdateChore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateChoreRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChoreServiceServer).UpdateChore(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChoreService_UpdateChore_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChoreServiceServer).UpdateChore(ctx, req.(*UpdateChoreRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ChoreService_DeleteChore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteChoreRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChoreServiceServer).DeleteChore(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChoreService_DeleteChore_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChoreServiceServer).DeleteChore(ctx, req.(*DeleteChoreRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ChoreService_ServiceDesc is the grpc.ServiceDesc for ChoreService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +334,14 @@ var ChoreService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CompleteChore",
 			Handler:    _ChoreService_CompleteChore_Handler,
+		},
+		{
+			MethodName: "UpdateChore",
+			Handler:    _ChoreService_UpdateChore_Handler,
+		},
+		{
+			MethodName: "DeleteChore",
+			Handler:    _ChoreService_DeleteChore_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

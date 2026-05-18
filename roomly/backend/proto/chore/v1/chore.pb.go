@@ -721,6 +721,222 @@ func (x *CompleteChoreResponse) GetSuccess() bool {
 	return false
 }
 
+type UpdateChoreRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	HouseholdId   int64                  `protobuf:"varint,2,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Difficulty    int32                  `protobuf:"varint,5,opt,name=difficulty,proto3" json:"difficulty,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateChoreRequest) Reset() {
+	*x = UpdateChoreRequest{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateChoreRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateChoreRequest) ProtoMessage() {}
+
+func (x *UpdateChoreRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateChoreRequest.ProtoReflect.Descriptor instead.
+func (*UpdateChoreRequest) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UpdateChoreRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UpdateChoreRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+func (x *UpdateChoreRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateChoreRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *UpdateChoreRequest) GetDifficulty() int32 {
+	if x != nil {
+		return x.Difficulty
+	}
+	return 0
+}
+
+type UpdateChoreResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Chore         *Chore                 `protobuf:"bytes,1,opt,name=chore,proto3" json:"chore,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateChoreResponse) Reset() {
+	*x = UpdateChoreResponse{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateChoreResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateChoreResponse) ProtoMessage() {}
+
+func (x *UpdateChoreResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateChoreResponse.ProtoReflect.Descriptor instead.
+func (*UpdateChoreResponse) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UpdateChoreResponse) GetChore() *Chore {
+	if x != nil {
+		return x.Chore
+	}
+	return nil
+}
+
+type DeleteChoreRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	HouseholdId   int64                  `protobuf:"varint,2,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteChoreRequest) Reset() {
+	*x = DeleteChoreRequest{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteChoreRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteChoreRequest) ProtoMessage() {}
+
+func (x *DeleteChoreRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteChoreRequest.ProtoReflect.Descriptor instead.
+func (*DeleteChoreRequest) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DeleteChoreRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DeleteChoreRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+type DeleteChoreResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteChoreResponse) Reset() {
+	*x = DeleteChoreResponse{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteChoreResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteChoreResponse) ProtoMessage() {}
+
+func (x *DeleteChoreResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteChoreResponse.ProtoReflect.Descriptor instead.
+func (*DeleteChoreResponse) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *DeleteChoreResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 var File_proto_chore_v1_chore_proto protoreflect.FileDescriptor
 
 const file_proto_chore_v1_chore_proto_rawDesc = "" +
@@ -771,13 +987,30 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\rassignment_id\x18\x01 \x01(\x03R\fassignmentId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\"1\n" +
 	"\x15CompleteChoreResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xbd\x03\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x9d\x01\n" +
+	"\x12UpdateChoreRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
+	"\fhousehold_id\x18\x02 \x01(\x03R\vhouseholdId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1e\n" +
+	"\n" +
+	"difficulty\x18\x05 \x01(\x05R\n" +
+	"difficulty\"<\n" +
+	"\x13UpdateChoreResponse\x12%\n" +
+	"\x05chore\x18\x01 \x01(\v2\x0f.chore.v1.ChoreR\x05chore\"G\n" +
+	"\x12DeleteChoreRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
+	"\fhousehold_id\x18\x02 \x01(\x03R\vhouseholdId\"/\n" +
+	"\x13DeleteChoreResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xd5\x04\n" +
 	"\fChoreService\x12b\n" +
 	"\x13SetUserAvailability\x12$.chore.v1.SetUserAvailabilityRequest\x1a%.chore.v1.SetUserAvailabilityResponse\x12J\n" +
 	"\vCreateChore\x12\x1c.chore.v1.CreateChoreRequest\x1a\x1d.chore.v1.CreateChoreResponse\x12_\n" +
 	"\x12GetHouseholdChores\x12#.chore.v1.GetHouseholdChoresRequest\x1a$.chore.v1.GetHouseholdChoresResponse\x12J\n" +
 	"\vGetSchedule\x12\x1c.chore.v1.GetScheduleRequest\x1a\x1d.chore.v1.GetScheduleResponse\x12P\n" +
-	"\rCompleteChore\x12\x1e.chore.v1.CompleteChoreRequest\x1a\x1f.chore.v1.CompleteChoreResponseBEZCgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1;chorev1b\x06proto3"
+	"\rCompleteChore\x12\x1e.chore.v1.CompleteChoreRequest\x1a\x1f.chore.v1.CompleteChoreResponse\x12J\n" +
+	"\vUpdateChore\x12\x1c.chore.v1.UpdateChoreRequest\x1a\x1d.chore.v1.UpdateChoreResponse\x12J\n" +
+	"\vDeleteChore\x12\x1c.chore.v1.DeleteChoreRequest\x1a\x1d.chore.v1.DeleteChoreResponseBEZCgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1;chorev1b\x06proto3"
 
 var (
 	file_proto_chore_v1_chore_proto_rawDescOnce sync.Once
@@ -791,7 +1024,7 @@ func file_proto_chore_v1_chore_proto_rawDescGZIP() []byte {
 	return file_proto_chore_v1_chore_proto_rawDescData
 }
 
-var file_proto_chore_v1_chore_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_proto_chore_v1_chore_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_proto_chore_v1_chore_proto_goTypes = []any{
 	(*Chore)(nil),                       // 0: chore.v1.Chore
 	(*ChoreAssignment)(nil),             // 1: chore.v1.ChoreAssignment
@@ -806,27 +1039,36 @@ var file_proto_chore_v1_chore_proto_goTypes = []any{
 	(*GetScheduleResponse)(nil),         // 10: chore.v1.GetScheduleResponse
 	(*CompleteChoreRequest)(nil),        // 11: chore.v1.CompleteChoreRequest
 	(*CompleteChoreResponse)(nil),       // 12: chore.v1.CompleteChoreResponse
+	(*UpdateChoreRequest)(nil),          // 13: chore.v1.UpdateChoreRequest
+	(*UpdateChoreResponse)(nil),         // 14: chore.v1.UpdateChoreResponse
+	(*DeleteChoreRequest)(nil),          // 15: chore.v1.DeleteChoreRequest
+	(*DeleteChoreResponse)(nil),         // 16: chore.v1.DeleteChoreResponse
 }
 var file_proto_chore_v1_chore_proto_depIdxs = []int32{
 	2,  // 0: chore.v1.SetUserAvailabilityRequest.schedule:type_name -> chore.v1.UserSchedule
 	0,  // 1: chore.v1.CreateChoreResponse.chore:type_name -> chore.v1.Chore
 	0,  // 2: chore.v1.GetHouseholdChoresResponse.chores:type_name -> chore.v1.Chore
 	1,  // 3: chore.v1.GetScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
-	3,  // 4: chore.v1.ChoreService.SetUserAvailability:input_type -> chore.v1.SetUserAvailabilityRequest
-	5,  // 5: chore.v1.ChoreService.CreateChore:input_type -> chore.v1.CreateChoreRequest
-	7,  // 6: chore.v1.ChoreService.GetHouseholdChores:input_type -> chore.v1.GetHouseholdChoresRequest
-	9,  // 7: chore.v1.ChoreService.GetSchedule:input_type -> chore.v1.GetScheduleRequest
-	11, // 8: chore.v1.ChoreService.CompleteChore:input_type -> chore.v1.CompleteChoreRequest
-	4,  // 9: chore.v1.ChoreService.SetUserAvailability:output_type -> chore.v1.SetUserAvailabilityResponse
-	6,  // 10: chore.v1.ChoreService.CreateChore:output_type -> chore.v1.CreateChoreResponse
-	8,  // 11: chore.v1.ChoreService.GetHouseholdChores:output_type -> chore.v1.GetHouseholdChoresResponse
-	10, // 12: chore.v1.ChoreService.GetSchedule:output_type -> chore.v1.GetScheduleResponse
-	12, // 13: chore.v1.ChoreService.CompleteChore:output_type -> chore.v1.CompleteChoreResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	0,  // 4: chore.v1.UpdateChoreResponse.chore:type_name -> chore.v1.Chore
+	3,  // 5: chore.v1.ChoreService.SetUserAvailability:input_type -> chore.v1.SetUserAvailabilityRequest
+	5,  // 6: chore.v1.ChoreService.CreateChore:input_type -> chore.v1.CreateChoreRequest
+	7,  // 7: chore.v1.ChoreService.GetHouseholdChores:input_type -> chore.v1.GetHouseholdChoresRequest
+	9,  // 8: chore.v1.ChoreService.GetSchedule:input_type -> chore.v1.GetScheduleRequest
+	11, // 9: chore.v1.ChoreService.CompleteChore:input_type -> chore.v1.CompleteChoreRequest
+	13, // 10: chore.v1.ChoreService.UpdateChore:input_type -> chore.v1.UpdateChoreRequest
+	15, // 11: chore.v1.ChoreService.DeleteChore:input_type -> chore.v1.DeleteChoreRequest
+	4,  // 12: chore.v1.ChoreService.SetUserAvailability:output_type -> chore.v1.SetUserAvailabilityResponse
+	6,  // 13: chore.v1.ChoreService.CreateChore:output_type -> chore.v1.CreateChoreResponse
+	8,  // 14: chore.v1.ChoreService.GetHouseholdChores:output_type -> chore.v1.GetHouseholdChoresResponse
+	10, // 15: chore.v1.ChoreService.GetSchedule:output_type -> chore.v1.GetScheduleResponse
+	12, // 16: chore.v1.ChoreService.CompleteChore:output_type -> chore.v1.CompleteChoreResponse
+	14, // 17: chore.v1.ChoreService.UpdateChore:output_type -> chore.v1.UpdateChoreResponse
+	16, // 18: chore.v1.ChoreService.DeleteChore:output_type -> chore.v1.DeleteChoreResponse
+	12, // [12:19] is the sub-list for method output_type
+	5,  // [5:12] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_proto_chore_v1_chore_proto_init() }
@@ -840,7 +1082,7 @@ func file_proto_chore_v1_chore_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_chore_v1_chore_proto_rawDesc), len(file_proto_chore_v1_chore_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

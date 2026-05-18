@@ -28,6 +28,9 @@ const (
 	HouseholdService_InviteUser_FullMethodName            = "/household.v1.HouseholdService/InviteUser"
 	HouseholdService_UpdateHouseholdConfig_FullMethodName = "/household.v1.HouseholdService/UpdateHouseholdConfig"
 	HouseholdService_CheckMembership_FullMethodName       = "/household.v1.HouseholdService/CheckMembership"
+	HouseholdService_GetUserHouseholds_FullMethodName     = "/household.v1.HouseholdService/GetUserHouseholds"
+	HouseholdService_GenerateInviteCode_FullMethodName    = "/household.v1.HouseholdService/GenerateInviteCode"
+	HouseholdService_JoinHouseholdByCode_FullMethodName   = "/household.v1.HouseholdService/JoinHouseholdByCode"
 )
 
 // HouseholdServiceClient is the client API for HouseholdService service.
@@ -43,6 +46,9 @@ type HouseholdServiceClient interface {
 	InviteUser(ctx context.Context, in *InviteUserRequest, opts ...grpc.CallOption) (*InviteUserResponse, error)
 	UpdateHouseholdConfig(ctx context.Context, in *UpdateHouseholdConfigRequest, opts ...grpc.CallOption) (*UpdateHouseholdConfigResponse, error)
 	CheckMembership(ctx context.Context, in *CheckMembershipRequest, opts ...grpc.CallOption) (*CheckMembershipResponse, error)
+	GetUserHouseholds(ctx context.Context, in *GetUserHouseholdsRequest, opts ...grpc.CallOption) (*GetUserHouseholdsResponse, error)
+	GenerateInviteCode(ctx context.Context, in *GenerateInviteCodeRequest, opts ...grpc.CallOption) (*GenerateInviteCodeResponse, error)
+	JoinHouseholdByCode(ctx context.Context, in *JoinHouseholdByCodeRequest, opts ...grpc.CallOption) (*JoinHouseholdByCodeResponse, error)
 }
 
 type householdServiceClient struct {
@@ -143,6 +149,36 @@ func (c *householdServiceClient) CheckMembership(ctx context.Context, in *CheckM
 	return out, nil
 }
 
+func (c *householdServiceClient) GetUserHouseholds(ctx context.Context, in *GetUserHouseholdsRequest, opts ...grpc.CallOption) (*GetUserHouseholdsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetUserHouseholdsResponse)
+	err := c.cc.Invoke(ctx, HouseholdService_GetUserHouseholds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *householdServiceClient) GenerateInviteCode(ctx context.Context, in *GenerateInviteCodeRequest, opts ...grpc.CallOption) (*GenerateInviteCodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateInviteCodeResponse)
+	err := c.cc.Invoke(ctx, HouseholdService_GenerateInviteCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *householdServiceClient) JoinHouseholdByCode(ctx context.Context, in *JoinHouseholdByCodeRequest, opts ...grpc.CallOption) (*JoinHouseholdByCodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(JoinHouseholdByCodeResponse)
+	err := c.cc.Invoke(ctx, HouseholdService_JoinHouseholdByCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HouseholdServiceServer is the server API for HouseholdService service.
 // All implementations must embed UnimplementedHouseholdServiceServer
 // for forward compatibility.
@@ -156,6 +192,9 @@ type HouseholdServiceServer interface {
 	InviteUser(context.Context, *InviteUserRequest) (*InviteUserResponse, error)
 	UpdateHouseholdConfig(context.Context, *UpdateHouseholdConfigRequest) (*UpdateHouseholdConfigResponse, error)
 	CheckMembership(context.Context, *CheckMembershipRequest) (*CheckMembershipResponse, error)
+	GetUserHouseholds(context.Context, *GetUserHouseholdsRequest) (*GetUserHouseholdsResponse, error)
+	GenerateInviteCode(context.Context, *GenerateInviteCodeRequest) (*GenerateInviteCodeResponse, error)
+	JoinHouseholdByCode(context.Context, *JoinHouseholdByCodeRequest) (*JoinHouseholdByCodeResponse, error)
 	mustEmbedUnimplementedHouseholdServiceServer()
 }
 
@@ -192,6 +231,15 @@ func (UnimplementedHouseholdServiceServer) UpdateHouseholdConfig(context.Context
 }
 func (UnimplementedHouseholdServiceServer) CheckMembership(context.Context, *CheckMembershipRequest) (*CheckMembershipResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckMembership not implemented")
+}
+func (UnimplementedHouseholdServiceServer) GetUserHouseholds(context.Context, *GetUserHouseholdsRequest) (*GetUserHouseholdsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUserHouseholds not implemented")
+}
+func (UnimplementedHouseholdServiceServer) GenerateInviteCode(context.Context, *GenerateInviteCodeRequest) (*GenerateInviteCodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateInviteCode not implemented")
+}
+func (UnimplementedHouseholdServiceServer) JoinHouseholdByCode(context.Context, *JoinHouseholdByCodeRequest) (*JoinHouseholdByCodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method JoinHouseholdByCode not implemented")
 }
 func (UnimplementedHouseholdServiceServer) mustEmbedUnimplementedHouseholdServiceServer() {}
 func (UnimplementedHouseholdServiceServer) testEmbeddedByValue()                          {}
@@ -376,6 +424,60 @@ func _HouseholdService_CheckMembership_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _HouseholdService_GetUserHouseholds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserHouseholdsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HouseholdServiceServer).GetUserHouseholds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HouseholdService_GetUserHouseholds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HouseholdServiceServer).GetUserHouseholds(ctx, req.(*GetUserHouseholdsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HouseholdService_GenerateInviteCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateInviteCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HouseholdServiceServer).GenerateInviteCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HouseholdService_GenerateInviteCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HouseholdServiceServer).GenerateInviteCode(ctx, req.(*GenerateInviteCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HouseholdService_JoinHouseholdByCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(JoinHouseholdByCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HouseholdServiceServer).JoinHouseholdByCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HouseholdService_JoinHouseholdByCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HouseholdServiceServer).JoinHouseholdByCode(ctx, req.(*JoinHouseholdByCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // HouseholdService_ServiceDesc is the grpc.ServiceDesc for HouseholdService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -418,6 +520,18 @@ var HouseholdService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckMembership",
 			Handler:    _HouseholdService_CheckMembership_Handler,
+		},
+		{
+			MethodName: "GetUserHouseholds",
+			Handler:    _HouseholdService_GetUserHouseholds_Handler,
+		},
+		{
+			MethodName: "GenerateInviteCode",
+			Handler:    _HouseholdService_GenerateInviteCode_Handler,
+		},
+		{
+			MethodName: "JoinHouseholdByCode",
+			Handler:    _HouseholdService_JoinHouseholdByCode_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

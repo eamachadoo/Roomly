@@ -100,6 +100,7 @@ type Household struct {
 	ManageChores    bool                   `protobuf:"varint,5,opt,name=manage_chores,json=manageChores,proto3" json:"manage_chores,omitempty"`
 	ManageDebts     bool                   `protobuf:"varint,6,opt,name=manage_debts,json=manageDebts,proto3" json:"manage_debts,omitempty"`
 	Members         []*User                `protobuf:"bytes,7,rep,name=members,proto3" json:"members,omitempty"`
+	OwnerUserId     int64                  `protobuf:"varint,8,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -181,6 +182,13 @@ func (x *Household) GetMembers() []*User {
 		return x.Members
 	}
 	return nil
+}
+
+func (x *Household) GetOwnerUserId() int64 {
+	if x != nil {
+		return x.OwnerUserId
+	}
+	return 0
 }
 
 type CreateAccountRequest struct {
@@ -1135,6 +1143,286 @@ func (x *GetUserResponse) GetUser() *User {
 	return nil
 }
 
+type GetUserHouseholdsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserHouseholdsRequest) Reset() {
+	*x = GetUserHouseholdsRequest{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserHouseholdsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserHouseholdsRequest) ProtoMessage() {}
+
+func (x *GetUserHouseholdsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserHouseholdsRequest.ProtoReflect.Descriptor instead.
+func (*GetUserHouseholdsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetUserHouseholdsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type GetUserHouseholdsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Households    []*Household           `protobuf:"bytes,1,rep,name=households,proto3" json:"households,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserHouseholdsResponse) Reset() {
+	*x = GetUserHouseholdsResponse{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserHouseholdsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserHouseholdsResponse) ProtoMessage() {}
+
+func (x *GetUserHouseholdsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserHouseholdsResponse.ProtoReflect.Descriptor instead.
+func (*GetUserHouseholdsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetUserHouseholdsResponse) GetHouseholds() []*Household {
+	if x != nil {
+		return x.Households
+	}
+	return nil
+}
+
+type GenerateInviteCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateInviteCodeRequest) Reset() {
+	*x = GenerateInviteCodeRequest{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateInviteCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateInviteCodeRequest) ProtoMessage() {}
+
+func (x *GenerateInviteCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateInviteCodeRequest.ProtoReflect.Descriptor instead.
+func (*GenerateInviteCodeRequest) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GenerateInviteCodeRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+type GenerateInviteCodeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	ExpiresAt     int64                  `protobuf:"varint,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateInviteCodeResponse) Reset() {
+	*x = GenerateInviteCodeResponse{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateInviteCodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateInviteCodeResponse) ProtoMessage() {}
+
+func (x *GenerateInviteCodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateInviteCodeResponse.ProtoReflect.Descriptor instead.
+func (*GenerateInviteCodeResponse) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GenerateInviteCodeResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *GenerateInviteCodeResponse) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+type JoinHouseholdByCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinHouseholdByCodeRequest) Reset() {
+	*x = JoinHouseholdByCodeRequest{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinHouseholdByCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinHouseholdByCodeRequest) ProtoMessage() {}
+
+func (x *JoinHouseholdByCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinHouseholdByCodeRequest.ProtoReflect.Descriptor instead.
+func (*JoinHouseholdByCodeRequest) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *JoinHouseholdByCodeRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *JoinHouseholdByCodeRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type JoinHouseholdByCodeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Household     *Household             `protobuf:"bytes,1,opt,name=household,proto3" json:"household,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinHouseholdByCodeResponse) Reset() {
+	*x = JoinHouseholdByCodeResponse{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinHouseholdByCodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinHouseholdByCodeResponse) ProtoMessage() {}
+
+func (x *JoinHouseholdByCodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinHouseholdByCodeResponse.ProtoReflect.Descriptor instead.
+func (*JoinHouseholdByCodeResponse) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *JoinHouseholdByCodeResponse) GetHousehold() *Household {
+	if x != nil {
+		return x.Household
+	}
+	return nil
+}
+
 var File_proto_household_v1_household_proto protoreflect.FileDescriptor
 
 const file_proto_household_v1_household_proto_rawDesc = "" +
@@ -1144,7 +1432,7 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
-	"\x05phone\x18\x04 \x01(\tR\x05phone\"\xe4\x01\n" +
+	"\x05phone\x18\x04 \x01(\tR\x05phone\"\x88\x02\n" +
 	"\tHousehold\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1152,7 +1440,8 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x10manage_groceries\x18\x04 \x01(\bR\x0fmanageGroceries\x12#\n" +
 	"\rmanage_chores\x18\x05 \x01(\bR\fmanageChores\x12!\n" +
 	"\fmanage_debts\x18\x06 \x01(\bR\vmanageDebts\x12,\n" +
-	"\amembers\x18\a \x03(\v2\x12.household.v1.UserR\amembers\"^\n" +
+	"\amembers\x18\a \x03(\v2\x12.household.v1.UserR\amembers\x12\"\n" +
+	"\rowner_user_id\x18\b \x01(\x03R\vownerUserId\"^\n" +
 	"\x14CreateAccountRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x14\n" +
@@ -1208,7 +1497,24 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x0eGetUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"9\n" +
 	"\x0fGetUserResponse\x12&\n" +
-	"\x04user\x18\x01 \x01(\v2\x12.household.v1.UserR\x04user2\xb3\x06\n" +
+	"\x04user\x18\x01 \x01(\v2\x12.household.v1.UserR\x04user\"3\n" +
+	"\x18GetUserHouseholdsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"T\n" +
+	"\x19GetUserHouseholdsResponse\x127\n" +
+	"\n" +
+	"households\x18\x01 \x03(\v2\x17.household.v1.HouseholdR\n" +
+	"households\">\n" +
+	"\x19GenerateInviteCodeRequest\x12!\n" +
+	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\"O\n" +
+	"\x1aGenerateInviteCodeResponse\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\x03R\texpiresAt\"I\n" +
+	"\x1aJoinHouseholdByCodeRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"T\n" +
+	"\x1bJoinHouseholdByCodeResponse\x125\n" +
+	"\thousehold\x18\x01 \x01(\v2\x17.household.v1.HouseholdR\thousehold2\xee\b\n" +
 	"\x10HouseholdService\x12X\n" +
 	"\rCreateAccount\x12\".household.v1.CreateAccountRequest\x1a#.household.v1.CreateAccountResponse\x12@\n" +
 	"\x05Login\x12\x1a.household.v1.LoginRequest\x1a\x1b.household.v1.LoginResponse\x12a\n" +
@@ -1219,7 +1525,10 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\n" +
 	"InviteUser\x12\x1f.household.v1.InviteUserRequest\x1a .household.v1.InviteUserResponse\x12p\n" +
 	"\x15UpdateHouseholdConfig\x12*.household.v1.UpdateHouseholdConfigRequest\x1a+.household.v1.UpdateHouseholdConfigResponse\x12^\n" +
-	"\x0fCheckMembership\x12$.household.v1.CheckMembershipRequest\x1a%.household.v1.CheckMembershipResponseBMZKgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1;householdv1b\x06proto3"
+	"\x0fCheckMembership\x12$.household.v1.CheckMembershipRequest\x1a%.household.v1.CheckMembershipResponse\x12d\n" +
+	"\x11GetUserHouseholds\x12&.household.v1.GetUserHouseholdsRequest\x1a'.household.v1.GetUserHouseholdsResponse\x12g\n" +
+	"\x12GenerateInviteCode\x12'.household.v1.GenerateInviteCodeRequest\x1a(.household.v1.GenerateInviteCodeResponse\x12j\n" +
+	"\x13JoinHouseholdByCode\x12(.household.v1.JoinHouseholdByCodeRequest\x1a).household.v1.JoinHouseholdByCodeResponseBMZKgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1;householdv1b\x06proto3"
 
 var (
 	file_proto_household_v1_household_proto_rawDescOnce sync.Once
@@ -1233,7 +1542,7 @@ func file_proto_household_v1_household_proto_rawDescGZIP() []byte {
 	return file_proto_household_v1_household_proto_rawDescData
 }
 
-var file_proto_household_v1_household_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_proto_household_v1_household_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_proto_household_v1_household_proto_goTypes = []any{
 	(*User)(nil),                          // 0: household.v1.User
 	(*Household)(nil),                     // 1: household.v1.Household
@@ -1255,6 +1564,12 @@ var file_proto_household_v1_household_proto_goTypes = []any{
 	(*GetHouseholdResponse)(nil),          // 17: household.v1.GetHouseholdResponse
 	(*GetUserRequest)(nil),                // 18: household.v1.GetUserRequest
 	(*GetUserResponse)(nil),               // 19: household.v1.GetUserResponse
+	(*GetUserHouseholdsRequest)(nil),      // 20: household.v1.GetUserHouseholdsRequest
+	(*GetUserHouseholdsResponse)(nil),     // 21: household.v1.GetUserHouseholdsResponse
+	(*GenerateInviteCodeRequest)(nil),     // 22: household.v1.GenerateInviteCodeRequest
+	(*GenerateInviteCodeResponse)(nil),    // 23: household.v1.GenerateInviteCodeResponse
+	(*JoinHouseholdByCodeRequest)(nil),    // 24: household.v1.JoinHouseholdByCodeRequest
+	(*JoinHouseholdByCodeResponse)(nil),   // 25: household.v1.JoinHouseholdByCodeResponse
 }
 var file_proto_household_v1_household_proto_depIdxs = []int32{
 	0,  // 0: household.v1.Household.members:type_name -> household.v1.User
@@ -1265,29 +1580,37 @@ var file_proto_household_v1_household_proto_depIdxs = []int32{
 	1,  // 5: household.v1.UpdateHouseholdConfigResponse.household:type_name -> household.v1.Household
 	1,  // 6: household.v1.GetHouseholdResponse.household:type_name -> household.v1.Household
 	0,  // 7: household.v1.GetUserResponse.user:type_name -> household.v1.User
-	2,  // 8: household.v1.HouseholdService.CreateAccount:input_type -> household.v1.CreateAccountRequest
-	4,  // 9: household.v1.HouseholdService.Login:input_type -> household.v1.LoginRequest
-	6,  // 10: household.v1.HouseholdService.CustomizeAccount:input_type -> household.v1.CustomizeAccountRequest
-	18, // 11: household.v1.HouseholdService.GetUser:input_type -> household.v1.GetUserRequest
-	8,  // 12: household.v1.HouseholdService.CreateHousehold:input_type -> household.v1.CreateHouseholdRequest
-	16, // 13: household.v1.HouseholdService.GetHousehold:input_type -> household.v1.GetHouseholdRequest
-	10, // 14: household.v1.HouseholdService.InviteUser:input_type -> household.v1.InviteUserRequest
-	12, // 15: household.v1.HouseholdService.UpdateHouseholdConfig:input_type -> household.v1.UpdateHouseholdConfigRequest
-	14, // 16: household.v1.HouseholdService.CheckMembership:input_type -> household.v1.CheckMembershipRequest
-	3,  // 17: household.v1.HouseholdService.CreateAccount:output_type -> household.v1.CreateAccountResponse
-	5,  // 18: household.v1.HouseholdService.Login:output_type -> household.v1.LoginResponse
-	7,  // 19: household.v1.HouseholdService.CustomizeAccount:output_type -> household.v1.CustomizeAccountResponse
-	19, // 20: household.v1.HouseholdService.GetUser:output_type -> household.v1.GetUserResponse
-	9,  // 21: household.v1.HouseholdService.CreateHousehold:output_type -> household.v1.CreateHouseholdResponse
-	17, // 22: household.v1.HouseholdService.GetHousehold:output_type -> household.v1.GetHouseholdResponse
-	11, // 23: household.v1.HouseholdService.InviteUser:output_type -> household.v1.InviteUserResponse
-	13, // 24: household.v1.HouseholdService.UpdateHouseholdConfig:output_type -> household.v1.UpdateHouseholdConfigResponse
-	15, // 25: household.v1.HouseholdService.CheckMembership:output_type -> household.v1.CheckMembershipResponse
-	17, // [17:26] is the sub-list for method output_type
-	8,  // [8:17] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	1,  // 8: household.v1.GetUserHouseholdsResponse.households:type_name -> household.v1.Household
+	1,  // 9: household.v1.JoinHouseholdByCodeResponse.household:type_name -> household.v1.Household
+	2,  // 10: household.v1.HouseholdService.CreateAccount:input_type -> household.v1.CreateAccountRequest
+	4,  // 11: household.v1.HouseholdService.Login:input_type -> household.v1.LoginRequest
+	6,  // 12: household.v1.HouseholdService.CustomizeAccount:input_type -> household.v1.CustomizeAccountRequest
+	18, // 13: household.v1.HouseholdService.GetUser:input_type -> household.v1.GetUserRequest
+	8,  // 14: household.v1.HouseholdService.CreateHousehold:input_type -> household.v1.CreateHouseholdRequest
+	16, // 15: household.v1.HouseholdService.GetHousehold:input_type -> household.v1.GetHouseholdRequest
+	10, // 16: household.v1.HouseholdService.InviteUser:input_type -> household.v1.InviteUserRequest
+	12, // 17: household.v1.HouseholdService.UpdateHouseholdConfig:input_type -> household.v1.UpdateHouseholdConfigRequest
+	14, // 18: household.v1.HouseholdService.CheckMembership:input_type -> household.v1.CheckMembershipRequest
+	20, // 19: household.v1.HouseholdService.GetUserHouseholds:input_type -> household.v1.GetUserHouseholdsRequest
+	22, // 20: household.v1.HouseholdService.GenerateInviteCode:input_type -> household.v1.GenerateInviteCodeRequest
+	24, // 21: household.v1.HouseholdService.JoinHouseholdByCode:input_type -> household.v1.JoinHouseholdByCodeRequest
+	3,  // 22: household.v1.HouseholdService.CreateAccount:output_type -> household.v1.CreateAccountResponse
+	5,  // 23: household.v1.HouseholdService.Login:output_type -> household.v1.LoginResponse
+	7,  // 24: household.v1.HouseholdService.CustomizeAccount:output_type -> household.v1.CustomizeAccountResponse
+	19, // 25: household.v1.HouseholdService.GetUser:output_type -> household.v1.GetUserResponse
+	9,  // 26: household.v1.HouseholdService.CreateHousehold:output_type -> household.v1.CreateHouseholdResponse
+	17, // 27: household.v1.HouseholdService.GetHousehold:output_type -> household.v1.GetHouseholdResponse
+	11, // 28: household.v1.HouseholdService.InviteUser:output_type -> household.v1.InviteUserResponse
+	13, // 29: household.v1.HouseholdService.UpdateHouseholdConfig:output_type -> household.v1.UpdateHouseholdConfigResponse
+	15, // 30: household.v1.HouseholdService.CheckMembership:output_type -> household.v1.CheckMembershipResponse
+	21, // 31: household.v1.HouseholdService.GetUserHouseholds:output_type -> household.v1.GetUserHouseholdsResponse
+	23, // 32: household.v1.HouseholdService.GenerateInviteCode:output_type -> household.v1.GenerateInviteCodeResponse
+	25, // 33: household.v1.HouseholdService.JoinHouseholdByCode:output_type -> household.v1.JoinHouseholdByCodeResponse
+	22, // [22:34] is the sub-list for method output_type
+	10, // [10:22] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_proto_household_v1_household_proto_init() }
@@ -1301,7 +1624,7 @@ func file_proto_household_v1_household_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_household_v1_household_proto_rawDesc), len(file_proto_household_v1_household_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

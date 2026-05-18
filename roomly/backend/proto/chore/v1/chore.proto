@@ -72,10 +72,33 @@ message CompleteChoreResponse {
   bool success = 1;
 }
 
+message UpdateChoreRequest {
+  int64  id           = 1;
+  int64  household_id = 2;
+  string name         = 3;
+  string description  = 4;
+  int32  difficulty   = 5;
+}
+
+message UpdateChoreResponse {
+  Chore chore = 1;
+}
+
+message DeleteChoreRequest {
+  int64 id           = 1;
+  int64 household_id = 2;
+}
+
+message DeleteChoreResponse {
+  bool success = 1;
+}
+
 service ChoreService {
   rpc SetUserAvailability(SetUserAvailabilityRequest) returns (SetUserAvailabilityResponse);
   rpc CreateChore(CreateChoreRequest) returns (CreateChoreResponse);
   rpc GetHouseholdChores(GetHouseholdChoresRequest) returns (GetHouseholdChoresResponse);
   rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
   rpc CompleteChore(CompleteChoreRequest) returns (CompleteChoreResponse);
+  rpc UpdateChore(UpdateChoreRequest) returns (UpdateChoreResponse);
+  rpc DeleteChore(DeleteChoreRequest) returns (DeleteChoreResponse);
 }

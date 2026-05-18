@@ -96,6 +96,49 @@ func (h *GatewayHandler) SetUserAvailability(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+func (h *GatewayHandler) UpdateChore(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)
+
+	var body struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		Difficulty  int32  `json:"difficulty"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	res, err := h.choreClient.UpdateChore(c.Request.Context(), &pb.UpdateChoreRequest{
+		Id:          choreID,
+		HouseholdId: householdID,
+		Name:        body.Name,
+		Description: body.Description,
+		Difficulty:  body.Difficulty,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) DeleteChore(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)
+
+	_, err := h.choreClient.DeleteChore(c.Request.Context(), &pb.DeleteChoreRequest{
+		Id:          choreID,
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
 func (h *GatewayHandler) CompleteChore(c *gin.Context) {
 	assignmentID, _ := strconv.ParseInt(c.Param("assignment_id"), 10, 64)
 

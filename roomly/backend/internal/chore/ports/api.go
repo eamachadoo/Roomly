@@ -9,4 +9,6 @@ type APIPort interface {
 	GenerateSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error)
 	GetSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error)
 	CompleteChore(assignmentID int64, userID int64) error
+	UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error)
+	DeleteChore(id int64, householdID int64) error
 }

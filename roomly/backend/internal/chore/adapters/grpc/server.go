@@ -102,3 +102,24 @@ func (a *Adapter) CompleteChore(ctx context.Context, req *pb.CompleteChoreReques
 
 	return &pb.CompleteChoreResponse{Success: true}, nil
 }
+
+func (a *Adapter) UpdateChore(ctx context.Context, req *pb.UpdateChoreRequest) (*pb.UpdateChoreResponse, error) {
+	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.UpdateChoreResponse{Chore: &pb.Chore{
+		Id:          chore.ID,
+		HouseholdId: chore.HouseholdID,
+		Name:        chore.Name,
+		Description: chore.Description,
+		Difficulty:  chore.Difficulty,
+	}}, nil
+}
+
+func (a *Adapter) DeleteChore(ctx context.Context, req *pb.DeleteChoreRequest) (*pb.DeleteChoreResponse, error) {
+	if err := a.api.DeleteChore(req.Id, req.HouseholdId); err != nil {
+		return nil, err
+	}
+	return &pb.DeleteChoreResponse{Success: true}, nil
+}

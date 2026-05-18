@@ -24,5 +24,6 @@ export const API_CONFIG = {
     ME: '/me',
     UPDATE_ACCOUNT: '/account',
     CREATE_HOUSEHOLD: '/households',
+    JOIN_BY_CODE: '/households/join',
   },
 };

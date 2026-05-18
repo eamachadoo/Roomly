@@ -2,20 +2,42 @@ package household
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
+	"sync"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/pkg/auth"
 	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	"golang.org/x/crypto/bcrypt"
 )
 
+type inviteEntry struct {
+	householdID uint
+	expiresAt   time.Time
+}
+
 type Server struct {
 	pb.UnimplementedHouseholdServiceServer
-	repo *Repository
+	repo        *Repository
+	inviteMu    sync.Mutex
+	inviteCodes map[string]inviteEntry
+}
+
+func generateCode() (string, error) {
+	const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	for i := range b {
+		b[i] = charset[int(b[i])%len(charset)]
+	}
+	return string(b), nil
 }
 
 func NewServer(repo *Repository) *Server {
-	return &Server{repo: repo}
+	return &Server{repo: repo, inviteCodes: make(map[string]inviteEntry)}
 }
 
 func convertUser(u *User) *pb.User {
@@ -41,6 +63,7 @@ func convertHousehold(h *Household) *pb.Household {
 		ManageChores:    h.ManageChores,
 		ManageDebts:     h.ManageDebts,
 		Members:         members,
+		OwnerUserId:     int64(h.OwnerUserID),
 	}
 }
 
@@ -173,6 +196,82 @@ func (s *Server) GetHousehold(ctx context.Context, req *pb.GetHouseholdRequest) 
 	}
 
 	return &pb.GetHouseholdResponse{
+		Household: convertHousehold(h),
+	}, nil
+}
+
+func (s *Server) GetUserHouseholds(ctx context.Context, req *pb.GetUserHouseholdsRequest) (*pb.GetUserHouseholdsResponse, error) {
+	households, err := s.repo.GetUserHouseholds(uint(req.UserId))
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch households: %w", err)
+	}
+
+	var pbHouseholds []*pb.Household
+	for _, h := range households {
+		pbHouseholds = append(pbHouseholds, convertHousehold(h))
+	}
+
+	return &pb.GetUserHouseholdsResponse{Households: pbHouseholds}, nil
+}
+
+func (s *Server) GenerateInviteCode(ctx context.Context, req *pb.GenerateInviteCodeRequest) (*pb.GenerateInviteCodeResponse, error) {
+	code, err := generateCode()
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate code")
+	}
+
+	expiresAt := time.Now().Add(5 * time.Minute)
+
+	s.inviteMu.Lock()
+	// Clean up expired codes lazily
+	for k, v := range s.inviteCodes {
+		if time.Now().After(v.expiresAt) {
+			delete(s.inviteCodes, k)
+		}
+	}
+	s.inviteCodes[code] = inviteEntry{householdID: uint(req.HouseholdId), expiresAt: expiresAt}
+	s.inviteMu.Unlock()
+
+	return &pb.GenerateInviteCodeResponse{
+		Code:      code,
+		ExpiresAt: expiresAt.Unix(),
+	}, nil
+}
+
+func (s *Server) JoinHouseholdByCode(ctx context.Context, req *pb.JoinHouseholdByCodeRequest) (*pb.JoinHouseholdByCodeResponse, error) {
+	s.inviteMu.Lock()
+	entry, ok := s.inviteCodes[req.Code]
+	if ok && time.Now().After(entry.expiresAt) {
+		delete(s.inviteCodes, req.Code)
+		ok = false
+	}
+	if ok {
+		delete(s.inviteCodes, req.Code)
+	}
+	s.inviteMu.Unlock()
+
+	if !ok {
+		return nil, fmt.Errorf("invalid or expired invite code")
+	}
+
+	user, err := s.repo.GetUserByID(uint(req.UserId))
+	if err != nil {
+		return nil, fmt.Errorf("user not found")
+	}
+
+	alreadyMember, _ := s.repo.IsUserInHousehold(entry.householdID, uint(req.UserId))
+	if !alreadyMember {
+		if err := s.repo.AddUserToHousehold(entry.householdID, user); err != nil {
+			return nil, fmt.Errorf("failed to join household: %w", err)
+		}
+	}
+
+	h, err := s.repo.GetHousehold(entry.householdID)
+	if err != nil {
+		return nil, fmt.Errorf("household not found")
+	}
+
+	return &pb.JoinHouseholdByCodeResponse{
 		Household: convertHousehold(h),
 	}, nil
 }

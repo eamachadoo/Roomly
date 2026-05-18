@@ -23,7 +23,7 @@ export default function RootLayout() {
 }
 
 function RootLayoutInner() {
-  const { setFocusedHousehold } = useHousehold();
+  const { setFocusedHousehold, setAllHouseholds } = useHousehold();
   const { isAuthenticated, hasName, hasHousehold, setAuthState } = useAuth();
 
   const [loaded, error] = useFonts({
@@ -51,9 +51,13 @@ function RootLayoutInner() {
         console.log('[AUTH] focused_household_id in storage:', householdId);
 
         if (householdId) {
-          const household = await householdApi.getHousehold(Number(householdId), token);
+          const [household, allHouseholds] = await Promise.all([
+            householdApi.getHousehold(Number(householdId), token),
+            householdApi.getUserHouseholds(token),
+          ]);
           console.log('[AUTH] household restored:', household.name);
           setFocusedHousehold(household);
+          setAllHouseholds(allHouseholds);
           setAuthState({ isAuthenticated: true, hasName: userHasName, hasHousehold: true });
         } else {
           console.log('[AUTH] no household -> onboarding');
@@ -69,7 +73,7 @@ function RootLayoutInner() {
       }
     };
     checkUserStatus();
-  }, [setFocusedHousehold, setAuthState]);
+  }, [setFocusedHousehold, setAllHouseholds, setAuthState]);
 
   useEffect(() => {
     if (loaded || error) {

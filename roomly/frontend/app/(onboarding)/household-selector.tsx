@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         flexDirection: 'column',
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.background_light,
     },
     topSection: {
         justifyContent: 'center',

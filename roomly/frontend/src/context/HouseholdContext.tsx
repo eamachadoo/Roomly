@@ -12,18 +12,23 @@ export interface FocusedHousehold {
 interface HouseholdContextValue {
   focusedHousehold: FocusedHousehold | null;
   setFocusedHousehold: (h: FocusedHousehold | null) => void;
+  allHouseholds: FocusedHousehold[];
+  setAllHouseholds: (hs: FocusedHousehold[]) => void;
 }
 
 const HouseholdContext = createContext<HouseholdContextValue>({
   focusedHousehold: null,
   setFocusedHousehold: () => {},
+  allHouseholds: [],
+  setAllHouseholds: () => {},
 });
 
 export function HouseholdProvider({ children }: { children: React.ReactNode }) {
   const [focusedHousehold, setFocusedHousehold] = useState<FocusedHousehold | null>(null);
+  const [allHouseholds, setAllHouseholds] = useState<FocusedHousehold[]>([]);
 
   return (
-    <HouseholdContext.Provider value={{ focusedHousehold, setFocusedHousehold }}>
+    <HouseholdContext.Provider value={{ focusedHousehold, setFocusedHousehold, allHouseholds, setAllHouseholds }}>
       {children}
     </HouseholdContext.Provider>
   );
