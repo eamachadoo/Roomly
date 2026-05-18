@@ -20,6 +20,7 @@ const red_0 = '#c73e3e'
 
 export const Colors = {
   text: torquoise_2,
+  background_dark: beige_2,
   background: beige_1,
   background_light: beige_0,
   tint: torquoise_0,

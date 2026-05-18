@@ -16,29 +16,28 @@ export default function TabLayout() {
             initialRouteName="home"
 
             screenOptions={{
-                // 1. Structural Tab Settings
                 tabBarActiveTintColor: Colors.tabIconSelected,
                 tabBarInactiveTintColor: Colors.tabIconDefault,
-                // 2. Structural Header Settings
-                headerTintColor: Colors.tint,
-                // 3. Applying Styles from StyleSheet
+
+                tabBarTransparent: true, 
                 tabBarStyle: styles.tabBar,
-                headerStyle: styles.header,
-                headerTitleStyle: styles.headerTitle,
-                // 4. Header Background Component Structure
-                headerBackground: () => (
+                tabBarBackground: () => (
                     <View style={StyleSheet.absoluteFill}>
                         <BlurView
                             tint="light"
                             intensity={80}
                             style={StyleSheet.absoluteFill}
                         />
-                        <View style={styles.headerOverlay} />
+                        <View style={styles.tabBarOverlay} />
                     </View>
                 ),
-            }}
+                headerTransparent: false, 
+                headerTintColor: Colors.tint,
+                headerStyle: styles.header,
+                headerTitleStyle: styles.headerTitle,
 
-            sceneStyle={styles.screenScene}
+                sceneStyle: styles.screenScene,
+            }}
         >
             {/* 1. SHOP */}
             <Tabs.Screen
@@ -119,23 +118,40 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
     screenScene: {
-        backgroundColor: Colors.background, // Uses beige_1
+        backgroundColor: Colors.background_light,
     },
     tabBar: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: 'transparent',
+        borderTopWidth: 0, 
+        height: 65,
+
+        // --- FOOTER SHADOWS ---
+        // iOS Shadow
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+        // Android Shadow
+        elevation: 10,
+    },
+    tabBarOverlay: {
+        ...StyleSheet.absoluteFillObject,
         backgroundColor: Colors.background_light,
+        opacity: 0.8,
     },
     header: {
         height: 70,
+        backgroundColor: Colors.tint_dark,
     },
     headerTitle: {
         fontFamily: Fonts.sifonn,
         fontWeight: 'bold',
         fontSize: 20,
         color: Colors.text,
-    },
-    headerOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: Colors.tint_dark,
     },
     tabIcon: {
         width: 24,
