@@ -161,6 +161,7 @@ func (h *GatewayHandler) GetMe(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"user_id": res.User.Id,
 		"email":   res.User.Email,
+		"name":    res.User.Name,
 	})
 }
 

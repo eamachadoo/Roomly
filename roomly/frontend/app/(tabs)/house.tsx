@@ -14,13 +14,7 @@ export default function HomeScreen() {
 
     return (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-            <Text>House</Text>
-            <TouchableOpacity
-                onPress={handleLogout}
-                style={{ marginTop: 20, padding: 12, backgroundColor: 'red', borderRadius: 8 }}
-            >
-                <Text style={{ color: 'white' }}>Logout</Text>
-            </TouchableOpacity>
+            
         </View>
     );
 }

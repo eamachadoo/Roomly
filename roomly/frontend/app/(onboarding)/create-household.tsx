@@ -8,20 +8,20 @@ import AlertModal from '../../src/components/AlertModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { householdApi } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
+import { useAuth } from '../../src/context/AuthContext';
 
 export default function CreateHousehold() {
     const router = useRouter();
     const { setFocusedHousehold } = useHousehold();
+    const { setAuthState } = useAuth();
     const [name, setName] = useState('');
-    const [houseType, setHouseType] = useState('Apartment');
-    const [groceries, setGroceries] = useState(true);
-    const [chores, setChores] = useState(true);
-    const [debts, setDebts] = useState(true);
+    const [houseType] = useState('Apartment');
+    const [groceries] = useState(true);
+    const [chores] = useState(true);
+    const [debts] = useState(true);
 
     const [isLoading, setIsLoading] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
-
-
 
     const handleCreate = async () => {
         if (!name.trim()) {
@@ -39,6 +39,7 @@ export default function CreateHousehold() {
             const { household } = await householdApi.createHousehold(name, houseType, groceries, chores, debts, token);
             await AsyncStorage.setItem('focused_household_id', String(household.id));
             setFocusedHousehold(household);
+            setAuthState({ hasHousehold: true });
             router.replace('/(tabs)/home');
         } catch (err: any) {
             setAlert({ visible: true, title: 'Failed to Create', message: err.message });

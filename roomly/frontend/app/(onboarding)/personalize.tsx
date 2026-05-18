@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { AuthStyles } from '../../src/styles/AuthStyles';
 import AlertModal from '../../src/components/AlertModal';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from '../../src/api/auth';
+import { useAuth } from '../../src/context/AuthContext';
 
 export default function PersonalizeScreen() {
     const router = useRouter();
+    const { setAuthState } = useAuth();
     const [name, setName] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
-    const handleContinue = () => {
-        // Simple validation check before saving
+    const handleContinue = async () => {
         if (!name.trim()) {
             setAlert({
                 visible: true,
@@ -22,18 +26,33 @@ export default function PersonalizeScreen() {
             return;
         }
 
-        console.log('Saving profile name:', name);
-        
-        // Success! Proceed to the main dashboard flow
-        // (You can replace this route later if you have a household creation screen next!)
-        router.replace('/(tabs)/home');
+        const token = await AsyncStorage.getItem('token');
+        if (!token) {
+            router.replace('/(auth)/login');
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            await api.updateAccount(name.trim(), '', token);
+            const stored = await AsyncStorage.getItem('user');
+            if (stored) {
+                const u = JSON.parse(stored);
+                await AsyncStorage.setItem('user', JSON.stringify({ ...u, name: name.trim() }));
+            }
+            setAuthState({ hasName: true });
+            router.replace('/(onboarding)/household-selector');
+        } catch (err: any) {
+            setAlert({ visible: true, title: 'Failed to Save', message: err.message });
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
         <View style={styles.container}>
             {/* Header Text */}
             <Text style={AuthStyles.title}>Personalize Profile</Text>
-            <Text style={styles.subtitle}>Let’s set up your profile identity before jumping into your household tracker.</Text>
 
             <View style={AuthStyles.blankSeperator} />
             <View style={AuthStyles.lineSeperator} />
@@ -44,7 +63,6 @@ export default function PersonalizeScreen() {
                 <View style={styles.avatarContainer}>
                     <Ionicons name="person" size={75} color={Colors.background_light} />
                     
-                    {/* Visual Hint for future photo selector functionality */}
                     <View style={styles.cameraBadge}>
                         <Ionicons name="camera" size={16} color="#ffffff" />
                     </View>
@@ -55,10 +73,10 @@ export default function PersonalizeScreen() {
             <View style={AuthStyles.blankSeperator} />
 
             {/* Form Input Section */}
-            <View style={styles.formContainer}>
-                <Text style={styles.inputLabel}>Your Full Name</Text>
+            <View style={AuthStyles.inputGroup}>
+                <Text style={AuthStyles.label}>Name</Text>
                 <TextInput
-                    style={styles.textInput}
+                    style={AuthStyles.input}
                     placeholder="Enter your name"
                     placeholderTextColor={Colors.tabIconDefault}
                     value={name}
@@ -72,14 +90,20 @@ export default function PersonalizeScreen() {
             <View style={AuthStyles.blankSeperator} />
 
             {/* Action Continue Button */}
-            <TouchableOpacity 
-                style={[styles.continueButton, !name.trim() && styles.continueButtonDisabled]} 
+            <TouchableOpacity
+                style={[AuthStyles.loginButton, (!name.trim() || isLoading) && styles.continueButtonDisabled]}
                 onPress={handleContinue}
                 activeOpacity={0.8}
+                disabled={isLoading}
             >
-                <Text style={styles.continueButtonText}>Save & Continue</Text>
-                <Ionicons name="arrow-forward" size={18} color="#ffffff" style={styles.buttonIcon} />
+                {isLoading
+                    ? <ActivityIndicator color="#fff" />
+                    : <Text style={AuthStyles.loginButtonText}>Continue</Text>
+                }
             </TouchableOpacity>
+
+            <View style={AuthStyles.blankSeperator} />
+            <View style={AuthStyles.blankSeperator} />
 
             {/* Validation Feedback Modal */}
             <AlertModal
@@ -98,14 +122,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background_light,
         paddingHorizontal: 24,
         justifyContent: 'center',
-    },
-    subtitle: {
-        fontSize: 15,
-        color: Colors.tabIconDefault,
-        textAlign: 'center',
-        marginTop: 8,
-        lineHeight: 22,
-        paddingHorizontal: 12,
+        alignItems: 'center',
     },
     avatarWrapper: {
         alignItems: 'center',
@@ -129,7 +146,7 @@ const styles = StyleSheet.create({
         position: 'absolute',
         bottom: 2,
         right: 2,
-        backgroundColor: Colors.text, // Subtle contrast to highlight the button badge
+        backgroundColor: Colors.text,
         width: 34,
         height: 34,
         borderRadius: 17,
@@ -144,52 +161,8 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: Colors.text,
     },
-    formContainer: {
-        width: '100%',
-    },
-    inputLabel: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: Colors.text,
-        marginBottom: 8,
-    },
-    textInput: {
-        width: '100%',
-        backgroundColor: '#ffffff',
-        height: 54,
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        fontSize: 16,
-        color: Colors.text,
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.02,
-        shadowRadius: 3,
-        elevation: 1,
-    },
-    continueButton: {
-        flexDirection: 'row',
-        backgroundColor: Colors.text, // Reuses primary color structure from theme
-        width: '100%',
-        height: 54,
-        borderRadius: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 6,
-        elevation: 4,
-    },
     continueButtonDisabled: {
-        opacity: 0.6, // Dim down the button visually when name state is empty
-    },
-    continueButtonText: {
-        color: '#ffffff',
-        fontSize: 16,
-        fontWeight: 'bold',
+        opacity: 0.5,
     },
     buttonIcon: {
         marginLeft: 8,

@@ -22,6 +22,7 @@ export const API_CONFIG = {
     LOGIN: '/login',
     REGISTER: '/register',
     ME: '/me',
+    UPDATE_ACCOUNT: '/account',
     CREATE_HOUSEHOLD: '/households',
   },
 };

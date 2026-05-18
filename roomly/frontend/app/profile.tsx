@@ -4,19 +4,35 @@ import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../src/constants/theme';
 import AlertModal from '../src/components/AlertModal';
 import { AuthStyles } from '../src/styles/AuthStyles';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { User, api } from '../src/api/auth';
 
 export default function ProfileScreen() {
     const router = useRouter();
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+    const [user, setUser] = useState<User | null>(null);
 
+    useEffect(() => {
+        const loadUser = async () => {
+            const stored = await AsyncStorage.getItem('user');
+            const token = await AsyncStorage.getItem('token');
+            if (stored) setUser(JSON.parse(stored));
+            if (token) {
+                try {
+                    const me = await api.verifyToken(token);
+                    setUser(prev => prev ? { ...prev, name: me.name, email: me.email } : null);
+                } catch {}
+            }
+        };
+        loadUser();
+    }, []);
 
     return (
         <View style={styles.container}>
             <View style={styles.titleContainer}>
-                <TouchableOpacity 
-                    style={styles.backButton} 
+                <TouchableOpacity
+                    style={styles.backButton}
                     onPress={() => router.back()}
                     activeOpacity={0.7}
                 >
@@ -30,13 +46,15 @@ export default function ProfileScreen() {
             <View style={AuthStyles.blankSeperator} />
             <View style={styles.avatarContainer}>
                 <Ionicons name="person-circle" size={150} color={Colors.tint_dark} />
-                <Text style={styles.userName}>John Doe</Text>
-                <Text style={styles.userEmail}>john.doe@example.com</Text>
+                <Text style={styles.userName}>{user?.name || '—'}</Text>
+                <Text style={styles.userEmail}>{user?.email || '—'}</Text>
 
-                <View style={styles.phoneContainer}>
-                    <Ionicons name="call-outline" size={14} color={Colors.tabIconDefault} style={styles.phoneIcon} />
-                    <Text style={styles.userPhone}>+1 (555) 019-2834</Text>
-                </View>
+                {!!user?.phone && (
+                    <View style={styles.phoneContainer}>
+                        <Ionicons name="call-outline" size={14} color={Colors.tabIconDefault} style={styles.phoneIcon} />
+                        <Text style={styles.userPhone}>{user.phone}</Text>
+                    </View>
+                )}
             </View>
 
             <View style={AuthStyles.blankSeperator} />

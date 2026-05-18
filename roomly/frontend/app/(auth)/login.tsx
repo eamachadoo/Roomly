@@ -7,9 +7,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AuthStyles } from '../../src/styles/AuthStyles';
 import { api } from '../../src/api/auth';
+import { useAuth } from '../../src/context/AuthContext';
 
 export default function LoginScreen() {
     const router = useRouter();
+    const { setAuthState } = useAuth();
     const [identifier, setIdentifier] = useState('');
     const [password, setPassword] = useState('');
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -30,6 +32,7 @@ export default function LoginScreen() {
             const data = await api.login(identifier, password);
             await AsyncStorage.setItem('token', data.token!);
             await AsyncStorage.setItem('user', JSON.stringify(data.user));
+            setAuthState({ isAuthenticated: true, hasName: !!data.user.name?.trim() });
         }
         catch (err: any) {
             setAlert({ visible: true, title: 'Login Failed', message: err.message });

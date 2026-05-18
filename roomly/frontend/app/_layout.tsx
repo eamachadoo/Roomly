@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../src/api/auth';
 import { householdApi } from '../src/api/household';
 import { HouseholdProvider, useHousehold } from '../src/context/HouseholdContext';
+import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
@@ -13,22 +14,23 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <HouseholdProvider>
-      <RootLayoutInner />
-    </HouseholdProvider>
+    <AuthProvider>
+      <HouseholdProvider>
+        <RootLayoutInner />
+      </HouseholdProvider>
+    </AuthProvider>
   );
 }
 
 function RootLayoutInner() {
   const { setFocusedHousehold } = useHousehold();
+  const { isAuthenticated, hasName, hasHousehold, setAuthState } = useAuth();
 
   const [loaded, error] = useFonts({
     'Sifonn': require('../assets/fonts/Sifonn.otf'),
   });
 
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [hasHousehold, setHasHousehold] = useState(false);
 
   useEffect(() => {
     const checkUserStatus = async () => {
@@ -38,13 +40,12 @@ function RootLayoutInner() {
 
         if (!token) {
           console.log('[AUTH] no token -> unauthenticated');
-          setIsAuthenticated(false);
           return;
         }
 
         const me = await api.verifyToken(token);
         console.log('[AUTH] token valid, user:', me);
-        setIsAuthenticated(true);
+        const userHasName = !!me.name?.trim();
 
         const householdId = await AsyncStorage.getItem('focused_household_id');
         console.log('[AUTH] focused_household_id in storage:', householdId);
@@ -53,23 +54,22 @@ function RootLayoutInner() {
           const household = await householdApi.getHousehold(Number(householdId), token);
           console.log('[AUTH] household restored:', household.name);
           setFocusedHousehold(household);
-          setHasHousehold(true);
+          setAuthState({ isAuthenticated: true, hasName: userHasName, hasHousehold: true });
         } else {
           console.log('[AUTH] no household -> onboarding');
-          setHasHousehold(false);
+          setAuthState({ isAuthenticated: true, hasName: userHasName, hasHousehold: false });
         }
       } catch (e) {
         console.log('[AUTH] check failed:', e);
         await AsyncStorage.removeItem('token');
         await AsyncStorage.removeItem('user');
         await AsyncStorage.removeItem('focused_household_id');
-        setIsAuthenticated(false);
       } finally {
         setIsCheckingAuth(false);
       }
     };
     checkUserStatus();
-  }, [setFocusedHousehold]);
+  }, [setFocusedHousehold, setAuthState]);
 
   useEffect(() => {
     if (loaded || error) {
@@ -88,13 +88,16 @@ function RootLayoutInner() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       {!isAuthenticated ? (
-        // STATE 1: User is not logged in -> Only show Auth Flow (Login/Register)
+        // STATE 1: Not logged in -> Auth flow
         <Stack.Screen name="(auth)" />
+      ) : !hasName ? (
+        // STATE 2: Logged in but no name -> Personalize
+        <Stack.Screen name="(onboarding)/personalize" />
       ) : !hasHousehold ? (
-        // STATE 2: User logged in but no household -> Send to Household Selector
+        // STATE 3: Has name but no household -> Household selector
         <Stack.Screen name="(onboarding)/household-selector" />
       ) : (
-        // STATE 3: User logged in + Has Household -> Send to Main App
+        // STATE 4: Fully set up -> Main app
         <Stack.Screen name="(tabs)" />
       )}
     </Stack>
