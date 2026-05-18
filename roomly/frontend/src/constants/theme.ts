@@ -7,11 +7,13 @@ const beige_2 = '#fbebcd';
 const torquoise_0 = '#3ec7b9';
 const torquoise_1 = '#008080';
 const torquoise_2 = '#004343';
+const dim_torquoise_2 = '#00434380';
 const green_0 = '#d9ff20'
 const green_1 = '#9cbb06'
 const green_2 = '#7c9408'
 const brown_0 = '#d2b48c'
 const brown_1 = '#5a4343'
+const dim_brown_1 = '#5a434380';
 const grey_1 = '#dcdcdc'
 const red_0 = '#c73e3e'
 
@@ -24,7 +26,7 @@ export const Colors = {
   tint_dark: torquoise_1,
   icon: grey_1,
   error: red_0,
-  tabIconDefault: '#687076',
+  tabIconDefault: dim_brown_1,
   tabIconSelected: torquoise_0,
 };
 

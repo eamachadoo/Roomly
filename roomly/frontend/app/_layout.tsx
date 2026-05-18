@@ -70,7 +70,7 @@ export default function RootLayout() {
         <Stack.Screen name="(onboarding)/household-selector" />
       ) : (
         // STATE 3: User logged in + Has Household -> Send to Main App
-        <Stack.Screen name="(tabs)/home" />
+        <Stack.Screen name="(tabs)" />
       )}
     </Stack>
   );
