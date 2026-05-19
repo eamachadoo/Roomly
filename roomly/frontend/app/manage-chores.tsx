@@ -1,0 +1,362 @@
+import React, { useEffect, useState } from 'react';
+import {
+    View, Text, ScrollView, StyleSheet, ActivityIndicator,
+    TouchableOpacity, Modal, TextInput,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
+import { Colors, Fonts } from '../src/constants/theme';
+import { AuthStyles } from '../src/styles/AuthStyles';
+import { choreApi, Chore } from '../src/api/chore';
+import { useHousehold } from '../src/context/HouseholdContext';
+import AlertModal from '../src/components/AlertModal';
+
+function DifficultyDots({ value }: { value: number }) {
+    return (
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+            {[1, 2, 3, 4, 5].map(d => (
+                <View
+                    key={d}
+                    style={{
+                        width: 7, height: 7, borderRadius: 3.5,
+                        backgroundColor: d <= value ? Colors.tint_dark : Colors.background_dark,
+                    }}
+                />
+            ))}
+        </View>
+    );
+}
+
+export default function ManageChoresScreen() {
+    const router = useRouter();
+    const { focusedHousehold } = useHousehold();
+    const [chores, setChores] = useState<Chore[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const [choreModal, setChoreModal] = useState<{
+        visible: boolean;
+        name: string;
+        description: string;
+        difficulty: number;
+        editId: number | null;
+    }>({ visible: false, name: '', description: '', difficulty: 2, editId: null });
+    const [savingChore, setSavingChore] = useState(false);
+    const [deletingChore, setDeletingChore] = useState(false);
+    const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+
+    useEffect(() => {
+        const load = async () => {
+            const token = await AsyncStorage.getItem('token');
+            if (!token || !focusedHousehold) return;
+            try {
+                const ch = await choreApi.getHouseholdChores(focusedHousehold.id, token);
+                setChores(ch);
+            } finally {
+                setLoading(false);
+            }
+        };
+        load();
+    }, [focusedHousehold]);
+
+    const openAddChore = () =>
+        setChoreModal({ visible: true, name: '', description: '', difficulty: 2, editId: null });
+
+    const openEditChore = (chore: Chore) =>
+        setChoreModal({ visible: true, name: chore.name, description: chore.description ?? '', difficulty: chore.difficulty, editId: chore.id });
+
+    const handleSaveChore = async () => {
+        if (!choreModal.name.trim()) {
+            setAlert({ visible: true, title: 'Name Required', message: 'Please enter a chore name.' });
+            return;
+        }
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+
+        setSavingChore(true);
+        try {
+            if (choreModal.editId === null) {
+                const created = await choreApi.createChore(
+                    focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim()
+                );
+                setChores(prev => [...prev, created]);
+            } else {
+                const updated = await choreApi.updateChore(
+                    focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim()
+                );
+                setChores(prev => prev.map(c => c.id === choreModal.editId ? updated : c));
+            }
+            setChoreModal(m => ({ ...m, visible: false }));
+        } catch (err: any) {
+            setAlert({ visible: true, title: 'Error', message: err.message });
+        } finally {
+            setSavingChore(false);
+        }
+    };
+
+    const handleDeleteChore = async () => {
+        if (!choreModal.editId) return;
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+
+        setDeletingChore(true);
+        try {
+            await choreApi.deleteChore(focusedHousehold.id, choreModal.editId, token);
+            setChores(prev => prev.filter(c => c.id !== choreModal.editId));
+            setChoreModal(m => ({ ...m, visible: false }));
+        } catch (err: any) {
+            setAlert({ visible: true, title: 'Error', message: err.message });
+        } finally {
+            setDeletingChore(false);
+        }
+    };
+
+    return (
+        <View style={{ flex: 1, backgroundColor: Colors.background_light }}>
+            {/* Header */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn} activeOpacity={0.7}>
+                    <Ionicons name="chevron-back" size={28} color={Colors.tint_dark} />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>Chores</Text>
+                <TouchableOpacity onPress={openAddChore} style={styles.headerBtn} activeOpacity={0.7}>
+                    <Ionicons name="add" size={28} color={Colors.tint_dark} />
+                </TouchableOpacity>
+            </View>
+
+            {loading ? (
+                <View style={styles.centered}>
+                    <ActivityIndicator size="large" color={Colors.tint_dark} />
+                </View>
+            ) : chores.length === 0 ? (
+                <View style={styles.emptyState}>
+                    <Ionicons name="list-outline" size={48} color={Colors.background_dark} />
+                    <Text style={styles.emptyTitle}>No chores yet</Text>
+                    <Text style={styles.emptySubtitle}>Tap + to add your first chore</Text>
+                </View>
+            ) : (
+                <ScrollView contentContainerStyle={styles.content}>
+                    {chores.map(chore => (
+                        <TouchableOpacity
+                            key={chore.id}
+                            style={styles.choreCard}
+                            onPress={() => openEditChore(chore)}
+                            activeOpacity={0.8}
+                        >
+                            <View style={styles.choreIconBg}>
+                                <Ionicons name="checkmark-circle-outline" size={22} color={Colors.background_light} />
+                            </View>
+                            <View style={styles.choreInfo}>
+                                <Text style={styles.choreName}>{chore.name}</Text>
+                                {!!chore.description && (
+                                    <Text style={styles.choreDesc} numberOfLines={1}>{chore.description}</Text>
+                                )}
+                                <DifficultyDots value={chore.difficulty} />
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
+                        </TouchableOpacity>
+                    ))}
+                </ScrollView>
+            )}
+
+            {/* Add / Edit modal */}
+            <Modal
+                visible={choreModal.visible}
+                transparent
+                animationType="fade"
+                statusBarTranslucent
+                onRequestClose={() => setChoreModal(m => ({ ...m, visible: false }))}
+            >
+                <TouchableOpacity
+                    style={styles.modalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setChoreModal(m => ({ ...m, visible: false }))}
+                >
+                    <TouchableOpacity style={styles.modalCard} activeOpacity={1}>
+                        <Text style={styles.modalTitle}>
+                            {choreModal.editId ? 'Edit Chore' : 'New Chore'}
+                        </Text>
+
+                        <Text style={styles.modalLabel}>Name</Text>
+                        <TextInput
+                            style={[AuthStyles.input, { marginBottom: 16 }]}
+                            placeholder="Chore name..."
+                            value={choreModal.name}
+                            onChangeText={v => setChoreModal(m => ({ ...m, name: v }))}
+                            autoFocus
+                            maxLength={50}
+                        />
+
+                        <Text style={styles.modalLabel}>
+                            Description <Text style={styles.modalLabelOptional}>(optional)</Text>
+                        </Text>
+                        <TextInput
+                            style={[AuthStyles.input, styles.descInput, { marginBottom: 20 }]}
+                            placeholder="Add a note..."
+                            value={choreModal.description}
+                            onChangeText={v => setChoreModal(m => ({ ...m, description: v }))}
+                            multiline
+                            numberOfLines={2}
+                            maxLength={200}
+                        />
+
+                        <Text style={styles.modalLabel}>Difficulty</Text>
+                        <View style={styles.diffRow}>
+                            {[1, 2, 3, 4, 5].map(d => (
+                                <TouchableOpacity
+                                    key={d}
+                                    onPress={() => setChoreModal(m => ({ ...m, difficulty: d }))}
+                                    style={{ padding: 2 }}
+                                >
+                                    <Ionicons
+                                        name={d <= choreModal.difficulty ? 'star' : 'star-outline'}
+                                        size={30}
+                                        color={Colors.tint_dark}
+                                    />
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+
+                        <TouchableOpacity
+                            style={[AuthStyles.loginButton, { marginTop: 24 }]}
+                            onPress={handleSaveChore}
+                            activeOpacity={0.8}
+                            disabled={savingChore}
+                        >
+                            {savingChore
+                                ? <ActivityIndicator color="#fff" />
+                                : <Text style={AuthStyles.loginButtonText}>
+                                    {choreModal.editId ? 'Save' : 'Add'}
+                                </Text>
+                            }
+                        </TouchableOpacity>
+
+                        {choreModal.editId !== null && (
+                            <TouchableOpacity
+                                style={styles.deleteButton}
+                                onPress={handleDeleteChore}
+                                activeOpacity={0.8}
+                                disabled={deletingChore}
+                            >
+                                {deletingChore
+                                    ? <ActivityIndicator color={Colors.error} />
+                                    : <>
+                                        <Ionicons name="trash-outline" size={16} color={Colors.error} />
+                                        <Text style={styles.deleteButtonText}>Delete Chore</Text>
+                                    </>
+                                }
+                            </TouchableOpacity>
+                        )}
+                    </TouchableOpacity>
+                </TouchableOpacity>
+            </Modal>
+
+            <AlertModal
+                visible={alert.visible}
+                title={alert.title}
+                message={alert.message}
+                onClose={() => setAlert({ ...alert, visible: false })}
+            />
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    centered: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 12,
+        paddingTop: 56,
+        paddingBottom: 12,
+        backgroundColor: Colors.background_light,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: Colors.background_dark,
+    },
+    headerBtn: { padding: 4, width: 40 },
+    headerTitle: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 20,
+        color: Colors.text,
+    },
+    content: {
+        padding: 16,
+        paddingBottom: 32,
+        gap: 10,
+    },
+    emptyState: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+    },
+    emptyTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
+    emptySubtitle: { fontSize: 14, color: Colors.tabIconDefault },
+    choreCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: Colors.background,
+        borderRadius: 12,
+        padding: 12,
+        gap: 12,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    choreIconBg: {
+        width: 40,
+        height: 40,
+        borderRadius: 10,
+        backgroundColor: Colors.tint_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    choreInfo: { flex: 1, gap: 4 },
+    choreName: { fontSize: 14, fontWeight: '600', color: Colors.text },
+    choreDesc: { fontSize: 12, color: Colors.tabIconDefault },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        padding: 28,
+    },
+    modalCard: {
+        backgroundColor: Colors.background_light,
+        borderRadius: 20,
+        padding: 24,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 12,
+        elevation: 8,
+    },
+    modalTitle: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 20,
+        color: Colors.text,
+        marginBottom: 16,
+    },
+    modalLabel: { fontSize: 14, fontWeight: '600', color: Colors.text, marginBottom: 8 },
+    modalLabelOptional: { fontSize: 12, fontWeight: '400', color: Colors.tabIconDefault },
+    descInput: { height: 70, textAlignVertical: 'top', paddingTop: 12 },
+    diffRow: { flexDirection: 'row', gap: 6 },
+    deleteButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        marginTop: 12,
+        paddingVertical: 12,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: Colors.error,
+    },
+    deleteButtonText: { fontSize: 14, fontWeight: '600', color: Colors.error },
+});

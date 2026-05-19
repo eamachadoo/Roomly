@@ -23,6 +23,8 @@ export interface Household {
   manage_debts: boolean;
   owner_user_id: number;
   members: HouseholdMember[];
+  created_at?: string;
+  location?: string;
 }
 
 export interface CreateHouseholdResponse {

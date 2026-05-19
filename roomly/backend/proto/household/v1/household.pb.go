@@ -101,6 +101,7 @@ type Household struct {
 	ManageDebts     bool                   `protobuf:"varint,6,opt,name=manage_debts,json=manageDebts,proto3" json:"manage_debts,omitempty"`
 	Members         []*User                `protobuf:"bytes,7,rep,name=members,proto3" json:"members,omitempty"`
 	OwnerUserId     int64                  `protobuf:"varint,8,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
+	CreatedAt       string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"` // ISO 8601
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -189,6 +190,13 @@ func (x *Household) GetOwnerUserId() int64 {
 		return x.OwnerUserId
 	}
 	return 0
+}
+
+func (x *Household) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
 }
 
 type CreateAccountRequest struct {
@@ -1432,7 +1440,7 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
-	"\x05phone\x18\x04 \x01(\tR\x05phone\"\x88\x02\n" +
+	"\x05phone\x18\x04 \x01(\tR\x05phone\"\xa7\x02\n" +
 	"\tHousehold\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1441,7 +1449,9 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\rmanage_chores\x18\x05 \x01(\bR\fmanageChores\x12!\n" +
 	"\fmanage_debts\x18\x06 \x01(\bR\vmanageDebts\x12,\n" +
 	"\amembers\x18\a \x03(\v2\x12.household.v1.UserR\amembers\x12\"\n" +
-	"\rowner_user_id\x18\b \x01(\x03R\vownerUserId\"^\n" +
+	"\rowner_user_id\x18\b \x01(\x03R\vownerUserId\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\t \x01(\tR\tcreatedAt\"^\n" +
 	"\x14CreateAccountRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x14\n" +

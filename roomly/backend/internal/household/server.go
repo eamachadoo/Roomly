@@ -64,6 +64,7 @@ func convertHousehold(h *Household) *pb.Household {
 		ManageDebts:     h.ManageDebts,
 		Members:         members,
 		OwnerUserId:     int64(h.OwnerUserID),
+		CreatedAt:       h.CreatedAt.Format(time.RFC3339),
 	}
 }
 
