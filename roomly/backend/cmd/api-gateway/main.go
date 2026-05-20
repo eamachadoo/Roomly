@@ -12,6 +12,7 @@ import (
 	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
+	pbShopping "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/shopping/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -56,7 +57,15 @@ func main() {
 	defer notificationConn.Close()
 	notificationClient := pbNotification.NewNotificationServiceClient(notificationConn)
 
-	h := handlers.NewGatewayHandler(householdClient, choreClient, financeClient, notificationClient)
+	shoppingHost := getEnvOrDefault("SHOPPING_HOST", "localhost:50056")
+	shoppingConn, err := grpc.Dial(shoppingHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("Failed to connect to shopping service: %v", err)
+	}
+	defer shoppingConn.Close()
+	shoppingClient := pbShopping.NewShoppingServiceClient(shoppingConn)
+
+	h := handlers.NewGatewayHandler(householdClient, choreClient, financeClient, notificationClient, shoppingClient)
 
 	router := gin.Default()
 
@@ -77,8 +86,11 @@ func main() {
 		{
 			// Household
 			// Household Creation & Generic Actions
+			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
+			protected.GET("/households", h.GetUserHouseholds)
 			protected.POST("/households", h.CreateHousehold)
+			protected.POST("/households/join", h.JoinHouseholdByCode)
 
 			// Notifications
 			protected.GET("/notifications", h.GetNotifications)
@@ -91,20 +103,32 @@ func main() {
 			{
 				householdScope.GET("", h.GetHousehold)
 				householdScope.POST("/invite", h.InviteUser)
+				householdScope.POST("/invite-code", h.GenerateInviteCode)
 				householdScope.PUT("/config", h.UpdateHouseholdConfig)
 
 				// Chores
 				householdScope.POST("/chores", h.CreateChore)
 				householdScope.GET("/chores", h.GetHouseholdChores)
 				householdScope.GET("/chores/schedule", h.GetSchedule)
+				householdScope.POST("/chores/schedule/generate", h.GenerateSchedule)
 				householdScope.POST("/chores/availability", h.SetUserAvailability)
 				householdScope.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
+				householdScope.POST("/chores/assignments/:assignment_id/uncomplete", h.UncompleteChore)
+				householdScope.PUT("/chores/:chore_id", h.UpdateChore)
+				householdScope.DELETE("/chores/:chore_id", h.DeleteChore)
 
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)
 				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
 				householdScope.GET("/expenses/debts", h.GetUserDebts)
 				householdScope.POST("/expenses/settle", h.SettleDebt)
+
+				// Shopping
+				householdScope.GET("/shopping", h.GetShoppingItems)
+				householdScope.POST("/shopping", h.AddShoppingItem)
+				householdScope.POST("/shopping/:item_id/complete", h.CompleteShoppingItem)
+				householdScope.POST("/shopping/:item_id/uncomplete", h.UncompleteShoppingItem)
+				householdScope.DELETE("/shopping/:item_id", h.DeleteShoppingItem)
 			}
 		}
 	}

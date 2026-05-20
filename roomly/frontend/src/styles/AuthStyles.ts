@@ -9,7 +9,7 @@ export const AuthStyles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         padding: 40,
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.background_light,
     },
     logo: {
         width: 200,
@@ -35,7 +35,7 @@ export const AuthStyles = StyleSheet.create({
     },
     title: {
         fontSize: 25,
-        color: Colors.text,
+        color: Colors.tint_dark,
     },
     input: {
         width: '100%',

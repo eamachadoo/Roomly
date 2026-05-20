@@ -6,7 +6,10 @@ type APIPort interface {
 	SetUserAvailability(schedule *domain.UserSchedule) error
 	CreateChore(chore *domain.Chore) (*domain.Chore, error)
 	GetHouseholdChores(householdID int64) ([]domain.Chore, error)
-	GenerateSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error)
+	GenerateSchedule(householdID int64, week string, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error)
 	GetSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error)
 	CompleteChore(assignmentID int64, userID int64) error
+	UncompleteChore(assignmentID int64, userID int64) error
+	UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error)
+	DeleteChore(id int64, householdID int64) error
 }

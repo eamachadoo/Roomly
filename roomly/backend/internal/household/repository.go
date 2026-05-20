@@ -133,6 +133,18 @@ func (r *Repository) AddUserToHousehold(householdID uint, user *User) error {
 	return r.db.Model(&household).Association("Users").Append(user)
 }
 
+func (r *Repository) GetUserHouseholds(userID uint) ([]*Household, error) {
+	var user User
+	if err := r.db.Preload("Households.Users").First(&user, userID).Error; err != nil {
+		return nil, err
+	}
+	result := make([]*Household, len(user.Households))
+	for i := range user.Households {
+		result[i] = &user.Households[i]
+	}
+	return result, nil
+}
+
 func (r *Repository) IsUserInHousehold(householdID uint, userID uint) (bool, error) {
 	var count int64
 	err := r.db.Table("household_users").Where("household_id = ? AND user_id = ?", householdID, userID).Count(&count).Error

@@ -8,6 +8,7 @@ import (
 	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
+	pbShopping "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/shopping/v1"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,6 +17,7 @@ type GatewayHandler struct {
 	choreClient        pbChore.ChoreServiceClient
 	financeClient      pbFinance.FinanceServiceClient
 	notificationClient pbNotification.NotificationServiceClient
+	shoppingClient     pbShopping.ShoppingServiceClient
 }
 
 func NewGatewayHandler(
@@ -23,12 +25,14 @@ func NewGatewayHandler(
 	choreClient pbChore.ChoreServiceClient,
 	financeClient pbFinance.FinanceServiceClient,
 	notificationClient pbNotification.NotificationServiceClient,
+	shoppingClient pbShopping.ShoppingServiceClient,
 ) *GatewayHandler {
 	return &GatewayHandler{
 		householdClient:    householdClient,
 		choreClient:        choreClient,
 		financeClient:      financeClient,
 		notificationClient: notificationClient,
+		shoppingClient:     shoppingClient,
 	}
 }
 
@@ -149,6 +153,22 @@ func (h *GatewayHandler) UpdateHouseholdConfig(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+func (h *GatewayHandler) GetMe(c *gin.Context) {
+	userID, _ := c.Get("userID")
+	res, err := h.householdClient.GetUser(c.Request.Context(), &pbHousehold.GetUserRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user no longer exists"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"user_id": res.User.Id,
+		"email":   res.User.Email,
+		"name":    res.User.Name,
+	})
+}
+
 func (h *GatewayHandler) GetHousehold(c *gin.Context) {
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
 	req := pbHousehold.GetHouseholdRequest{
@@ -158,6 +178,55 @@ func (h *GatewayHandler) GetHousehold(c *gin.Context) {
 	res, err := h.householdClient.GetHousehold(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) GetUserHouseholds(c *gin.Context) {
+	userID, _ := c.Get("userID")
+	res, err := h.householdClient.GetUserHouseholds(c.Request.Context(), &pbHousehold.GetUserHouseholdsRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) GenerateInviteCode(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+
+	res, err := h.householdClient.GenerateInviteCode(c.Request.Context(), &pbHousehold.GenerateInviteCodeRequest{
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"code": res.Code, "expires_at": res.ExpiresAt})
+}
+
+func (h *GatewayHandler) JoinHouseholdByCode(c *gin.Context) {
+	var body struct {
+		Code string `json:"code"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.Code == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "code is required"})
+		return
+	}
+
+	userID, _ := c.Get("userID")
+
+	res, err := h.householdClient.JoinHouseholdByCode(c.Request.Context(), &pbHousehold.JoinHouseholdByCodeRequest{
+		Code:   body.Code,
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 

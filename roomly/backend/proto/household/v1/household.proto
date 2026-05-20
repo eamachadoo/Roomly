@@ -21,6 +21,8 @@ message Household {
   bool manage_chores = 5;
   bool manage_debts = 6;
   repeated User members = 7;
+  int64 owner_user_id = 8;
+  string created_at = 9; // ISO 8601
 }
 
 message CreateAccountRequest {
@@ -107,14 +109,52 @@ message GetHouseholdResponse {
   Household household = 1;
 }
 
+message GetUserRequest {
+  int64 user_id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message GetUserHouseholdsRequest {
+  int64 user_id = 1;
+}
+
+message GetUserHouseholdsResponse {
+  repeated Household households = 1;
+}
+
+message GenerateInviteCodeRequest {
+  int64 household_id = 1;
+}
+
+message GenerateInviteCodeResponse {
+  string code = 1;
+  int64 expires_at = 2;
+}
+
+message JoinHouseholdByCodeRequest {
+  string code = 1;
+  int64 user_id = 2;
+}
+
+message JoinHouseholdByCodeResponse {
+  Household household = 1;
+}
+
 service HouseholdService {
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc CustomizeAccount(CustomizeAccountRequest) returns (CustomizeAccountResponse);
-  
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+
   rpc CreateHousehold(CreateHouseholdRequest) returns (CreateHouseholdResponse);
   rpc GetHousehold(GetHouseholdRequest) returns (GetHouseholdResponse);
   rpc InviteUser(InviteUserRequest) returns (InviteUserResponse);
   rpc UpdateHouseholdConfig(UpdateHouseholdConfigRequest) returns (UpdateHouseholdConfigResponse);
   rpc CheckMembership(CheckMembershipRequest) returns (CheckMembershipResponse);
+  rpc GetUserHouseholds(GetUserHouseholdsRequest) returns (GetUserHouseholdsResponse);
+  rpc GenerateInviteCode(GenerateInviteCodeRequest) returns (GenerateInviteCodeResponse);
+  rpc JoinHouseholdByCode(JoinHouseholdByCodeRequest) returns (JoinHouseholdByCodeResponse);
 }

@@ -63,6 +63,16 @@ message GetScheduleResponse {
   repeated ChoreAssignment assignments = 1;
 }
 
+message GenerateScheduleRequest {
+  int64 household_id = 1;
+  string week = 2;
+  repeated int64 member_ids = 3; // fallback when no user_schedules exist
+}
+
+message GenerateScheduleResponse {
+  repeated ChoreAssignment assignments = 1;
+}
+
 message CompleteChoreRequest {
   int64 assignment_id = 1;
   int64 user_id = 2;
@@ -72,10 +82,44 @@ message CompleteChoreResponse {
   bool success = 1;
 }
 
+message UncompleteChoreRequest {
+  int64 assignment_id = 1;
+  int64 user_id = 2;
+}
+
+message UncompleteChoreResponse {
+  bool success = 1;
+}
+
+message UpdateChoreRequest {
+  int64  id           = 1;
+  int64  household_id = 2;
+  string name         = 3;
+  string description  = 4;
+  int32  difficulty   = 5;
+}
+
+message UpdateChoreResponse {
+  Chore chore = 1;
+}
+
+message DeleteChoreRequest {
+  int64 id           = 1;
+  int64 household_id = 2;
+}
+
+message DeleteChoreResponse {
+  bool success = 1;
+}
+
 service ChoreService {
   rpc SetUserAvailability(SetUserAvailabilityRequest) returns (SetUserAvailabilityResponse);
   rpc CreateChore(CreateChoreRequest) returns (CreateChoreResponse);
   rpc GetHouseholdChores(GetHouseholdChoresRequest) returns (GetHouseholdChoresResponse);
   rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
+  rpc GenerateSchedule(GenerateScheduleRequest) returns (GenerateScheduleResponse);
   rpc CompleteChore(CompleteChoreRequest) returns (CompleteChoreResponse);
+  rpc UncompleteChore(UncompleteChoreRequest) returns (UncompleteChoreResponse);
+  rpc UpdateChore(UpdateChoreRequest) returns (UpdateChoreResponse);
+  rpc DeleteChore(DeleteChoreRequest) returns (DeleteChoreResponse);
 }

@@ -35,7 +35,7 @@ export default function RegisterScreen() {
             const loginData = await api.login(email, password);
             await AsyncStorage.setItem('token', loginData.token!);
             await AsyncStorage.setItem('user', JSON.stringify(loginData.user));
-            router.replace('/(tabs)/home');
+            router.replace('/(onboarding)/personalize');
         } catch (err: any) {
             Alert.alert('Registration Failed', err.message);
         } finally {

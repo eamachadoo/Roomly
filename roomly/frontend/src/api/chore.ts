@@ -1,0 +1,114 @@
+import { API_CONFIG } from './config';
+
+export interface Chore {
+  id: number;
+  name: string;
+  description: string;
+  difficulty: number;
+}
+
+export interface ChoreAssignment {
+  id: number;
+  chore_id: number;
+  assigned_to_user_id: number;
+  week: string;
+  completed: boolean;
+}
+
+// Safely parse a response: reads text first so a plain-text error body (e.g.
+// Gin's "404 page not found") never crashes the JSON parser.
+async function safeJson(res: Response): Promise<any> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Surface the raw body as a thrown error so callers see something useful.
+    throw new Error(`Server returned non-JSON response (HTTP ${res.status}): ${text.slice(0, 120)}`);
+  }
+}
+
+export const choreApi = {
+  async createChore(householdId: number, name: string, difficulty: number, token: string, description = ''): Promise<Chore> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name, description, difficulty }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to create chore');
+    return data.chore;
+  },
+
+  async getHouseholdChores(householdId: number, token: string): Promise<Chore[]> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch chores');
+    return data.chores ?? [];
+  },
+
+  async updateChore(householdId: number, choreId: number, name: string, difficulty: number, token: string, description = ''): Promise<Chore> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores/${choreId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name, description, difficulty }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to update chore');
+    return data.chore;
+  },
+
+  async deleteChore(householdId: number, choreId: number, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores/${choreId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to delete chore');
+    }
+  },
+
+  async getSchedule(householdId: number, week: string, token: string): Promise<ChoreAssignment[]> {
+    const res = await fetch(
+      `${API_CONFIG.BASE_URL}/households/${householdId}/chores/schedule?week=${encodeURIComponent(week)}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch schedule');
+    return data.assignments ?? [];
+  },
+
+  async generateSchedule(householdId: number, week: string, token: string): Promise<ChoreAssignment[]> {
+    const res = await fetch(
+      `${API_CONFIG.BASE_URL}/households/${householdId}/chores/schedule/generate?week=${encodeURIComponent(week)}`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    );
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to generate schedule');
+    return data.assignments ?? [];
+  },
+
+  async completeAssignment(householdId: number, assignmentId: number, token: string): Promise<void> {
+    const res = await fetch(
+      `${API_CONFIG.BASE_URL}/households/${householdId}/chores/assignments/${assignmentId}/complete`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to complete assignment');
+    }
+  },
+
+  async uncompleteAssignment(householdId: number, assignmentId: number, token: string): Promise<void> {
+    const res = await fetch(
+      `${API_CONFIG.BASE_URL}/households/${householdId}/chores/assignments/${assignmentId}/uncomplete`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to uncomplete assignment');
+    }
+  },
+};

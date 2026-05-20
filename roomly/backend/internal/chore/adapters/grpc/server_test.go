@@ -33,12 +33,17 @@ func (m *mockAPIPort) GetHouseholdChores(householdID int64) ([]domain.Chore, err
 func (m *mockAPIPort) GetSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error) {
 	return m.getScheduleRes, m.getScheduleErr
 }
-func (m *mockAPIPort) GenerateSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error) {
+func (m *mockAPIPort) GenerateSchedule(householdID int64, week string, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
 	return nil, nil
 }
+func (m *mockAPIPort) UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error) {
+	return nil, nil
+}
+func (m *mockAPIPort) DeleteChore(id int64, householdID int64) error { return nil }
 func (m *mockAPIPort) CompleteChore(assignmentID int64, userID int64) error {
 	return m.completeChoreErr
 }
+func (m *mockAPIPort) UncompleteChore(assignmentID int64, userID int64) error { return nil }
 
 func TestCreateChore(t *testing.T) {
 	mockAPI := &mockAPIPort{
