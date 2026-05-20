@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
-    TouchableOpacity,
+    TouchableOpacity, AppState,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -41,7 +41,17 @@ export default function HouseScreen() {
     const [secondsLeft, setSecondsLeft] = useState(0);
     const [generatingCode, setGeneratingCode] = useState(false);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const expiresAtRef = useRef<number>(0); // absolute unix timestamp (seconds)
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+
+    const syncTimer = () => {
+        const remaining = Math.max(0, Math.floor(expiresAtRef.current - Date.now() / 1000));
+        setSecondsLeft(remaining);
+        if (remaining <= 0) {
+            if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+            setInviteCode(null);
+        }
+    };
 
     // ── load data ──
     useEffect(() => {
@@ -59,7 +69,13 @@ export default function HouseScreen() {
     }, [focusedHousehold]);
 
     useEffect(() => {
-        return () => { if (timerRef.current) clearInterval(timerRef.current); };
+        const sub = AppState.addEventListener('change', state => {
+            if (state === 'active' && expiresAtRef.current > 0) syncTimer();
+        });
+        return () => {
+            sub.remove();
+            if (timerRef.current) clearInterval(timerRef.current);
+        };
     }, []);
 
     // ── invite code ──
@@ -69,16 +85,11 @@ export default function HouseScreen() {
         setGeneratingCode(true);
         try {
             const res = await householdApi.generateInviteCode(focusedHousehold.id, token);
+            expiresAtRef.current = res.expires_at;
             setInviteCode(res.code);
-            const secs = Math.max(0, Math.floor(res.expires_at - Date.now() / 1000));
-            setSecondsLeft(secs);
+            syncTimer();
             if (timerRef.current) clearInterval(timerRef.current);
-            timerRef.current = setInterval(() => {
-                setSecondsLeft(prev => {
-                    if (prev <= 1) { clearInterval(timerRef.current!); setInviteCode(null); return 0; }
-                    return prev - 1;
-                });
-            }, 1000);
+            timerRef.current = setInterval(syncTimer, 1000);
         } finally {
             setGeneratingCode(false);
         }

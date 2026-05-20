@@ -27,7 +27,7 @@ func (a *Application) SetUserAvailability(schedule *domain.UserSchedule) error {
 	}
 	y, w := time.Now().ISOWeek()
 	currentWeek := fmt.Sprintf("%d-W%02d", y, w)
-	_, _ = a.GenerateSchedule(schedule.HouseholdID, currentWeek)
+	_, _ = a.GenerateSchedule(schedule.HouseholdID, currentWeek, nil)
 	return nil
 }
 
@@ -46,7 +46,7 @@ func (a *Application) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
 	}
 	y, w := time.Now().ISOWeek()
 	currentWeek := fmt.Sprintf("%d-W%02d", y, w)
-	_, _ = a.GenerateSchedule(chore.HouseholdID, currentWeek)
+	_, _ = a.GenerateSchedule(chore.HouseholdID, currentWeek, nil)
 	return res, nil
 }
 
@@ -59,7 +59,7 @@ func (a *Application) GetSchedule(householdID int64, week string) ([]domain.Chor
 }
 
 // GenerateSchedule implements the rule-based allocation algorithm
-func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain.ChoreAssignment, error) {
+func (a *Application) GenerateSchedule(householdID int64, week string, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
 	// 0. Clear any existing uncompleted assignments for this week to avoid duplicates / redistribute
 	_ = a.db.DeleteUncompletedAssignments(householdID, week)
 
@@ -84,6 +84,11 @@ func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain
 		if !s.IsUnavailable {
 			availableUsers = append(availableUsers, s.UserID)
 		}
+	}
+
+	// Fall back to provided member IDs when no schedules have been configured yet
+	if len(availableUsers) == 0 {
+		availableUsers = fallbackUserIDs
 	}
 
 	if len(availableUsers) == 0 {
@@ -167,17 +172,21 @@ func (a *Application) GenerateSchedule(householdID int64, week string) ([]domain
 		}
 	}
 
-	// 4. Save assignments
-	err = a.db.SaveAssignments(assignments)
+	// 4. Save assignments — use the returned slice so IDs are populated.
+	saved, err := a.db.SaveAssignments(assignments)
 	if err != nil {
 		return nil, err
 	}
 
-	return append(existingAssignments, assignments...), nil
+	return append(existingAssignments, saved...), nil
 }
 
 func (a *Application) CompleteChore(assignmentID int64, userID int64) error {
 	return a.db.CompleteChore(assignmentID, userID)
+}
+
+func (a *Application) UncompleteChore(assignmentID int64, userID int64) error {
+	return a.db.UncompleteChore(assignmentID, userID)
 }
 
 func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error) {

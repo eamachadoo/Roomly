@@ -8,6 +8,7 @@ import (
 	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
+	pbShopping "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/shopping/v1"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,6 +17,7 @@ type GatewayHandler struct {
 	choreClient        pbChore.ChoreServiceClient
 	financeClient      pbFinance.FinanceServiceClient
 	notificationClient pbNotification.NotificationServiceClient
+	shoppingClient     pbShopping.ShoppingServiceClient
 }
 
 func NewGatewayHandler(
@@ -23,12 +25,14 @@ func NewGatewayHandler(
 	choreClient pbChore.ChoreServiceClient,
 	financeClient pbFinance.FinanceServiceClient,
 	notificationClient pbNotification.NotificationServiceClient,
+	shoppingClient pbShopping.ShoppingServiceClient,
 ) *GatewayHandler {
 	return &GatewayHandler{
 		householdClient:    householdClient,
 		choreClient:        choreClient,
 		financeClient:      financeClient,
 		notificationClient: notificationClient,
+		shoppingClient:     shoppingClient,
 	}
 }
 

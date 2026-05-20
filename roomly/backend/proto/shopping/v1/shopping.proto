@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package shopping.v1;
+
+option go_package = "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/shopping/v1;shoppingv1";
+
+message ShoppingItem {
+  int64 id = 1;
+  int64 household_id = 2;
+  string name = 3;
+  string quantity = 4;
+  int64 added_by_user_id = 5;
+  bool is_personal = 6;
+  int64 claimed_by_user_id = 7;
+  bool completed = 8;
+  int64 created_at = 9;
+}
+
+message GetShoppingItemsRequest {
+  int64 household_id = 1;
+}
+message GetShoppingItemsResponse {
+  repeated ShoppingItem items = 1;
+}
+
+message AddShoppingItemRequest {
+  int64 household_id = 1;
+  string name = 2;
+  string quantity = 3;
+  int64 added_by_user_id = 4;
+  bool is_personal = 5;
+}
+message AddShoppingItemResponse {
+  ShoppingItem item = 1;
+}
+
+message CompleteShoppingItemRequest {
+  int64 item_id = 1;
+  int64 household_id = 2;
+}
+message CompleteShoppingItemResponse {
+  bool success = 1;
+}
+
+message UncompleteShoppingItemRequest {
+  int64 item_id = 1;
+  int64 household_id = 2;
+}
+message UncompleteShoppingItemResponse {
+  bool success = 1;
+}
+
+message DeleteShoppingItemRequest {
+  int64 item_id = 1;
+  int64 household_id = 2;
+}
+message DeleteShoppingItemResponse {
+  bool success = 1;
+}
+
+service ShoppingService {
+  rpc GetShoppingItems(GetShoppingItemsRequest) returns (GetShoppingItemsResponse);
+  rpc AddShoppingItem(AddShoppingItemRequest) returns (AddShoppingItemResponse);
+  rpc CompleteShoppingItem(CompleteShoppingItemRequest) returns (CompleteShoppingItemResponse);
+  rpc UncompleteShoppingItem(UncompleteShoppingItemRequest) returns (UncompleteShoppingItemResponse);
+  rpc DeleteShoppingItem(DeleteShoppingItemRequest) returns (DeleteShoppingItemResponse);
+}

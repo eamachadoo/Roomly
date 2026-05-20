@@ -124,12 +124,11 @@ func (a *Adapter) GetHouseholdChores(householdID int64) ([]domain.Chore, error) 
 	return res, nil
 }
 
-func (a *Adapter) SaveAssignments(assignments []domain.ChoreAssignment) error {
+func (a *Adapter) SaveAssignments(assignments []domain.ChoreAssignment) ([]domain.ChoreAssignment, error) {
 	if len(assignments) == 0 {
-		return nil
+		return nil, nil
 	}
 
-	// Convert to gorm models
 	var dbAssignments []ChoreAssignment
 	for _, asgn := range assignments {
 		dbAssignments = append(dbAssignments, ChoreAssignment{
@@ -140,7 +139,22 @@ func (a *Adapter) SaveAssignments(assignments []domain.ChoreAssignment) error {
 		})
 	}
 
-	return a.db.Create(&dbAssignments).Error
+	if err := a.db.Create(&dbAssignments).Error; err != nil {
+		return nil, err
+	}
+
+	var res []domain.ChoreAssignment
+	for _, d := range dbAssignments {
+		res = append(res, domain.ChoreAssignment{
+			ID:               int64(d.ID),
+			ChoreID:          d.ChoreID,
+			AssignedToUserID: d.AssignedToUserID,
+			Week:             d.Week,
+			Completed:        d.Completed,
+			CreatedAt:        d.CreatedAt,
+		})
+	}
+	return res, nil
 }
 
 func (a *Adapter) GetAssignmentsByWeek(householdID int64, week string) ([]domain.ChoreAssignment, error) {
@@ -182,6 +196,12 @@ func (a *Adapter) CompleteChore(assignmentID int64, userID int64) error {
 	return a.db.Model(&ChoreAssignment{}).
 		Where("id = ? AND assigned_to_user_id = ?", assignmentID, userID).
 		Update("completed", true).Error
+}
+
+func (a *Adapter) UncompleteChore(assignmentID int64, userID int64) error {
+	return a.db.Model(&ChoreAssignment{}).
+		Where("id = ? AND assigned_to_user_id = ?", assignmentID, userID).
+		Update("completed", false).Error
 }
 
 func (a *Adapter) GetPastAssignments(householdID int64) ([]domain.ChoreAssignment, error) {

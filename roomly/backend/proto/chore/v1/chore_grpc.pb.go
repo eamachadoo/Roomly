@@ -23,7 +23,9 @@ const (
 	ChoreService_CreateChore_FullMethodName         = "/chore.v1.ChoreService/CreateChore"
 	ChoreService_GetHouseholdChores_FullMethodName  = "/chore.v1.ChoreService/GetHouseholdChores"
 	ChoreService_GetSchedule_FullMethodName         = "/chore.v1.ChoreService/GetSchedule"
+	ChoreService_GenerateSchedule_FullMethodName    = "/chore.v1.ChoreService/GenerateSchedule"
 	ChoreService_CompleteChore_FullMethodName       = "/chore.v1.ChoreService/CompleteChore"
+	ChoreService_UncompleteChore_FullMethodName     = "/chore.v1.ChoreService/UncompleteChore"
 	ChoreService_UpdateChore_FullMethodName         = "/chore.v1.ChoreService/UpdateChore"
 	ChoreService_DeleteChore_FullMethodName         = "/chore.v1.ChoreService/DeleteChore"
 )
@@ -36,7 +38,9 @@ type ChoreServiceClient interface {
 	CreateChore(ctx context.Context, in *CreateChoreRequest, opts ...grpc.CallOption) (*CreateChoreResponse, error)
 	GetHouseholdChores(ctx context.Context, in *GetHouseholdChoresRequest, opts ...grpc.CallOption) (*GetHouseholdChoresResponse, error)
 	GetSchedule(ctx context.Context, in *GetScheduleRequest, opts ...grpc.CallOption) (*GetScheduleResponse, error)
+	GenerateSchedule(ctx context.Context, in *GenerateScheduleRequest, opts ...grpc.CallOption) (*GenerateScheduleResponse, error)
 	CompleteChore(ctx context.Context, in *CompleteChoreRequest, opts ...grpc.CallOption) (*CompleteChoreResponse, error)
+	UncompleteChore(ctx context.Context, in *UncompleteChoreRequest, opts ...grpc.CallOption) (*UncompleteChoreResponse, error)
 	UpdateChore(ctx context.Context, in *UpdateChoreRequest, opts ...grpc.CallOption) (*UpdateChoreResponse, error)
 	DeleteChore(ctx context.Context, in *DeleteChoreRequest, opts ...grpc.CallOption) (*DeleteChoreResponse, error)
 }
@@ -89,10 +93,30 @@ func (c *choreServiceClient) GetSchedule(ctx context.Context, in *GetScheduleReq
 	return out, nil
 }
 
+func (c *choreServiceClient) GenerateSchedule(ctx context.Context, in *GenerateScheduleRequest, opts ...grpc.CallOption) (*GenerateScheduleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateScheduleResponse)
+	err := c.cc.Invoke(ctx, ChoreService_GenerateSchedule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *choreServiceClient) CompleteChore(ctx context.Context, in *CompleteChoreRequest, opts ...grpc.CallOption) (*CompleteChoreResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CompleteChoreResponse)
 	err := c.cc.Invoke(ctx, ChoreService_CompleteChore_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *choreServiceClient) UncompleteChore(ctx context.Context, in *UncompleteChoreRequest, opts ...grpc.CallOption) (*UncompleteChoreResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UncompleteChoreResponse)
+	err := c.cc.Invoke(ctx, ChoreService_UncompleteChore_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +151,9 @@ type ChoreServiceServer interface {
 	CreateChore(context.Context, *CreateChoreRequest) (*CreateChoreResponse, error)
 	GetHouseholdChores(context.Context, *GetHouseholdChoresRequest) (*GetHouseholdChoresResponse, error)
 	GetSchedule(context.Context, *GetScheduleRequest) (*GetScheduleResponse, error)
+	GenerateSchedule(context.Context, *GenerateScheduleRequest) (*GenerateScheduleResponse, error)
 	CompleteChore(context.Context, *CompleteChoreRequest) (*CompleteChoreResponse, error)
+	UncompleteChore(context.Context, *UncompleteChoreRequest) (*UncompleteChoreResponse, error)
 	UpdateChore(context.Context, *UpdateChoreRequest) (*UpdateChoreResponse, error)
 	DeleteChore(context.Context, *DeleteChoreRequest) (*DeleteChoreResponse, error)
 	mustEmbedUnimplementedChoreServiceServer()
@@ -152,8 +178,14 @@ func (UnimplementedChoreServiceServer) GetHouseholdChores(context.Context, *GetH
 func (UnimplementedChoreServiceServer) GetSchedule(context.Context, *GetScheduleRequest) (*GetScheduleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSchedule not implemented")
 }
+func (UnimplementedChoreServiceServer) GenerateSchedule(context.Context, *GenerateScheduleRequest) (*GenerateScheduleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateSchedule not implemented")
+}
 func (UnimplementedChoreServiceServer) CompleteChore(context.Context, *CompleteChoreRequest) (*CompleteChoreResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CompleteChore not implemented")
+}
+func (UnimplementedChoreServiceServer) UncompleteChore(context.Context, *UncompleteChoreRequest) (*UncompleteChoreResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UncompleteChore not implemented")
 }
 func (UnimplementedChoreServiceServer) UpdateChore(context.Context, *UpdateChoreRequest) (*UpdateChoreResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateChore not implemented")
@@ -254,6 +286,24 @@ func _ChoreService_GetSchedule_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ChoreService_GenerateSchedule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateScheduleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChoreServiceServer).GenerateSchedule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChoreService_GenerateSchedule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChoreServiceServer).GenerateSchedule(ctx, req.(*GenerateScheduleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ChoreService_CompleteChore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CompleteChoreRequest)
 	if err := dec(in); err != nil {
@@ -268,6 +318,24 @@ func _ChoreService_CompleteChore_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ChoreServiceServer).CompleteChore(ctx, req.(*CompleteChoreRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ChoreService_UncompleteChore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UncompleteChoreRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChoreServiceServer).UncompleteChore(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChoreService_UncompleteChore_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChoreServiceServer).UncompleteChore(ctx, req.(*UncompleteChoreRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -332,8 +400,16 @@ var ChoreService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ChoreService_GetSchedule_Handler,
 		},
 		{
+			MethodName: "GenerateSchedule",
+			Handler:    _ChoreService_GenerateSchedule_Handler,
+		},
+		{
 			MethodName: "CompleteChore",
 			Handler:    _ChoreService_CompleteChore_Handler,
+		},
+		{
+			MethodName: "UncompleteChore",
+			Handler:    _ChoreService_UncompleteChore_Handler,
 		},
 		{
 			MethodName: "UpdateChore",

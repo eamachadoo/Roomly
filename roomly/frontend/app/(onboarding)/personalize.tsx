@@ -34,8 +34,9 @@ export default function PersonalizeScreen() {
 
         setIsLoading(true);
         try {
-            await api.updateAccount(name.trim(), '', token);
             const stored = await AsyncStorage.getItem('user');
+            const existingPhone = stored ? (JSON.parse(stored).phone ?? '') : '';
+            await api.updateAccount(name.trim(), existingPhone, token);
             if (stored) {
                 const u = JSON.parse(stored);
                 await AsyncStorage.setItem('user', JSON.stringify({ ...u, name: name.trim() }));

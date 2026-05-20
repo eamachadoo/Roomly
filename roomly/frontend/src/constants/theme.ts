@@ -8,8 +8,8 @@ const torquoise_0 = '#3ec7b9';
 const torquoise_1 = '#008080';
 const torquoise_2 = '#004343';
 const dim_torquoise_2 = '#00434380';
-const green_0 = '#d9ff20'
-const green_1 = '#9cbb06'
+const green_0 = '#83d593'
+const green_1 = '#2e8e43'
 const green_2 = '#7c9408'
 const brown_0 = '#d2b48c'
 const brown_1 = '#5a4343'
@@ -29,6 +29,8 @@ export const Colors = {
   error: red_0,
   tabIconDefault: dim_brown_1,
   tabIconSelected: torquoise_0,
+  success: green_1,
+  success_light: green_0,
 };
 
 export const Fonts = Platform.select({

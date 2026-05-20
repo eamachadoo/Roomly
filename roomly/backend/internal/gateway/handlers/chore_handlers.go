@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
+	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	"github.com/gin-gonic/gin"
 )
 
@@ -139,6 +142,43 @@ func (h *GatewayHandler) DeleteChore(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
 
+func (h *GatewayHandler) GenerateSchedule(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+
+	week := c.Query("week")
+	if week == "" {
+		y, w := time.Now().ISOWeek()
+		week = fmt.Sprintf("%d-W%02d", y, w)
+	}
+
+	// Fetch household members so the scheduler can assign chores even when no
+	// user_schedules have been configured yet.
+	hhRes, err := h.householdClient.GetHousehold(c.Request.Context(), &pbHousehold.GetHouseholdRequest{
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	var memberIDs []int64
+	for _, m := range hhRes.Household.Members {
+		memberIDs = append(memberIDs, m.Id)
+	}
+
+	res, err := h.choreClient.GenerateSchedule(c.Request.Context(), &pb.GenerateScheduleRequest{
+		HouseholdId: householdID,
+		Week:        week,
+		MemberIds:   memberIDs,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
 func (h *GatewayHandler) CompleteChore(c *gin.Context) {
 	assignmentID, _ := strconv.ParseInt(c.Param("assignment_id"), 10, 64)
 
@@ -164,6 +204,29 @@ func (h *GatewayHandler) CompleteChore(c *gin.Context) {
 		"Chore marked as done",
 		"You completed assignment #"+strconv.FormatInt(assignmentID, 10),
 	)
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) UncompleteChore(c *gin.Context) {
+	assignmentID, _ := strconv.ParseInt(c.Param("assignment_id"), 10, 64)
+
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	req := pb.UncompleteChoreRequest{
+		AssignmentId: assignmentID,
+		UserId:       int64(userID.(uint)),
+	}
+
+	res, err := h.choreClient.UncompleteChore(c.Request.Context(), &req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	c.JSON(http.StatusOK, res)
 }

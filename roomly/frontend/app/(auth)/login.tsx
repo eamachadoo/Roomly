@@ -7,18 +7,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AuthStyles } from '../../src/styles/AuthStyles';
 import { api } from '../../src/api/auth';
+import { householdApi } from '../../src/api/household';
 import { useAuth } from '../../src/context/AuthContext';
+import { useHousehold } from '../../src/context/HouseholdContext';
 
 export default function LoginScreen() {
     const router = useRouter();
     const { setAuthState } = useAuth();
+    const { setFocusedHousehold, setAllHouseholds } = useHousehold();
     const [identifier, setIdentifier] = useState('');
     const [password, setPassword] = useState('');
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
-
 
     const handleLogin = async () => {
         if (!identifier || !password) {
@@ -30,9 +32,37 @@ export default function LoginScreen() {
         setIsLoading(true);
         try {
             const data = await api.login(identifier, password);
-            await AsyncStorage.setItem('token', data.token!);
+            const token = data.token!;
+            await AsyncStorage.setItem('token', token);
             await AsyncStorage.setItem('user', JSON.stringify(data.user));
-            setAuthState({ isAuthenticated: true, hasName: !!data.user.name?.trim() });
+
+            const hasName = !!data.user.name?.trim();
+            let hasHousehold = false;
+
+            if (hasName) {
+                try {
+                    const households = await householdApi.getUserHouseholds(token);
+                    if (households.length > 0) {
+                        const focused = households[0];
+                        await AsyncStorage.setItem('focused_household_id', String(focused.id));
+                        setFocusedHousehold(focused);
+                        setAllHouseholds(households);
+                        hasHousehold = true;
+                    }
+                } catch {
+                    // non-fatal — user goes to household selector
+                }
+            }
+
+            setAuthState({ isAuthenticated: true, hasName, hasHousehold });
+
+            if (!hasName) {
+                router.replace('/(onboarding)/personalize');
+            } else if (!hasHousehold) {
+                router.replace('/(onboarding)/household-selector');
+            } else {
+                router.replace('/(tabs)/home');
+            }
         }
         catch (err: any) {
             setAlert({ visible: true, title: 'Login Failed', message: err.message });

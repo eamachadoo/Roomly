@@ -21,9 +21,12 @@ func (m *mockDBPort) CreateChore(chore *domain.Chore) (*domain.Chore, error) { r
 func (m *mockDBPort) GetHouseholdChores(householdID int64) ([]domain.Chore, error) {
 	return m.chores, nil
 }
-func (m *mockDBPort) SaveAssignments(assignments []domain.ChoreAssignment) error {
+func (m *mockDBPort) SaveAssignments(assignments []domain.ChoreAssignment) ([]domain.ChoreAssignment, error) {
+	for i := range assignments {
+		assignments[i].ID = int64(i + 1) // simulate auto-increment IDs
+	}
 	m.savedAsgns = assignments
-	return nil
+	return assignments, nil
 }
 func (m *mockDBPort) GetAssignmentsByWeek(householdID int64, week string) ([]domain.ChoreAssignment, error) {
 	return nil, nil
@@ -35,6 +38,11 @@ func (m *mockDBPort) DeleteUncompletedAssignments(householdID int64, week string
 	return nil
 }
 func (m *mockDBPort) CompleteChore(assignmentID int64, userID int64) error { return nil }
+func (m *mockDBPort) UncompleteChore(assignmentID int64, userID int64) error { return nil }
+func (m *mockDBPort) UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error) {
+	return nil, nil
+}
+func (m *mockDBPort) DeleteChore(id int64) error { return nil }
 
 func TestGenerateSchedule(t *testing.T) {
 	db := &mockDBPort{
@@ -52,7 +60,7 @@ func TestGenerateSchedule(t *testing.T) {
 
 	app := api.NewApplication(db)
 
-	assignments, err := app.GenerateSchedule(1, "2026-W15")
+	assignments, err := app.GenerateSchedule(1, "2026-W15", nil)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -97,7 +105,7 @@ func TestGenerateSchedule_NoChores(t *testing.T) {
 
 	app := api.NewApplication(db)
 
-	assignments, err := app.GenerateSchedule(1, "2026-W15")
+	assignments, err := app.GenerateSchedule(1, "2026-W15", nil)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -119,7 +127,7 @@ func TestGenerateSchedule_AllUsersUnavailable(t *testing.T) {
 
 	app := api.NewApplication(db)
 
-	_, err := app.GenerateSchedule(1, "2026-W15")
+	_, err := app.GenerateSchedule(1, "2026-W15", nil)
 	if err == nil {
 		t.Fatal("expected error when all users are unavailable, got nil")
 	}
@@ -138,7 +146,7 @@ func TestGenerateSchedule_SingleUser(t *testing.T) {
 
 	app := api.NewApplication(db)
 
-	assignments, err := app.GenerateSchedule(1, "2026-W15")
+	assignments, err := app.GenerateSchedule(1, "2026-W15", nil)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}

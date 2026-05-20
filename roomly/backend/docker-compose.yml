@@ -62,6 +62,18 @@ services:
     ports:
       - "50055:50055"
 
+  shopping-service:
+    build:
+      context: .
+      dockerfile: cmd/shopping-service/Dockerfile
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "50056:50056"
+
   api-gateway:
     build:
       context: .
@@ -71,10 +83,12 @@ services:
       - CHORE_HOST=chore-service:50053
       - FINANCE_HOST=finance-service:50054
       - NOTIFICATION_HOST=notification-service:50055
+      - SHOPPING_HOST=shopping-service:50056
     depends_on:
       - household-service
       - chore-service
       - finance-service
       - notification-service
+      - shopping-service
     ports:
       - "8080:8080"
