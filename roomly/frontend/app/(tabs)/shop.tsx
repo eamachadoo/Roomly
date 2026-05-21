@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, Modal, TextInput, LayoutAnimation,
     Platform, UIManager, KeyboardAvoidingView,
 } from 'react-native';
+import { router } from 'expo-router';
 
 if (Platform.OS === 'android') {
     UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -55,9 +57,9 @@ export default function ShopScreen() {
     const [toggling, setToggling] = useState<number | null>(null);
 
     // filters
-    const [filterHousehold, setFilterHousehold] = useState(false);
-    const [filterPersonal, setFilterPersonal] = useState(false);
+    const [filterType, setFilterType] = useState<'all' | 'household' | 'personal'>('all');
     const [filterMemberId, setFilterMemberId] = useState<number | null>(null);
+    const [showTypePicker, setShowTypePicker] = useState(false);
     const [showMemberPicker, setShowMemberPicker] = useState(false);
 
     // delete confirmation
@@ -88,12 +90,12 @@ export default function ShopScreen() {
         }
     }, [focusedHousehold]);
 
-    useEffect(() => { load(); }, [load]);
+    useFocusEffect(useCallback(() => { load(); }, [load]));
 
     // ── filter logic ──
     const visibleItems = items.filter(item => {
-        if (filterHousehold && !filterPersonal && item.is_personal) return false;
-        if (filterPersonal && !filterHousehold && !item.is_personal) return false;
+        if (filterType === 'household' && item.is_personal) return false;
+        if (filterType === 'personal' && !item.is_personal) return false;
         if (filterMemberId !== null && item.added_by_user_id !== filterMemberId) return false;
         return true;
     });
@@ -167,6 +169,7 @@ export default function ShopScreen() {
 
     const closeAdd = () => { setShowAdd(false); setNewName(''); setNewQty(''); setIsPersonal(false); };
 
+
     // ── render ──
     if (loading) {
         return (
@@ -182,7 +185,19 @@ export default function ShopScreen() {
 
                 {/* ── Header ── */}
                 <View style={styles.header}>
-                    <Text style={styles.headerTitle}>Shopping List</Text>
+                    <View style={styles.headerRow}>
+                        <Text style={styles.headerTitle}>Shopping List</Text>
+                        {items.some(i => i.completed) && (
+                            <TouchableOpacity
+                                style={styles.finalizeBtn}
+                                onPress={() => router.push('/shop-finalize')}
+                                activeOpacity={0.85}
+                            >
+                                <Ionicons name="checkmark-done-outline" size={15} color={Colors.background_light} />
+                                <Text style={styles.finalizeBtnText}>Done Shopping</Text>
+                            </TouchableOpacity>
+                        )}
+                    </View>
                     <Text style={styles.headerSub}>
                         {incomplete.length} item{incomplete.length !== 1 ? 's' : ''} to get
                     </Text>
@@ -190,26 +205,26 @@ export default function ShopScreen() {
 
                 {/* ── Filters ── */}
                 <View style={styles.filterBar}>
+                    {/* Type dropdown */}
                     <TouchableOpacity
-                        style={[styles.filterPill, filterHousehold && styles.filterPillActive]}
-                        onPress={() => setFilterHousehold(v => !v)}
+                        style={[styles.dropdownPill, filterType !== 'all' && styles.dropdownPillActive]}
+                        onPress={() => setShowTypePicker(true)}
                         activeOpacity={0.8}
                     >
-                        <Ionicons name="home-outline" size={13} color={filterHousehold ? Colors.background_light : Colors.tint_dark} />
-                        <Text style={[styles.filterPillText, filterHousehold && styles.filterPillTextActive]}>Household</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.filterPill, filterPersonal && styles.filterPillActive]}
-                        onPress={() => setFilterPersonal(v => !v)}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name="person-outline" size={13} color={filterPersonal ? Colors.background_light : Colors.tint_dark} />
-                        <Text style={[styles.filterPillText, filterPersonal && styles.filterPillTextActive]}>Personal</Text>
+                        <Ionicons
+                            name={filterType === 'personal' ? 'person-outline' : filterType === 'household' ? 'home-outline' : 'list-outline'}
+                            size={13}
+                            color={filterType !== 'all' ? Colors.background_light : Colors.tint_dark}
+                        />
+                        <Text style={[styles.dropdownPillText, filterType !== 'all' && styles.dropdownPillTextActive]} numberOfLines={1}>
+                            {filterType === 'all' ? 'All Items' : filterType === 'household' ? 'Household' : 'Personal'}
+                        </Text>
+                        <Ionicons name="chevron-down" size={12} color={filterType !== 'all' ? Colors.background_light : Colors.tint_dark} />
                     </TouchableOpacity>
 
-                    {/* Member picker pill */}
+                    {/* Member dropdown */}
                     <TouchableOpacity
-                        style={[styles.memberPill, filterMemberId !== null && styles.memberPillActive]}
+                        style={[styles.dropdownPill, filterMemberId !== null && styles.dropdownPillActive]}
                         onPress={() => setShowMemberPicker(true)}
                         activeOpacity={0.8}
                     >
@@ -217,7 +232,7 @@ export default function ShopScreen() {
                             ? <MemberAvatar member={selectedMember} size={18} />
                             : <Ionicons name="people-outline" size={13} color={filterMemberId !== null ? Colors.background_light : Colors.tint_dark} />
                         }
-                        <Text style={[styles.filterPillText, styles.memberPillText, filterMemberId !== null && styles.filterPillTextActive]} numberOfLines={1}>
+                        <Text style={[styles.dropdownPillText, filterMemberId !== null && styles.dropdownPillTextActive]} numberOfLines={1}>
                             {selectedMember ? (selectedMember.name || selectedMember.email) : 'Everyone'}
                         </Text>
                         <Ionicons name="chevron-down" size={12} color={filterMemberId !== null ? Colors.background_light : Colors.tint_dark} />
@@ -359,6 +374,45 @@ export default function ShopScreen() {
                         </TouchableOpacity>
                     </View>
                 </View>
+            </Modal>
+
+            {/* ── Type picker modal ── */}
+            <Modal
+                visible={showTypePicker}
+                transparent
+                animationType="fade"
+                statusBarTranslucent
+                onRequestClose={() => setShowTypePicker(false)}
+            >
+                <TouchableOpacity
+                    style={styles.modalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setShowTypePicker(false)}
+                >
+                    <View style={styles.pickerCard}>
+                        <Text style={styles.pickerTitle}>Filter by type</Text>
+                        {([
+                            { value: 'all', label: 'All Items', icon: 'list-outline' },
+                            { value: 'household', label: 'Household', icon: 'home-outline' },
+                            { value: 'personal', label: 'Personal', icon: 'person-outline' },
+                        ] as const).map(opt => (
+                            <TouchableOpacity
+                                key={opt.value}
+                                style={[styles.pickerRow, filterType === opt.value && styles.pickerRowActive]}
+                                onPress={() => { setFilterType(opt.value); setShowTypePicker(false); }}
+                                activeOpacity={0.8}
+                            >
+                                <View style={[styles.avatar, { width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.background_dark }]}>
+                                    <Ionicons name={opt.icon} size={16} color={Colors.tabIconDefault} />
+                                </View>
+                                <Text style={styles.pickerName}>{opt.label}</Text>
+                                {filterType === opt.value && (
+                                    <Ionicons name="checkmark" size={18} color={Colors.tint_dark} />
+                                )}
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                </TouchableOpacity>
             </Modal>
 
             {/* ── Member picker modal ── */}
@@ -528,6 +582,11 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         gap: 4,
     },
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
     headerTitle: {
         fontFamily: Fonts.sifonn,
         fontSize: 26,
@@ -543,45 +602,29 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         gap: 8,
     },
-    filterPill: {
+    dropdownPill: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 5,
         paddingHorizontal: 12,
-        paddingVertical: 7,
+        paddingVertical: 8,
         borderRadius: 20,
         backgroundColor: Colors.background,
         borderWidth: 1.5,
         borderColor: Colors.tint_dark,
     },
-    filterPillActive: {
+    dropdownPillActive: {
         backgroundColor: Colors.tint_dark,
     },
-    filterPillText: {
+    dropdownPillText: {
+        flex: 1,
         fontSize: 13,
         fontWeight: '600',
         color: Colors.tint_dark,
     },
-    filterPillTextActive: {
+    dropdownPillTextActive: {
         color: Colors.background_light,
-    },
-    memberPill: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        paddingHorizontal: 12,
-        paddingVertical: 7,
-        borderRadius: 20,
-        backgroundColor: Colors.background,
-        borderWidth: 1.5,
-        borderColor: Colors.tint_dark,
-    },
-    memberPillActive: {
-        backgroundColor: Colors.tint_dark,
-    },
-    memberPillText: {
-        flex: 1,
     },
     // Section container
     section: {
@@ -836,6 +879,21 @@ const styles = StyleSheet.create({
     confirmText: {
         fontSize: 15,
         fontWeight: '600',
+        color: Colors.background_light,
+    },
+    // Finalize button
+    finalizeBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        backgroundColor: Colors.success,
+        borderRadius: 20,
+        paddingVertical: 7,
+        paddingHorizontal: 12,
+    },
+    finalizeBtnText: {
+        fontSize: 13,
+        fontWeight: '700',
         color: Colors.background_light,
     },
 });

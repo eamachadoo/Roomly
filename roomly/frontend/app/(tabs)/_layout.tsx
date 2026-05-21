@@ -180,7 +180,7 @@ export default function TabLayout() {
                             <Animated.View
                                 style={[
                                     styles.dropdown,
-                                    { bottom: insets.bottom, transform: [{ translateY: slideAnim }] },
+                                    { bottom: 0, paddingBottom: insets.bottom + 8, transform: [{ translateY: slideAnim }] },
                                 ]}
                             >
                                 <View style={styles.dragHandle} />
