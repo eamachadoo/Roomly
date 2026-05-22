@@ -8,17 +8,21 @@ import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../src/constants/theme';
+import KeyboardDismissView from '../src/components/KeyboardDismissView';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <HouseholdProvider>
-        <RootLayoutInner />
-      </HouseholdProvider>
-    </AuthProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <HouseholdProvider>
+          <RootLayoutInner />
+        </HouseholdProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -90,20 +94,24 @@ function RootLayoutInner() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {!isAuthenticated ? (
-        // STATE 1: Not logged in -> Auth flow
-        <Stack.Screen name="(auth)" />
-      ) : !hasName ? (
-        // STATE 2: Logged in but no name -> Personalize
-        <Stack.Screen name="(onboarding)/personalize" />
-      ) : !hasHousehold ? (
-        // STATE 3: Has name but no household -> Household selector
-        <Stack.Screen name="(onboarding)/household-selector" />
-      ) : (
-        // STATE 4: Fully set up -> Main app
-        <Stack.Screen name="(tabs)" />
-      )}
-    </Stack>
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background_light }} edges={['top']}>
+      <KeyboardDismissView>
+        <Stack screenOptions={{ headerShown: false }}>
+          {!isAuthenticated ? (
+            // STATE 1: Not logged in -> Auth flow
+            <Stack.Screen name="(auth)" />
+          ) : !hasName ? (
+            // STATE 2: Logged in but no name -> Personalize
+            <Stack.Screen name="(onboarding)/personalize" />
+          ) : !hasHousehold ? (
+            // STATE 3: Has name but no household -> Household selector
+            <Stack.Screen name="(onboarding)/household-selector" />
+          ) : (
+            // STATE 4: Fully set up -> Main app
+            <Stack.Screen name="(tabs)" />
+          )}
+        </Stack>
+      </KeyboardDismissView>
+    </SafeAreaView>
   );
 }

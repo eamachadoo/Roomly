@@ -70,7 +70,13 @@ export default function TabLayout() {
                 screenOptions={{
                     tabBarActiveTintColor: Colors.tabIconSelected,
                     tabBarInactiveTintColor: Colors.tabIconDefault,
-                    tabBarStyle: styles.tabBar,
+                    tabBarStyle: [
+                        styles.tabBar,
+                        {
+                            height: 65 + insets.bottom,
+                            paddingBottom: Math.max(insets.bottom, 6),
+                        },
+                    ],
                     tabBarBackground: () => (
                         <View style={StyleSheet.absoluteFill}>
                             <BlurView tint="light" intensity={80} style={StyleSheet.absoluteFill} />
@@ -242,7 +248,6 @@ const styles = StyleSheet.create({
         right: 0,
         backgroundColor: 'transparent',
         borderTopWidth: 0,
-        height: 65,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: -4 },
         shadowOpacity: 0.08,
