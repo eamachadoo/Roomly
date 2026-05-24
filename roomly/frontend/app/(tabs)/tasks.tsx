@@ -302,7 +302,7 @@ export default function TasksScreen() {
                     {/* ── Housemates' Tasks ── */}
                     {memberGroups.length > 0 && (
                         <View style={[styles.section, { marginTop: 12 }]}>
-                            <Text style={styles.sectionTitle}>Housemates' Tasks</Text>
+                            <Text style={styles.sectionTitle}>Housemates&apos; Tasks</Text>
                             {memberGroups.map(({ member, tasks: mTasks }) => (
                                 <View key={member.id} style={styles.mateCard}>
                                     <View style={styles.mateHeader}>

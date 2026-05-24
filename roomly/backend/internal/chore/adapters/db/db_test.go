@@ -120,12 +120,13 @@ func TestSaveAssignments_Empty(t *testing.T) {
 }
 
 func TestChoreAssignmentDomain(t *testing.T) {
-	// Test domain struct construction for assignments
+	day := time.Date(2026, 5, 15, 0, 0, 0, 0, time.UTC)
 	assignment := domain.ChoreAssignment{
 		ID:               1,
 		ChoreID:          10,
 		AssignedToUserID: 100,
-		Week:             "2026-W20",
+		Day:              day,
+		Week:             domain.WeekOf(day),
 		Completed:        false,
 		CreatedAt:        time.Now(),
 	}
@@ -133,11 +134,35 @@ func TestChoreAssignmentDomain(t *testing.T) {
 	if assignment.ChoreID != 10 {
 		t.Errorf("expected ChoreID 10, got %d", assignment.ChoreID)
 	}
-	if assignment.Week != "2026-W20" {
-		t.Errorf("expected week 2026-W20, got %s", assignment.Week)
+	if assignment.Day.IsZero() {
+		t.Error("expected Day to be set")
+	}
+	if assignment.Day.Year() != 2026 || int(assignment.Day.Month()) != 5 || assignment.Day.Day() != 15 {
+		t.Errorf("expected Day 2026-05-15, got %v", assignment.Day)
+	}
+	if assignment.Week == "" {
+		t.Error("expected Week to be derived from Day")
 	}
 	if assignment.Completed {
 		t.Error("expected assignment to not be completed initially")
+	}
+}
+
+func TestChoreDomainFrequency(t *testing.T) {
+	chore := domain.Chore{
+		ID:             1,
+		HouseholdID:    1,
+		Name:           "Vacuum",
+		Difficulty:     2,
+		Frequency:      domain.FrequencyWeekly,
+		TimesPerPeriod: 2,
+	}
+
+	if chore.Frequency != "WEEKLY" {
+		t.Errorf("expected WEEKLY, got %s", chore.Frequency)
+	}
+	if chore.TimesPerPeriod != 2 {
+		t.Errorf("expected TimesPerPeriod 2, got %d", chore.TimesPerPeriod)
 	}
 }
 

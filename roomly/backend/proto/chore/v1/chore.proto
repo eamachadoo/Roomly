@@ -10,6 +10,8 @@ message Chore {
   string name = 3;
   string description = 4;
   int32 difficulty = 5; // 1-5
+  string frequency = 6; // DAILY | WEEKLY | MONTHLY
+  int32 times_per_period = 7; // occurrences per period (DAILY always 1)
 }
 
 message ChoreAssignment {
@@ -18,6 +20,7 @@ message ChoreAssignment {
   int64 assigned_to_user_id = 3;
   string week = 4; // e.g. "2026-W15"
   bool completed = 5;
+  string day = 6; // ISO date e.g. "2026-04-07" (Monday of the week for the occurrence)
 }
 
 message UserSchedule {
@@ -40,6 +43,8 @@ message CreateChoreRequest {
   string name = 2;
   string description = 3;
   int32 difficulty = 4;
+  string frequency = 5;
+  int32 times_per_period = 6;
 }
 
 message CreateChoreResponse {
@@ -92,11 +97,13 @@ message UncompleteChoreResponse {
 }
 
 message UpdateChoreRequest {
-  int64  id           = 1;
-  int64  household_id = 2;
-  string name         = 3;
-  string description  = 4;
-  int32  difficulty   = 5;
+  int64  id              = 1;
+  int64  household_id    = 2;
+  string name            = 3;
+  string description     = 4;
+  int32  difficulty      = 5;
+  string frequency       = 6;
+  int32  times_per_period = 7;
 }
 
 message UpdateChoreResponse {
@@ -112,12 +119,24 @@ message DeleteChoreResponse {
   bool success = 1;
 }
 
+message GenerateMonthlyScheduleRequest {
+  int64 household_id = 1;
+  int32 year = 2;
+  int32 month = 3;
+  repeated int64 member_ids = 4; // fallback when no user_schedules exist
+}
+
+message GenerateMonthlyScheduleResponse {
+  repeated ChoreAssignment assignments = 1;
+}
+
 service ChoreService {
   rpc SetUserAvailability(SetUserAvailabilityRequest) returns (SetUserAvailabilityResponse);
   rpc CreateChore(CreateChoreRequest) returns (CreateChoreResponse);
   rpc GetHouseholdChores(GetHouseholdChoresRequest) returns (GetHouseholdChoresResponse);
   rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
   rpc GenerateSchedule(GenerateScheduleRequest) returns (GenerateScheduleResponse);
+  rpc GenerateMonthlySchedule(GenerateMonthlyScheduleRequest) returns (GenerateMonthlyScheduleResponse);
   rpc CompleteChore(CompleteChoreRequest) returns (CompleteChoreResponse);
   rpc UncompleteChore(UncompleteChoreRequest) returns (UncompleteChoreResponse);
   rpc UpdateChore(UpdateChoreRequest) returns (UpdateChoreResponse);

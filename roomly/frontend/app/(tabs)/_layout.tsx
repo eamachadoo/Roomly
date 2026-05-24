@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
     View, StyleSheet, Image, TouchableOpacity, Text,
     Modal, Animated, TouchableWithoutFeedback, ScrollView,
+    Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -24,6 +25,8 @@ export default function TabLayout() {
     const { focusedHousehold, setFocusedHousehold, allHouseholds, setAllHouseholds } = useHousehold();
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const headerTopInset = Platform.select({ ios: insets.top, default: 0 }) ?? 0;
+    const tabBarBottomInset = Platform.select({ ios: insets.bottom, default: 0 }) ?? 0;
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const slideAnim = useRef(new Animated.Value(400)).current;
     const [unreadCount, setUnreadCount] = useState(0);
@@ -94,7 +97,15 @@ export default function TabLayout() {
                 screenOptions={{
                     tabBarActiveTintColor: Colors.tabIconSelected,
                     tabBarInactiveTintColor: Colors.tabIconDefault,
-                    tabBarStyle: styles.tabBar,
+                    tabBarStyle: [
+                        styles.tabBar,
+                        {
+                            height: 65 + tabBarBottomInset,
+                            paddingBottom: tabBarBottomInset || 6,
+                        },
+                    ],
+                    tabBarItemStyle: styles.tabBarItem,
+                    tabBarLabelStyle: styles.tabBarLabel,
                     tabBarBackground: () => (
                         <View style={StyleSheet.absoluteFill}>
                             <BlurView tint="light" intensity={80} style={StyleSheet.absoluteFill} />
@@ -103,7 +114,11 @@ export default function TabLayout() {
                     ),
                     headerTransparent: false,
                     headerTintColor: Colors.tint,
-                    headerStyle: styles.header,
+                    headerStyle: [
+                        styles.header,
+                        { height: HEADER_HEIGHT + headerTopInset },
+                    ],
+                    headerStatusBarHeight: headerTopInset,
                     headerLeft: () => (
                         <TouchableOpacity
                             style={styles.headerLeftButton}
@@ -273,12 +288,19 @@ const styles = StyleSheet.create({
         right: 0,
         backgroundColor: 'transparent',
         borderTopWidth: 0,
-        height: 65,
+        paddingTop: 6,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: -4 },
         shadowOpacity: 0.08,
         shadowRadius: 8,
         elevation: 10,
+    },
+    tabBarItem: {
+        paddingTop: 2,
+    },
+    tabBarLabel: {
+        fontSize: 11,
+        marginTop: 2,
     },
     tabBarOverlay: {
         ...StyleSheet.absoluteFillObject,
@@ -296,13 +318,11 @@ const styles = StyleSheet.create({
     },
     headerLeftButton: {
         marginLeft: 16,
-        marginTop: -6,
     },
     headerRightContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         marginRight: 16,
-        marginTop: -6,
     },
     headerRightButton: {
         padding: 4,
@@ -329,7 +349,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        marginTop: -6,
         paddingVertical: 6,
         paddingHorizontal: 12,
     },

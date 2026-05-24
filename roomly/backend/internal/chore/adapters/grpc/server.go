@@ -8,6 +8,35 @@ import (
 	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
 )
 
+// domainChoreToPb converts a domain Chore to its proto representation.
+func domainChoreToPb(c domain.Chore) *pb.Chore {
+	return &pb.Chore{
+		Id:             c.ID,
+		HouseholdId:    c.HouseholdID,
+		Name:           c.Name,
+		Description:    c.Description,
+		Difficulty:     c.Difficulty,
+		Frequency:      c.Frequency,
+		TimesPerPeriod: c.TimesPerPeriod,
+	}
+}
+
+// domainAssignmentToPb converts a domain ChoreAssignment to its proto representation.
+func domainAssignmentToPb(a domain.ChoreAssignment) *pb.ChoreAssignment {
+	day := ""
+	if !a.Day.IsZero() {
+		day = a.Day.Format("2006-01-02")
+	}
+	return &pb.ChoreAssignment{
+		Id:               a.ID,
+		ChoreId:          a.ChoreID,
+		AssignedToUserId: a.AssignedToUserID,
+		Week:             a.Week,
+		Completed:        a.Completed,
+		Day:              day,
+	}
+}
+
 type Adapter struct {
 	api ports.APIPort
 	pb.UnimplementedChoreServiceServer
@@ -34,24 +63,18 @@ func (a *Adapter) SetUserAvailability(ctx context.Context, req *pb.SetUserAvaila
 
 func (a *Adapter) CreateChore(ctx context.Context, req *pb.CreateChoreRequest) (*pb.CreateChoreResponse, error) {
 	chore, err := a.api.CreateChore(&domain.Chore{
-		HouseholdID: req.HouseholdId,
-		Name:        req.Name,
-		Description: req.Description,
-		Difficulty:  req.Difficulty,
+		HouseholdID:    req.HouseholdId,
+		Name:           req.Name,
+		Description:    req.Description,
+		Difficulty:     req.Difficulty,
+		Frequency:      req.Frequency,
+		TimesPerPeriod: req.TimesPerPeriod,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &pb.CreateChoreResponse{
-		Chore: &pb.Chore{
-			Id:          chore.ID,
-			HouseholdId: chore.HouseholdID,
-			Name:        chore.Name,
-			Description: chore.Description,
-			Difficulty:  chore.Difficulty,
-		},
-	}, nil
+	return &pb.CreateChoreResponse{Chore: domainChoreToPb(*chore)}, nil
 }
 
 func (a *Adapter) GetHouseholdChores(ctx context.Context, req *pb.GetHouseholdChoresRequest) (*pb.GetHouseholdChoresResponse, error) {
@@ -62,13 +85,7 @@ func (a *Adapter) GetHouseholdChores(ctx context.Context, req *pb.GetHouseholdCh
 
 	var pbChores []*pb.Chore
 	for _, c := range chores {
-		pbChores = append(pbChores, &pb.Chore{
-			Id:          c.ID,
-			HouseholdId: c.HouseholdID,
-			Name:        c.Name,
-			Description: c.Description,
-			Difficulty:  c.Difficulty,
-		})
+		pbChores = append(pbChores, domainChoreToPb(c))
 	}
 
 	return &pb.GetHouseholdChoresResponse{Chores: pbChores}, nil
@@ -82,13 +99,7 @@ func (a *Adapter) GetSchedule(ctx context.Context, req *pb.GetScheduleRequest) (
 
 	var pbAssignments []*pb.ChoreAssignment
 	for _, asgn := range assignments {
-		pbAssignments = append(pbAssignments, &pb.ChoreAssignment{
-			Id:               asgn.ID,
-			ChoreId:          asgn.ChoreID,
-			AssignedToUserId: asgn.AssignedToUserID,
-			Week:             asgn.Week,
-			Completed:        asgn.Completed,
-		})
+		pbAssignments = append(pbAssignments, domainAssignmentToPb(asgn))
 	}
 
 	return &pb.GetScheduleResponse{Assignments: pbAssignments}, nil
@@ -117,13 +128,7 @@ func (a *Adapter) UpdateChore(ctx context.Context, req *pb.UpdateChoreRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return &pb.UpdateChoreResponse{Chore: &pb.Chore{
-		Id:          chore.ID,
-		HouseholdId: chore.HouseholdID,
-		Name:        chore.Name,
-		Description: chore.Description,
-		Difficulty:  chore.Difficulty,
-	}}, nil
+	return &pb.UpdateChoreResponse{Chore: domainChoreToPb(*chore)}, nil
 }
 
 func (a *Adapter) GenerateSchedule(ctx context.Context, req *pb.GenerateScheduleRequest) (*pb.GenerateScheduleResponse, error) {
@@ -134,16 +139,24 @@ func (a *Adapter) GenerateSchedule(ctx context.Context, req *pb.GenerateSchedule
 
 	var pbAssignments []*pb.ChoreAssignment
 	for _, asgn := range assignments {
-		pbAssignments = append(pbAssignments, &pb.ChoreAssignment{
-			Id:               asgn.ID,
-			ChoreId:          asgn.ChoreID,
-			AssignedToUserId: asgn.AssignedToUserID,
-			Week:             asgn.Week,
-			Completed:        asgn.Completed,
-		})
+		pbAssignments = append(pbAssignments, domainAssignmentToPb(asgn))
 	}
 
 	return &pb.GenerateScheduleResponse{Assignments: pbAssignments}, nil
+}
+
+func (a *Adapter) GenerateMonthlySchedule(ctx context.Context, req *pb.GenerateMonthlyScheduleRequest) (*pb.GenerateMonthlyScheduleResponse, error) {
+	assignments, err := a.api.GenerateMonthlySchedule(req.HouseholdId, int(req.Year), int(req.Month), req.MemberIds)
+	if err != nil {
+		return nil, err
+	}
+
+	var pbAssignments []*pb.ChoreAssignment
+	for _, asgn := range assignments {
+		pbAssignments = append(pbAssignments, domainAssignmentToPb(asgn))
+	}
+
+	return &pb.GenerateMonthlyScheduleResponse{Assignments: pbAssignments}, nil
 }
 
 func (a *Adapter) DeleteChore(ctx context.Context, req *pb.DeleteChoreRequest) (*pb.DeleteChoreResponse, error) {
