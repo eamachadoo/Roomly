@@ -1193,6 +1193,258 @@ func (x *DeleteChoreResponse) GetSuccess() bool {
 	return false
 }
 
+type UserChoreDifficulty struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	UserId           int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ChoreId          int64                  `protobuf:"varint,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
+	Difficulty       int32                  `protobuf:"varint,3,opt,name=difficulty,proto3" json:"difficulty,omitempty"`                                     // 1–5, overrides Chore.difficulty for this user
+	EstimatedMinutes int32                  `protobuf:"varint,4,opt,name=estimated_minutes,json=estimatedMinutes,proto3" json:"estimated_minutes,omitempty"` // 1–480
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UserChoreDifficulty) Reset() {
+	*x = UserChoreDifficulty{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserChoreDifficulty) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserChoreDifficulty) ProtoMessage() {}
+
+func (x *UserChoreDifficulty) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserChoreDifficulty.ProtoReflect.Descriptor instead.
+func (*UserChoreDifficulty) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *UserChoreDifficulty) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *UserChoreDifficulty) GetChoreId() int64 {
+	if x != nil {
+		return x.ChoreId
+	}
+	return 0
+}
+
+func (x *UserChoreDifficulty) GetDifficulty() int32 {
+	if x != nil {
+		return x.Difficulty
+	}
+	return 0
+}
+
+func (x *UserChoreDifficulty) GetEstimatedMinutes() int32 {
+	if x != nil {
+		return x.EstimatedMinutes
+	}
+	return 0
+}
+
+type SetUserChoreDifficultyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ucd           *UserChoreDifficulty   `protobuf:"bytes,1,opt,name=ucd,proto3" json:"ucd,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserChoreDifficultyRequest) Reset() {
+	*x = SetUserChoreDifficultyRequest{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserChoreDifficultyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserChoreDifficultyRequest) ProtoMessage() {}
+
+func (x *SetUserChoreDifficultyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserChoreDifficultyRequest.ProtoReflect.Descriptor instead.
+func (*SetUserChoreDifficultyRequest) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *SetUserChoreDifficultyRequest) GetUcd() *UserChoreDifficulty {
+	if x != nil {
+		return x.Ucd
+	}
+	return nil
+}
+
+type SetUserChoreDifficultyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserChoreDifficultyResponse) Reset() {
+	*x = SetUserChoreDifficultyResponse{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserChoreDifficultyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserChoreDifficultyResponse) ProtoMessage() {}
+
+func (x *SetUserChoreDifficultyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserChoreDifficultyResponse.ProtoReflect.Descriptor instead.
+func (*SetUserChoreDifficultyResponse) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *SetUserChoreDifficultyResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+type GetMyChoresDifficultyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	HouseholdId   int64                  `protobuf:"varint,2,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyChoresDifficultyRequest) Reset() {
+	*x = GetMyChoresDifficultyRequest{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyChoresDifficultyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyChoresDifficultyRequest) ProtoMessage() {}
+
+func (x *GetMyChoresDifficultyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyChoresDifficultyRequest.ProtoReflect.Descriptor instead.
+func (*GetMyChoresDifficultyRequest) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetMyChoresDifficultyRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GetMyChoresDifficultyRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+type GetMyChoresDifficultyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Difficulties  []*UserChoreDifficulty `protobuf:"bytes,1,rep,name=difficulties,proto3" json:"difficulties,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyChoresDifficultyResponse) Reset() {
+	*x = GetMyChoresDifficultyResponse{}
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyChoresDifficultyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyChoresDifficultyResponse) ProtoMessage() {}
+
+func (x *GetMyChoresDifficultyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyChoresDifficultyResponse.ProtoReflect.Descriptor instead.
+func (*GetMyChoresDifficultyResponse) Descriptor() ([]byte, []int) {
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetMyChoresDifficultyResponse) GetDifficulties() []*UserChoreDifficulty {
+	if x != nil {
+		return x.Difficulties
+	}
+	return nil
+}
+
 type GenerateMonthlyScheduleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
@@ -1205,7 +1457,7 @@ type GenerateMonthlyScheduleRequest struct {
 
 func (x *GenerateMonthlyScheduleRequest) Reset() {
 	*x = GenerateMonthlyScheduleRequest{}
-	mi := &file_proto_chore_v1_chore_proto_msgTypes[21]
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1217,7 +1469,7 @@ func (x *GenerateMonthlyScheduleRequest) String() string {
 func (*GenerateMonthlyScheduleRequest) ProtoMessage() {}
 
 func (x *GenerateMonthlyScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_chore_v1_chore_proto_msgTypes[21]
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1230,7 +1482,7 @@ func (x *GenerateMonthlyScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateMonthlyScheduleRequest.ProtoReflect.Descriptor instead.
 func (*GenerateMonthlyScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{21}
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GenerateMonthlyScheduleRequest) GetHouseholdId() int64 {
@@ -1270,7 +1522,7 @@ type GenerateMonthlyScheduleResponse struct {
 
 func (x *GenerateMonthlyScheduleResponse) Reset() {
 	*x = GenerateMonthlyScheduleResponse{}
-	mi := &file_proto_chore_v1_chore_proto_msgTypes[22]
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1282,7 +1534,7 @@ func (x *GenerateMonthlyScheduleResponse) String() string {
 func (*GenerateMonthlyScheduleResponse) ProtoMessage() {}
 
 func (x *GenerateMonthlyScheduleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_chore_v1_chore_proto_msgTypes[22]
+	mi := &file_proto_chore_v1_chore_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1295,7 +1547,7 @@ func (x *GenerateMonthlyScheduleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateMonthlyScheduleResponse.ProtoReflect.Descriptor instead.
 func (*GenerateMonthlyScheduleResponse) Descriptor() ([]byte, []int) {
-	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{22}
+	return file_proto_chore_v1_chore_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GenerateMonthlyScheduleResponse) GetAssignments() []*ChoreAssignment {
@@ -1389,7 +1641,23 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fhousehold_id\x18\x02 \x01(\x03R\vhouseholdId\"/\n" +
 	"\x13DeleteChoreResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x8c\x01\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x96\x01\n" +
+	"\x13UserChoreDifficulty\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x19\n" +
+	"\bchore_id\x18\x02 \x01(\x03R\achoreId\x12\x1e\n" +
+	"\n" +
+	"difficulty\x18\x03 \x01(\x05R\n" +
+	"difficulty\x12+\n" +
+	"\x11estimated_minutes\x18\x04 \x01(\x05R\x10estimatedMinutes\"P\n" +
+	"\x1dSetUserChoreDifficultyRequest\x12/\n" +
+	"\x03ucd\x18\x01 \x01(\v2\x1d.chore.v1.UserChoreDifficultyR\x03ucd\":\n" +
+	"\x1eSetUserChoreDifficultyResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"Z\n" +
+	"\x1cGetMyChoresDifficultyRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12!\n" +
+	"\fhousehold_id\x18\x02 \x01(\x03R\vhouseholdId\"b\n" +
+	"\x1dGetMyChoresDifficultyResponse\x12A\n" +
+	"\fdifficulties\x18\x01 \x03(\v2\x1d.chore.v1.UserChoreDifficultyR\fdifficulties\"\x8c\x01\n" +
 	"\x1eGenerateMonthlyScheduleRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x12\n" +
 	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x14\n" +
@@ -1397,14 +1665,16 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\n" +
 	"member_ids\x18\x04 \x03(\x03R\tmemberIds\"^\n" +
 	"\x1fGenerateMonthlyScheduleResponse\x12;\n" +
-	"\vassignments\x18\x01 \x03(\v2\x19.chore.v1.ChoreAssignmentR\vassignments2\xf8\x06\n" +
+	"\vassignments\x18\x01 \x03(\v2\x19.chore.v1.ChoreAssignmentR\vassignments2\xcf\b\n" +
 	"\fChoreService\x12b\n" +
 	"\x13SetUserAvailability\x12$.chore.v1.SetUserAvailabilityRequest\x1a%.chore.v1.SetUserAvailabilityResponse\x12J\n" +
 	"\vCreateChore\x12\x1c.chore.v1.CreateChoreRequest\x1a\x1d.chore.v1.CreateChoreResponse\x12_\n" +
 	"\x12GetHouseholdChores\x12#.chore.v1.GetHouseholdChoresRequest\x1a$.chore.v1.GetHouseholdChoresResponse\x12J\n" +
 	"\vGetSchedule\x12\x1c.chore.v1.GetScheduleRequest\x1a\x1d.chore.v1.GetScheduleResponse\x12Y\n" +
 	"\x10GenerateSchedule\x12!.chore.v1.GenerateScheduleRequest\x1a\".chore.v1.GenerateScheduleResponse\x12n\n" +
-	"\x17GenerateMonthlySchedule\x12(.chore.v1.GenerateMonthlyScheduleRequest\x1a).chore.v1.GenerateMonthlyScheduleResponse\x12P\n" +
+	"\x17GenerateMonthlySchedule\x12(.chore.v1.GenerateMonthlyScheduleRequest\x1a).chore.v1.GenerateMonthlyScheduleResponse\x12k\n" +
+	"\x16SetUserChoreDifficulty\x12'.chore.v1.SetUserChoreDifficultyRequest\x1a(.chore.v1.SetUserChoreDifficultyResponse\x12h\n" +
+	"\x15GetMyChoresDifficulty\x12&.chore.v1.GetMyChoresDifficultyRequest\x1a'.chore.v1.GetMyChoresDifficultyResponse\x12P\n" +
 	"\rCompleteChore\x12\x1e.chore.v1.CompleteChoreRequest\x1a\x1f.chore.v1.CompleteChoreResponse\x12V\n" +
 	"\x0fUncompleteChore\x12 .chore.v1.UncompleteChoreRequest\x1a!.chore.v1.UncompleteChoreResponse\x12J\n" +
 	"\vUpdateChore\x12\x1c.chore.v1.UpdateChoreRequest\x1a\x1d.chore.v1.UpdateChoreResponse\x12J\n" +
@@ -1422,7 +1692,7 @@ func file_proto_chore_v1_chore_proto_rawDescGZIP() []byte {
 	return file_proto_chore_v1_chore_proto_rawDescData
 }
 
-var file_proto_chore_v1_chore_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_proto_chore_v1_chore_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_proto_chore_v1_chore_proto_goTypes = []any{
 	(*Chore)(nil),                           // 0: chore.v1.Chore
 	(*ChoreAssignment)(nil),                 // 1: chore.v1.ChoreAssignment
@@ -1445,8 +1715,13 @@ var file_proto_chore_v1_chore_proto_goTypes = []any{
 	(*UpdateChoreResponse)(nil),             // 18: chore.v1.UpdateChoreResponse
 	(*DeleteChoreRequest)(nil),              // 19: chore.v1.DeleteChoreRequest
 	(*DeleteChoreResponse)(nil),             // 20: chore.v1.DeleteChoreResponse
-	(*GenerateMonthlyScheduleRequest)(nil),  // 21: chore.v1.GenerateMonthlyScheduleRequest
-	(*GenerateMonthlyScheduleResponse)(nil), // 22: chore.v1.GenerateMonthlyScheduleResponse
+	(*UserChoreDifficulty)(nil),             // 21: chore.v1.UserChoreDifficulty
+	(*SetUserChoreDifficultyRequest)(nil),   // 22: chore.v1.SetUserChoreDifficultyRequest
+	(*SetUserChoreDifficultyResponse)(nil),  // 23: chore.v1.SetUserChoreDifficultyResponse
+	(*GetMyChoresDifficultyRequest)(nil),    // 24: chore.v1.GetMyChoresDifficultyRequest
+	(*GetMyChoresDifficultyResponse)(nil),   // 25: chore.v1.GetMyChoresDifficultyResponse
+	(*GenerateMonthlyScheduleRequest)(nil),  // 26: chore.v1.GenerateMonthlyScheduleRequest
+	(*GenerateMonthlyScheduleResponse)(nil), // 27: chore.v1.GenerateMonthlyScheduleResponse
 }
 var file_proto_chore_v1_chore_proto_depIdxs = []int32{
 	2,  // 0: chore.v1.SetUserAvailabilityRequest.schedule:type_name -> chore.v1.UserSchedule
@@ -1455,32 +1730,38 @@ var file_proto_chore_v1_chore_proto_depIdxs = []int32{
 	1,  // 3: chore.v1.GetScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
 	1,  // 4: chore.v1.GenerateScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
 	0,  // 5: chore.v1.UpdateChoreResponse.chore:type_name -> chore.v1.Chore
-	1,  // 6: chore.v1.GenerateMonthlyScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
-	3,  // 7: chore.v1.ChoreService.SetUserAvailability:input_type -> chore.v1.SetUserAvailabilityRequest
-	5,  // 8: chore.v1.ChoreService.CreateChore:input_type -> chore.v1.CreateChoreRequest
-	7,  // 9: chore.v1.ChoreService.GetHouseholdChores:input_type -> chore.v1.GetHouseholdChoresRequest
-	9,  // 10: chore.v1.ChoreService.GetSchedule:input_type -> chore.v1.GetScheduleRequest
-	11, // 11: chore.v1.ChoreService.GenerateSchedule:input_type -> chore.v1.GenerateScheduleRequest
-	21, // 12: chore.v1.ChoreService.GenerateMonthlySchedule:input_type -> chore.v1.GenerateMonthlyScheduleRequest
-	13, // 13: chore.v1.ChoreService.CompleteChore:input_type -> chore.v1.CompleteChoreRequest
-	15, // 14: chore.v1.ChoreService.UncompleteChore:input_type -> chore.v1.UncompleteChoreRequest
-	17, // 15: chore.v1.ChoreService.UpdateChore:input_type -> chore.v1.UpdateChoreRequest
-	19, // 16: chore.v1.ChoreService.DeleteChore:input_type -> chore.v1.DeleteChoreRequest
-	4,  // 17: chore.v1.ChoreService.SetUserAvailability:output_type -> chore.v1.SetUserAvailabilityResponse
-	6,  // 18: chore.v1.ChoreService.CreateChore:output_type -> chore.v1.CreateChoreResponse
-	8,  // 19: chore.v1.ChoreService.GetHouseholdChores:output_type -> chore.v1.GetHouseholdChoresResponse
-	10, // 20: chore.v1.ChoreService.GetSchedule:output_type -> chore.v1.GetScheduleResponse
-	12, // 21: chore.v1.ChoreService.GenerateSchedule:output_type -> chore.v1.GenerateScheduleResponse
-	22, // 22: chore.v1.ChoreService.GenerateMonthlySchedule:output_type -> chore.v1.GenerateMonthlyScheduleResponse
-	14, // 23: chore.v1.ChoreService.CompleteChore:output_type -> chore.v1.CompleteChoreResponse
-	16, // 24: chore.v1.ChoreService.UncompleteChore:output_type -> chore.v1.UncompleteChoreResponse
-	18, // 25: chore.v1.ChoreService.UpdateChore:output_type -> chore.v1.UpdateChoreResponse
-	20, // 26: chore.v1.ChoreService.DeleteChore:output_type -> chore.v1.DeleteChoreResponse
-	17, // [17:27] is the sub-list for method output_type
-	7,  // [7:17] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	21, // 6: chore.v1.SetUserChoreDifficultyRequest.ucd:type_name -> chore.v1.UserChoreDifficulty
+	21, // 7: chore.v1.GetMyChoresDifficultyResponse.difficulties:type_name -> chore.v1.UserChoreDifficulty
+	1,  // 8: chore.v1.GenerateMonthlyScheduleResponse.assignments:type_name -> chore.v1.ChoreAssignment
+	3,  // 9: chore.v1.ChoreService.SetUserAvailability:input_type -> chore.v1.SetUserAvailabilityRequest
+	5,  // 10: chore.v1.ChoreService.CreateChore:input_type -> chore.v1.CreateChoreRequest
+	7,  // 11: chore.v1.ChoreService.GetHouseholdChores:input_type -> chore.v1.GetHouseholdChoresRequest
+	9,  // 12: chore.v1.ChoreService.GetSchedule:input_type -> chore.v1.GetScheduleRequest
+	11, // 13: chore.v1.ChoreService.GenerateSchedule:input_type -> chore.v1.GenerateScheduleRequest
+	26, // 14: chore.v1.ChoreService.GenerateMonthlySchedule:input_type -> chore.v1.GenerateMonthlyScheduleRequest
+	22, // 15: chore.v1.ChoreService.SetUserChoreDifficulty:input_type -> chore.v1.SetUserChoreDifficultyRequest
+	24, // 16: chore.v1.ChoreService.GetMyChoresDifficulty:input_type -> chore.v1.GetMyChoresDifficultyRequest
+	13, // 17: chore.v1.ChoreService.CompleteChore:input_type -> chore.v1.CompleteChoreRequest
+	15, // 18: chore.v1.ChoreService.UncompleteChore:input_type -> chore.v1.UncompleteChoreRequest
+	17, // 19: chore.v1.ChoreService.UpdateChore:input_type -> chore.v1.UpdateChoreRequest
+	19, // 20: chore.v1.ChoreService.DeleteChore:input_type -> chore.v1.DeleteChoreRequest
+	4,  // 21: chore.v1.ChoreService.SetUserAvailability:output_type -> chore.v1.SetUserAvailabilityResponse
+	6,  // 22: chore.v1.ChoreService.CreateChore:output_type -> chore.v1.CreateChoreResponse
+	8,  // 23: chore.v1.ChoreService.GetHouseholdChores:output_type -> chore.v1.GetHouseholdChoresResponse
+	10, // 24: chore.v1.ChoreService.GetSchedule:output_type -> chore.v1.GetScheduleResponse
+	12, // 25: chore.v1.ChoreService.GenerateSchedule:output_type -> chore.v1.GenerateScheduleResponse
+	27, // 26: chore.v1.ChoreService.GenerateMonthlySchedule:output_type -> chore.v1.GenerateMonthlyScheduleResponse
+	23, // 27: chore.v1.ChoreService.SetUserChoreDifficulty:output_type -> chore.v1.SetUserChoreDifficultyResponse
+	25, // 28: chore.v1.ChoreService.GetMyChoresDifficulty:output_type -> chore.v1.GetMyChoresDifficultyResponse
+	14, // 29: chore.v1.ChoreService.CompleteChore:output_type -> chore.v1.CompleteChoreResponse
+	16, // 30: chore.v1.ChoreService.UncompleteChore:output_type -> chore.v1.UncompleteChoreResponse
+	18, // 31: chore.v1.ChoreService.UpdateChore:output_type -> chore.v1.UpdateChoreResponse
+	20, // 32: chore.v1.ChoreService.DeleteChore:output_type -> chore.v1.DeleteChoreResponse
+	21, // [21:33] is the sub-list for method output_type
+	9,  // [9:21] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_proto_chore_v1_chore_proto_init() }
@@ -1494,7 +1775,7 @@ func file_proto_chore_v1_chore_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_chore_v1_chore_proto_rawDesc), len(file_proto_chore_v1_chore_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

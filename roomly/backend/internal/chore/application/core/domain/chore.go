@@ -39,6 +39,16 @@ type UserSchedule struct {
 	IsUnavailable bool
 }
 
+// UserChoreDifficulty holds a user's personal perception of a chore's cost.
+// Difficulty overrides Chore.Difficulty in the scheduling algorithm.
+// EstimatedMinutes is how long the user expects the task to take.
+type UserChoreDifficulty struct {
+	UserID           int64
+	ChoreID          int64
+	Difficulty       int32 // 1–5; overrides Chore.Difficulty for this user
+	EstimatedMinutes int32 // 1–480
+}
+
 // WeekOf returns the ISO week key (e.g. "2026-W15") for a given day.
 func WeekOf(day time.Time) string {
 	y, w := day.ISOWeek()

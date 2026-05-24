@@ -17,4 +17,7 @@ type DBPort interface {
 	UncompleteChore(assignmentID int64, userID int64) error
 	UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error)
 	DeleteChore(id int64) error
+	SetUserChoreDifficulty(ucd *domain.UserChoreDifficulty) error
+	GetUserChoresDifficulty(userID, householdID int64) ([]domain.UserChoreDifficulty, error)
+	GetAllUserChoresDifficulty(householdID int64) ([]domain.UserChoreDifficulty, error)
 }

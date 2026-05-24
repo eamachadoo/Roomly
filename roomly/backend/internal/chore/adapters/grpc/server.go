@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/ports"
@@ -164,4 +165,37 @@ func (a *Adapter) DeleteChore(ctx context.Context, req *pb.DeleteChoreRequest) (
 		return nil, err
 	}
 	return &pb.DeleteChoreResponse{Success: true}, nil
+}
+
+func (a *Adapter) SetUserChoreDifficulty(ctx context.Context, req *pb.SetUserChoreDifficultyRequest) (*pb.SetUserChoreDifficultyResponse, error) {
+	if req.Ucd == nil {
+		return nil, fmt.Errorf("ucd is required")
+	}
+	err := a.api.SetUserChoreDifficulty(&domain.UserChoreDifficulty{
+		UserID:           req.Ucd.UserId,
+		ChoreID:          req.Ucd.ChoreId,
+		Difficulty:       req.Ucd.Difficulty,
+		EstimatedMinutes: req.Ucd.EstimatedMinutes,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &pb.SetUserChoreDifficultyResponse{Success: true}, nil
+}
+
+func (a *Adapter) GetMyChoresDifficulty(ctx context.Context, req *pb.GetMyChoresDifficultyRequest) (*pb.GetMyChoresDifficultyResponse, error) {
+	ucds, err := a.api.GetUserChoresDifficulty(req.UserId, req.HouseholdId)
+	if err != nil {
+		return nil, err
+	}
+	var pbUCDs []*pb.UserChoreDifficulty
+	for _, u := range ucds {
+		pbUCDs = append(pbUCDs, &pb.UserChoreDifficulty{
+			UserId:           u.UserID,
+			ChoreId:          u.ChoreID,
+			Difficulty:       u.Difficulty,
+			EstimatedMinutes: u.EstimatedMinutes,
+		})
+	}
+	return &pb.GetMyChoresDifficultyResponse{Difficulties: pbUCDs}, nil
 }
