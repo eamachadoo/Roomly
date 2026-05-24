@@ -17,6 +17,7 @@ import { Colors, Fonts } from '../../src/constants/theme';
 import { shoppingApi, ShoppingItem } from '../../src/api/shopping';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
+import KeyboardDismissView from '../../src/components/KeyboardDismissView';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -476,82 +477,84 @@ export default function ShopScreen() {
                     style={styles.modalOverlay}
                     behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 >
-                    <View style={styles.modalCard}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Add Item</Text>
+                    <KeyboardDismissView style={styles.modalDismissArea}>
+                        <View style={styles.modalCard}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Add Item</Text>
+                                <TouchableOpacity
+                                    onPress={closeAdd}
+                                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                    activeOpacity={0.7}
+                                >
+                                    <Ionicons name="close" size={22} color={Colors.tabIconDefault} />
+                                </TouchableOpacity>
+                            </View>
+
+                            <Text style={styles.modalLabel}>Item name</Text>
+                            <TextInput
+                                style={styles.modalInput}
+                                placeholder="e.g. Milk"
+                                placeholderTextColor={Colors.tabIconDefault}
+                                value={newName}
+                                onChangeText={setNewName}
+                                autoFocus
+                                returnKeyType="next"
+                            />
+
+                            <Text style={styles.modalLabel}>Quantity (optional)</Text>
+                            <TextInput
+                                style={styles.modalInput}
+                                placeholder="e.g. 2, 1 kg"
+                                placeholderTextColor={Colors.tabIconDefault}
+                                value={newQty}
+                                onChangeText={setNewQty}
+                                returnKeyType="done"
+                            />
+
+                            <Text style={styles.modalLabel}>For</Text>
+                            <View style={styles.toggleRow}>
+                                <TouchableOpacity
+                                    style={[styles.toggleBtn, !isPersonal && styles.toggleBtnActive]}
+                                    onPress={() => setIsPersonal(false)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons
+                                        name="home-outline"
+                                        size={16}
+                                        color={!isPersonal ? Colors.background_light : Colors.tint_dark}
+                                    />
+                                    <Text style={[styles.toggleText, !isPersonal && styles.toggleTextActive]}>
+                                        Household
+                                    </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.toggleBtn, isPersonal && styles.toggleBtnActive]}
+                                    onPress={() => setIsPersonal(true)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons
+                                        name="person-outline"
+                                        size={16}
+                                        color={isPersonal ? Colors.background_light : Colors.tint_dark}
+                                    />
+                                    <Text style={[styles.toggleText, isPersonal && styles.toggleTextActive]}>
+                                        Personal
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+
                             <TouchableOpacity
-                                onPress={closeAdd}
-                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="close" size={22} color={Colors.tabIconDefault} />
-                            </TouchableOpacity>
-                        </View>
-
-                        <Text style={styles.modalLabel}>Item name</Text>
-                        <TextInput
-                            style={styles.modalInput}
-                            placeholder="e.g. Milk"
-                            placeholderTextColor={Colors.tabIconDefault}
-                            value={newName}
-                            onChangeText={setNewName}
-                            autoFocus
-                            returnKeyType="next"
-                        />
-
-                        <Text style={styles.modalLabel}>Quantity (optional)</Text>
-                        <TextInput
-                            style={styles.modalInput}
-                            placeholder="e.g. 2, 1 kg"
-                            placeholderTextColor={Colors.tabIconDefault}
-                            value={newQty}
-                            onChangeText={setNewQty}
-                            returnKeyType="done"
-                        />
-
-                        <Text style={styles.modalLabel}>For</Text>
-                        <View style={styles.toggleRow}>
-                            <TouchableOpacity
-                                style={[styles.toggleBtn, !isPersonal && styles.toggleBtnActive]}
-                                onPress={() => setIsPersonal(false)}
+                                style={[styles.confirmBtn, (!newName.trim() || adding) && { opacity: 0.5 }]}
+                                onPress={handleAdd}
+                                disabled={!newName.trim() || adding}
                                 activeOpacity={0.8}
                             >
-                                <Ionicons
-                                    name="home-outline"
-                                    size={16}
-                                    color={!isPersonal ? Colors.background_light : Colors.tint_dark}
-                                />
-                                <Text style={[styles.toggleText, !isPersonal && styles.toggleTextActive]}>
-                                    Household
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={[styles.toggleBtn, isPersonal && styles.toggleBtnActive]}
-                                onPress={() => setIsPersonal(true)}
-                                activeOpacity={0.8}
-                            >
-                                <Ionicons
-                                    name="person-outline"
-                                    size={16}
-                                    color={isPersonal ? Colors.background_light : Colors.tint_dark}
-                                />
-                                <Text style={[styles.toggleText, isPersonal && styles.toggleTextActive]}>
-                                    Personal
-                                </Text>
+                                {adding
+                                    ? <ActivityIndicator color={Colors.background_light} />
+                                    : <Text style={styles.confirmText}>Add</Text>}
                             </TouchableOpacity>
                         </View>
-
-                        <TouchableOpacity
-                            style={[styles.confirmBtn, (!newName.trim() || adding) && { opacity: 0.5 }]}
-                            onPress={handleAdd}
-                            disabled={!newName.trim() || adding}
-                            activeOpacity={0.8}
-                        >
-                            {adding
-                                ? <ActivityIndicator color={Colors.background_light} />
-                                : <Text style={styles.confirmText}>Add</Text>}
-                        </TouchableOpacity>
-                    </View>
+                    </KeyboardDismissView>
                 </KeyboardAvoidingView>
             </Modal>
         </>
@@ -765,6 +768,11 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         padding: 24,
+    },
+    modalDismissArea: {
+        width: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     // Member picker
     pickerCard: {
