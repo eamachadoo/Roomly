@@ -9,8 +9,10 @@ type DBPort interface {
 	GetHouseholdChores(householdID int64) ([]domain.Chore, error)
 	SaveAssignments(assignments []domain.ChoreAssignment) ([]domain.ChoreAssignment, error)
 	GetAssignmentsByWeek(householdID int64, week string) ([]domain.ChoreAssignment, error)
+	GetAssignmentsByMonth(householdID int64, year int, month int) ([]domain.ChoreAssignment, error)
 	GetPastAssignments(householdID int64) ([]domain.ChoreAssignment, error)
 	DeleteUncompletedAssignments(householdID int64, week string) error
+	DeleteUncompletedMonthlyAssignments(householdID int64, year int, month int) error
 	CompleteChore(assignmentID int64, userID int64) error
 	UncompleteChore(assignmentID int64, userID int64) error
 	UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error)

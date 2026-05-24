@@ -2,10 +2,17 @@ package db
 
 import (
 	"strings"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
 	"gorm.io/gorm"
 )
+
+// compile-time check that Adapter satisfies DBPort
+var _ interface {
+	GetAssignmentsByMonth(int64, int, int) ([]domain.ChoreAssignment, error)
+	DeleteUncompletedMonthlyAssignments(int64, int, int) error
+} = (*Adapter)(nil)
 
 type Adapter struct {
 	db *gorm.DB
@@ -13,16 +20,19 @@ type Adapter struct {
 
 type Chore struct {
 	gorm.Model
-	HouseholdID int64
-	Name        string
-	Description string
-	Difficulty  int32
+	HouseholdID    int64
+	Name           string
+	Description    string
+	Difficulty     int32
+	Frequency      string
+	TimesPerPeriod int32
 }
 
 type ChoreAssignment struct {
 	gorm.Model
 	ChoreID          int64
 	AssignedToUserID int64
+	Day              time.Time
 	Week             string
 	Completed        bool
 }
@@ -89,10 +99,12 @@ func (a *Adapter) GetUserSchedules(householdID int64) ([]domain.UserSchedule, er
 
 func (a *Adapter) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
 	c := &Chore{
-		HouseholdID: chore.HouseholdID,
-		Name:        chore.Name,
-		Description: chore.Description,
-		Difficulty:  chore.Difficulty,
+		HouseholdID:    chore.HouseholdID,
+		Name:           chore.Name,
+		Description:    chore.Description,
+		Difficulty:     chore.Difficulty,
+		Frequency:      chore.Frequency,
+		TimesPerPeriod: chore.TimesPerPeriod,
 	}
 
 	if err := a.db.Create(c).Error; err != nil {
@@ -113,12 +125,14 @@ func (a *Adapter) GetHouseholdChores(householdID int64) ([]domain.Chore, error) 
 	var res []domain.Chore
 	for _, c := range chores {
 		res = append(res, domain.Chore{
-			ID:          int64(c.ID),
-			HouseholdID: c.HouseholdID,
-			Name:        c.Name,
-			Description: c.Description,
-			Difficulty:  c.Difficulty,
-			CreatedAt:   c.CreatedAt,
+			ID:             int64(c.ID),
+			HouseholdID:    c.HouseholdID,
+			Name:           c.Name,
+			Description:    c.Description,
+			Difficulty:     c.Difficulty,
+			Frequency:      c.Frequency,
+			TimesPerPeriod: c.TimesPerPeriod,
+			CreatedAt:      c.CreatedAt,
 		})
 	}
 	return res, nil
@@ -134,6 +148,7 @@ func (a *Adapter) SaveAssignments(assignments []domain.ChoreAssignment) ([]domai
 		dbAssignments = append(dbAssignments, ChoreAssignment{
 			ChoreID:          asgn.ChoreID,
 			AssignedToUserID: asgn.AssignedToUserID,
+			Day:              asgn.Day,
 			Week:             asgn.Week,
 			Completed:        asgn.Completed,
 		})
@@ -149,6 +164,7 @@ func (a *Adapter) SaveAssignments(assignments []domain.ChoreAssignment) ([]domai
 			ID:               int64(d.ID),
 			ChoreID:          d.ChoreID,
 			AssignedToUserID: d.AssignedToUserID,
+			Day:              d.Day,
 			Week:             d.Week,
 			Completed:        d.Completed,
 			CreatedAt:        d.CreatedAt,
@@ -184,12 +200,69 @@ func (a *Adapter) GetAssignmentsByWeek(householdID int64, week string) ([]domain
 			ID:               int64(a.ID),
 			ChoreID:          a.ChoreID,
 			AssignedToUserID: a.AssignedToUserID,
+			Day:              a.Day,
 			Week:             a.Week,
 			Completed:        a.Completed,
 			CreatedAt:        a.CreatedAt,
 		})
 	}
 	return res, nil
+}
+
+func (a *Adapter) GetAssignmentsByMonth(householdID int64, year int, month int) ([]domain.ChoreAssignment, error) {
+	var chores []Chore
+	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {
+		return nil, err
+	}
+	var choreIDs []int64
+	for _, c := range chores {
+		choreIDs = append(choreIDs, int64(c.ID))
+	}
+	if len(choreIDs) == 0 {
+		return []domain.ChoreAssignment{}, nil
+	}
+
+	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(0, 1, 0)
+
+	var assignments []ChoreAssignment
+	if err := a.db.Where("chore_id IN ? AND day >= ? AND day < ?", choreIDs, start, end).Find(&assignments).Error; err != nil {
+		return nil, err
+	}
+
+	var res []domain.ChoreAssignment
+	for _, a := range assignments {
+		res = append(res, domain.ChoreAssignment{
+			ID:               int64(a.ID),
+			ChoreID:          a.ChoreID,
+			AssignedToUserID: a.AssignedToUserID,
+			Day:              a.Day,
+			Week:             a.Week,
+			Completed:        a.Completed,
+			CreatedAt:        a.CreatedAt,
+		})
+	}
+	return res, nil
+}
+
+func (a *Adapter) DeleteUncompletedMonthlyAssignments(householdID int64, year int, month int) error {
+	var chores []Chore
+	if err := a.db.Where("household_id = ? AND frequency = ?", householdID, domain.FrequencyMonthly).Find(&chores).Error; err != nil {
+		return err
+	}
+	var choreIDs []int64
+	for _, c := range chores {
+		choreIDs = append(choreIDs, int64(c.ID))
+	}
+	if len(choreIDs) == 0 {
+		return nil
+	}
+
+	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(0, 1, 0)
+
+	return a.db.Where("chore_id IN ? AND completed = ? AND day >= ? AND day < ?", choreIDs, false, start, end).
+		Delete(&ChoreAssignment{}).Error
 }
 
 func (a *Adapter) CompleteChore(assignmentID int64, userID int64) error {
@@ -231,6 +304,7 @@ func (a *Adapter) GetPastAssignments(householdID int64) ([]domain.ChoreAssignmen
 			ID:               int64(a.ID),
 			ChoreID:          a.ChoreID,
 			AssignedToUserID: a.AssignedToUserID,
+			Day:              a.Day,
 			Week:             a.Week,
 			Completed:        a.Completed,
 			CreatedAt:        a.CreatedAt,
@@ -270,12 +344,14 @@ func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int
 		return nil, err
 	}
 	return &domain.Chore{
-		ID:          int64(c.ID),
-		HouseholdID: c.HouseholdID,
-		Name:        c.Name,
-		Description: c.Description,
-		Difficulty:  c.Difficulty,
-		CreatedAt:   c.CreatedAt,
+		ID:             int64(c.ID),
+		HouseholdID:    c.HouseholdID,
+		Name:           c.Name,
+		Description:    c.Description,
+		Difficulty:     c.Difficulty,
+		Frequency:      c.Frequency,
+		TimesPerPeriod: c.TimesPerPeriod,
+		CreatedAt:      c.CreatedAt,
 	}, nil
 }
 

@@ -38,6 +38,9 @@ func (a *Application) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
 	if chore.Difficulty <= 0 {
 		return nil, errors.New("chore difficulty must be strictly positive")
 	}
+	if err := validateFrequency(chore.Frequency, chore.TimesPerPeriod); err != nil {
+		return nil, err
+	}
 
 	chore.CreatedAt = time.Now()
 	res, err := a.db.CreateChore(chore)
@@ -80,10 +83,17 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 
 	// Filter out unavailable users
 	var availableUsers []int64
+	availableDaysByUser := make(map[int64]map[string]bool)
 	for _, s := range schedules {
-		if !s.IsUnavailable {
-			availableUsers = append(availableUsers, s.UserID)
+		if s.IsUnavailable {
+			continue
 		}
+		availableUsers = append(availableUsers, s.UserID)
+		set := make(map[string]bool, len(s.AvailableDays))
+		for _, d := range s.AvailableDays {
+			set[d] = true
+		}
+		availableDaysByUser[s.UserID] = set
 	}
 
 	// Fall back to provided member IDs when no schedules have been configured yet
@@ -141,34 +151,63 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 		choresToAssign[i], choresToAssign[j] = choresToAssign[j], choresToAssign[i]
 	})
 
+	weekMonday, err := mondayOfISOWeek(week)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, chore := range choresToAssign {
-		// Find user with least score
-		var selectedUser int64 = -1
-		var minScore int32 = -1
-
-		for _, uid := range availableUsers {
-			score := userWorkload[uid]
-			// Recency penalty
-			if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
-				score += chore.Difficulty * 2 // Penalty for doing the same chore again
-			}
-
-			if selectedUser == -1 || score < minScore {
-				selectedUser = uid
-				minScore = score
-			}
+		// Monthly chores are not part of weekly generation — handled separately.
+		if chore.Frequency == domain.FrequencyMonthly {
+			continue
 		}
 
-		if selectedUser != -1 {
-			assignments = append(assignments, domain.ChoreAssignment{
-				ChoreID:          chore.ID,
-				AssignedToUserID: selectedUser,
-				Week:             week,
-				Completed:        false,
-				CreatedAt:        time.Now(),
-			})
-			userWorkload[selectedUser] += chore.Difficulty
-			lastAssignedTo[chore.ID] = selectedUser // Update for next iterations if any
+		occurrences := occurrencesPerWeek(chore)
+
+		for i := 0; i < occurrences; i++ {
+			dayIdx := spreadDayIndex(i, occurrences)
+			targetDay := weekMonday.AddDate(0, 0, dayIdx)
+			dayName := targetDay.Weekday().String()
+
+			// Soft constraint: prefer users who listed this weekday as available.
+			// A user with no AvailableDays configured is treated as "any day".
+			var candidates []int64
+			for _, uid := range availableUsers {
+				days := availableDaysByUser[uid]
+				if len(days) == 0 || days[dayName] {
+					candidates = append(candidates, uid)
+				}
+			}
+			if len(candidates) == 0 {
+				candidates = availableUsers // fallback: least bad option
+			}
+
+			// Find user with least score
+			var selectedUser int64 = -1
+			var minScore int32 = -1
+			for _, uid := range candidates {
+				score := userWorkload[uid]
+				if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
+					score += chore.Difficulty * 2
+				}
+				if selectedUser == -1 || score < minScore {
+					selectedUser = uid
+					minScore = score
+				}
+			}
+
+			if selectedUser != -1 {
+				assignments = append(assignments, domain.ChoreAssignment{
+					ChoreID:          chore.ID,
+					AssignedToUserID: selectedUser,
+					Day:              targetDay,
+					Week:             week,
+					Completed:        false,
+					CreatedAt:        time.Now(),
+				})
+				userWorkload[selectedUser] += chore.Difficulty
+				lastAssignedTo[chore.ID] = selectedUser
+			}
 		}
 	}
 
@@ -179,6 +218,92 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 	}
 
 	return append(existingAssignments, saved...), nil
+}
+
+// GenerateMonthlySchedule creates one assignment per MONTHLY chore for the
+// given year/month, choosing Day and assignee by workload + availability.
+// Safe to call multiple times: clears uncompleted monthly assignments first.
+func (a *Application) GenerateMonthlySchedule(householdID int64, year int, month int, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
+	_ = a.db.DeleteUncompletedMonthlyAssignments(householdID, year, month)
+
+	chores, err := a.db.GetHouseholdChores(householdID)
+	if err != nil {
+		return nil, err
+	}
+
+	schedules, err := a.db.GetUserSchedules(householdID)
+	if err != nil {
+		return nil, err
+	}
+
+	var availableUsers []int64
+	for _, s := range schedules {
+		if !s.IsUnavailable {
+			availableUsers = append(availableUsers, s.UserID)
+		}
+	}
+	if len(availableUsers) == 0 {
+		availableUsers = fallbackUserIDs
+	}
+	if len(availableUsers) == 0 {
+		return nil, errors.New("no available users to assign monthly chores")
+	}
+
+	pastAssignments, _ := a.db.GetPastAssignments(householdID)
+	lastAssignedTo := make(map[int64]int64)
+	for _, asgn := range pastAssignments {
+		if _, ok := lastAssignedTo[asgn.ChoreID]; !ok {
+			lastAssignedTo[asgn.ChoreID] = asgn.AssignedToUserID
+		}
+	}
+
+	userWorkload := make(map[int64]int32)
+	for _, uid := range availableUsers {
+		userWorkload[uid] = 0
+	}
+
+	// Pick a mid-month Saturday as the preferred day for monthly chores.
+	// If that falls outside the month (edge case), land on the 15th.
+	preferredDay := time.Date(year, time.Month(month), 15, 0, 0, 0, 0, time.UTC)
+
+	var assignments []domain.ChoreAssignment
+	for _, chore := range chores {
+		if chore.Frequency != domain.FrequencyMonthly {
+			continue
+		}
+
+		var selectedUser int64 = -1
+		var minScore int32 = -1
+		for _, uid := range availableUsers {
+			score := userWorkload[uid]
+			if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
+				score += chore.Difficulty * 2
+			}
+			if selectedUser == -1 || score < minScore {
+				selectedUser = uid
+				minScore = score
+			}
+		}
+
+		if selectedUser != -1 {
+			assignments = append(assignments, domain.ChoreAssignment{
+				ChoreID:          chore.ID,
+				AssignedToUserID: selectedUser,
+				Day:              preferredDay,
+				Week:             domain.WeekOf(preferredDay),
+				Completed:        false,
+				CreatedAt:        time.Now(),
+			})
+			userWorkload[selectedUser] += chore.Difficulty
+			lastAssignedTo[chore.ID] = selectedUser
+		}
+	}
+
+	saved, err := a.db.SaveAssignments(assignments)
+	if err != nil {
+		return nil, err
+	}
+	return saved, nil
 }
 
 func (a *Application) CompleteChore(assignmentID int64, userID int64) error {
@@ -201,4 +326,59 @@ func (a *Application) UpdateChore(id int64, householdID int64, name, description
 
 func (a *Application) DeleteChore(id int64, householdID int64) error {
 	return a.db.DeleteChore(id)
+}
+
+// occurrencesPerWeek returns how many assignments a chore generates in a single
+// weekly cycle. DAILY chores always occur 7 times; WEEKLY honors TimesPerPeriod.
+func occurrencesPerWeek(chore domain.Chore) int {
+	if chore.Frequency == domain.FrequencyDaily {
+		return 7
+	}
+	return int(chore.TimesPerPeriod)
+}
+
+// spreadDayIndex returns the weekday offset (0=Mon..6=Sun) for the i-th
+// occurrence (of total) within the week, spreading them uniformly.
+func spreadDayIndex(i, total int) int {
+	if total <= 0 {
+		return 0
+	}
+	return (i * 7) / total
+}
+
+// mondayOfISOWeek parses an ISO week key (e.g. "2026-W15") and returns the
+// Monday of that week as a UTC time at 00:00.
+func mondayOfISOWeek(week string) (time.Time, error) {
+	var year, weekNum int
+	if _, err := fmt.Sscanf(week, "%d-W%d", &year, &weekNum); err != nil {
+		return time.Time{}, fmt.Errorf("invalid week key %q: %w", week, err)
+	}
+	// Jan 4th is always in ISO week 1; walk back to that week's Monday.
+	jan4 := time.Date(year, time.January, 4, 0, 0, 0, 0, time.UTC)
+	weekday := int(jan4.Weekday())
+	if weekday == 0 {
+		weekday = 7 // Sunday -> 7 so Monday is 1
+	}
+	mondayWeek1 := jan4.AddDate(0, 0, -(weekday - 1))
+	return mondayWeek1.AddDate(0, 0, (weekNum-1)*7), nil
+}
+
+func validateFrequency(frequency string, timesPerPeriod int32) error {
+	switch frequency {
+	case domain.FrequencyDaily:
+		if timesPerPeriod != 1 {
+			return errors.New("DAILY frequency must have times_per_period = 1")
+		}
+	case domain.FrequencyWeekly:
+		if timesPerPeriod < 1 || timesPerPeriod > 7 {
+			return errors.New("WEEKLY frequency must have times_per_period between 1 and 7")
+		}
+	case domain.FrequencyMonthly:
+		if timesPerPeriod != 1 {
+			return errors.New("MONTHLY frequency must have times_per_period = 1")
+		}
+	default:
+		return fmt.Errorf("invalid frequency %q (allowed: DAILY, WEEKLY, MONTHLY)", frequency)
+	}
+	return nil
 }

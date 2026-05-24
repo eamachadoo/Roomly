@@ -44,6 +44,9 @@ func (m *mockAPIPort) CompleteChore(assignmentID int64, userID int64) error {
 	return m.completeChoreErr
 }
 func (m *mockAPIPort) UncompleteChore(assignmentID int64, userID int64) error { return nil }
+func (m *mockAPIPort) GenerateMonthlySchedule(householdID int64, year int, month int, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
+	return nil, nil
+}
 
 func TestCreateChore(t *testing.T) {
 	mockAPI := &mockAPIPort{
