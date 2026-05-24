@@ -8,9 +8,12 @@ interface AlertModalProps {
     title: string;
     message: string;
     onClose: () => void;
+    onConfirm?: () => void;
+    confirmLabel?: string;
+    confirmDanger?: boolean;
 }
 
-export default function AlertModal({ visible, title, message, onClose }: AlertModalProps) {
+export default function AlertModal({ visible, title, message, onClose, onConfirm, confirmLabel = 'Confirm', confirmDanger = false }: AlertModalProps) {
     return (
         <Modal
             transparent
@@ -23,9 +26,23 @@ export default function AlertModal({ visible, title, message, onClose }: AlertMo
                 <View style={styles.box}>
                     <Text style={styles.title}>{title}</Text>
                     <Text style={styles.message}>{message}</Text>
-                    <TouchableOpacity style={styles.button} onPress={onClose}>
-                        <Text style={styles.buttonText}>OK</Text>
-                    </TouchableOpacity>
+                    {onConfirm ? (
+                        <View style={styles.buttonRow}>
+                            <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
+                                <Text style={styles.cancelButtonText}>Cancel</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[styles.button, confirmDanger && styles.buttonDanger]}
+                                onPress={() => { onConfirm(); onClose(); }}
+                            >
+                                <Text style={styles.buttonText}>{confirmLabel}</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : (
+                        <TouchableOpacity style={styles.button} onPress={onClose}>
+                            <Text style={styles.buttonText}>OK</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
         </Modal>
@@ -57,12 +74,34 @@ const styles = StyleSheet.create({
         color: Colors.text,
         textAlign: 'center',
     },
+    buttonRow: {
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 8,
+        width: '100%',
+    },
+    cancelButton: {
+        flex: 1,
+        paddingVertical: 10,
+        backgroundColor: Colors.background_dark,
+        borderRadius: 8,
+        alignItems: 'center',
+    },
+    cancelButtonText: {
+        color: Colors.tabIconDefault,
+        fontWeight: '600',
+    },
     button: {
+        flex: 1,
         marginTop: 8,
         paddingVertical: 10,
         paddingHorizontal: 32,
         backgroundColor: Colors.tint_dark,
         borderRadius: 8,
+        alignItems: 'center',
+    },
+    buttonDanger: {
+        backgroundColor: Colors.error,
     },
     buttonText: {
         color: '#fff',

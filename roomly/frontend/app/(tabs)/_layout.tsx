@@ -1,4 +1,4 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -11,6 +11,7 @@ import { Colors, Fonts } from '../../src/constants/theme';
 import { BlurView } from 'expo-blur';
 import { useHousehold, FocusedHousehold } from '../../src/context/HouseholdContext';
 import { householdApi } from '../../src/api/household';
+import { notificationApi } from '../../src/api/notifications';
 
 const costsIcon = require('../../assets/images/cost_icon.png');
 const homeIcon = require('../../assets/images/home_icon.png');
@@ -25,6 +26,29 @@ export default function TabLayout() {
     const insets = useSafeAreaInsets();
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const slideAnim = useRef(new Animated.Value(400)).current;
+    const [unreadCount, setUnreadCount] = useState(0);
+    const pathname = usePathname();
+    const prevPath = useRef<string>('');
+
+    const fetchUnreadCount = async () => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token) return;
+        try {
+            const items = await notificationApi.getAll(token, true);
+            setUnreadCount(items.length);
+        } catch {}
+    };
+
+    useEffect(() => {
+        fetchUnreadCount();
+        const interval = setInterval(fetchUnreadCount, 30_000);
+        return () => clearInterval(interval);
+    }, []);
+
+    useEffect(() => {
+        if (prevPath.current === '/notifications') fetchUnreadCount();
+        prevPath.current = pathname;
+    }, [pathname]);
 
     const openSwitcher = () => {
         setSwitcherOpen(true);
@@ -93,10 +117,17 @@ export default function TabLayout() {
                         <View style={styles.headerRightContainer}>
                             <TouchableOpacity
                                 style={styles.headerRightButton}
-                                onPress={() => console.log('Notifications button pressed!')}
+                                onPress={() => router.push('/notifications')}
                                 activeOpacity={0.7}
                             >
                                 <Ionicons name="notifications" size={26} color={Colors.background_light} />
+                                {unreadCount > 0 && (
+                                    <View style={styles.badge}>
+                                        <Text style={styles.badgeText}>
+                                            {unreadCount > 99 ? '99+' : String(unreadCount)}
+                                        </Text>
+                                    </View>
+                                )}
                             </TouchableOpacity>
                             <TouchableOpacity
                                 style={styles.headerRightButton}
@@ -276,6 +307,23 @@ const styles = StyleSheet.create({
     headerRightButton: {
         padding: 4,
         marginLeft: 2,
+    },
+    badge: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        minWidth: 16,
+        height: 16,
+        borderRadius: 8,
+        backgroundColor: Colors.error,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 3,
+    },
+    badgeText: {
+        fontSize: 9,
+        fontWeight: '700',
+        color: '#fff',
     },
     headerTitleButton: {
         flexDirection: 'row',

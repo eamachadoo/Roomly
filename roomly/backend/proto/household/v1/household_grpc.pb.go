@@ -31,6 +31,7 @@ const (
 	HouseholdService_GetUserHouseholds_FullMethodName     = "/household.v1.HouseholdService/GetUserHouseholds"
 	HouseholdService_GenerateInviteCode_FullMethodName    = "/household.v1.HouseholdService/GenerateInviteCode"
 	HouseholdService_JoinHouseholdByCode_FullMethodName   = "/household.v1.HouseholdService/JoinHouseholdByCode"
+	HouseholdService_DeleteAccount_FullMethodName         = "/household.v1.HouseholdService/DeleteAccount"
 )
 
 // HouseholdServiceClient is the client API for HouseholdService service.
@@ -49,6 +50,7 @@ type HouseholdServiceClient interface {
 	GetUserHouseholds(ctx context.Context, in *GetUserHouseholdsRequest, opts ...grpc.CallOption) (*GetUserHouseholdsResponse, error)
 	GenerateInviteCode(ctx context.Context, in *GenerateInviteCodeRequest, opts ...grpc.CallOption) (*GenerateInviteCodeResponse, error)
 	JoinHouseholdByCode(ctx context.Context, in *JoinHouseholdByCodeRequest, opts ...grpc.CallOption) (*JoinHouseholdByCodeResponse, error)
+	DeleteAccount(ctx context.Context, in *DeleteAccountRequest, opts ...grpc.CallOption) (*DeleteAccountResponse, error)
 }
 
 type householdServiceClient struct {
@@ -179,6 +181,16 @@ func (c *householdServiceClient) JoinHouseholdByCode(ctx context.Context, in *Jo
 	return out, nil
 }
 
+func (c *householdServiceClient) DeleteAccount(ctx context.Context, in *DeleteAccountRequest, opts ...grpc.CallOption) (*DeleteAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteAccountResponse)
+	err := c.cc.Invoke(ctx, HouseholdService_DeleteAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HouseholdServiceServer is the server API for HouseholdService service.
 // All implementations must embed UnimplementedHouseholdServiceServer
 // for forward compatibility.
@@ -195,6 +207,7 @@ type HouseholdServiceServer interface {
 	GetUserHouseholds(context.Context, *GetUserHouseholdsRequest) (*GetUserHouseholdsResponse, error)
 	GenerateInviteCode(context.Context, *GenerateInviteCodeRequest) (*GenerateInviteCodeResponse, error)
 	JoinHouseholdByCode(context.Context, *JoinHouseholdByCodeRequest) (*JoinHouseholdByCodeResponse, error)
+	DeleteAccount(context.Context, *DeleteAccountRequest) (*DeleteAccountResponse, error)
 	mustEmbedUnimplementedHouseholdServiceServer()
 }
 
@@ -240,6 +253,9 @@ func (UnimplementedHouseholdServiceServer) GenerateInviteCode(context.Context, *
 }
 func (UnimplementedHouseholdServiceServer) JoinHouseholdByCode(context.Context, *JoinHouseholdByCodeRequest) (*JoinHouseholdByCodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method JoinHouseholdByCode not implemented")
+}
+func (UnimplementedHouseholdServiceServer) DeleteAccount(context.Context, *DeleteAccountRequest) (*DeleteAccountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteAccount not implemented")
 }
 func (UnimplementedHouseholdServiceServer) mustEmbedUnimplementedHouseholdServiceServer() {}
 func (UnimplementedHouseholdServiceServer) testEmbeddedByValue()                          {}
@@ -478,6 +494,24 @@ func _HouseholdService_JoinHouseholdByCode_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _HouseholdService_DeleteAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HouseholdServiceServer).DeleteAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HouseholdService_DeleteAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HouseholdServiceServer).DeleteAccount(ctx, req.(*DeleteAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // HouseholdService_ServiceDesc is the grpc.ServiceDesc for HouseholdService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -532,6 +566,10 @@ var HouseholdService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "JoinHouseholdByCode",
 			Handler:    _HouseholdService_JoinHouseholdByCode_Handler,
+		},
+		{
+			MethodName: "DeleteAccount",
+			Handler:    _HouseholdService_DeleteAccount_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

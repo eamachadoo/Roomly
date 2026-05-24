@@ -239,6 +239,13 @@ func (s *Server) GenerateInviteCode(ctx context.Context, req *pb.GenerateInviteC
 	}, nil
 }
 
+func (s *Server) DeleteAccount(ctx context.Context, req *pb.DeleteAccountRequest) (*pb.DeleteAccountResponse, error) {
+	if err := s.repo.DeleteUser(uint(req.UserId)); err != nil {
+		return nil, fmt.Errorf("failed to delete account: %w", err)
+	}
+	return &pb.DeleteAccountResponse{Success: true}, nil
+}
+
 func (s *Server) JoinHouseholdByCode(ctx context.Context, req *pb.JoinHouseholdByCodeRequest) (*pb.JoinHouseholdByCodeResponse, error) {
 	s.inviteMu.Lock()
 	entry, ok := s.inviteCodes[req.Code]

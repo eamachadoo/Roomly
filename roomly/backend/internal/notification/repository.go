@@ -60,3 +60,7 @@ func (r *Repository) MarkAllAsRead(userID uint) error {
 		Where("user_id = ? AND read = false", userID).
 		Update("read", true).Error
 }
+
+func (r *Repository) Delete(ids []uint, userID uint) error {
+	return r.db.Where("id IN ? AND user_id = ?", ids, userID).Delete(&Notification{}).Error
+}

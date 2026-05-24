@@ -505,6 +505,102 @@ func (x *MarkAllAsReadResponse) GetSuccess() bool {
 	return false
 }
 
+type DeleteNotificationsRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	NotificationIds []int64                `protobuf:"varint,1,rep,packed,name=notification_ids,json=notificationIds,proto3" json:"notification_ids,omitempty"`
+	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteNotificationsRequest) Reset() {
+	*x = DeleteNotificationsRequest{}
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNotificationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNotificationsRequest) ProtoMessage() {}
+
+func (x *DeleteNotificationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNotificationsRequest.ProtoReflect.Descriptor instead.
+func (*DeleteNotificationsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DeleteNotificationsRequest) GetNotificationIds() []int64 {
+	if x != nil {
+		return x.NotificationIds
+	}
+	return nil
+}
+
+func (x *DeleteNotificationsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type DeleteNotificationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteNotificationsResponse) Reset() {
+	*x = DeleteNotificationsResponse{}
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNotificationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNotificationsResponse) ProtoMessage() {}
+
+func (x *DeleteNotificationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNotificationsResponse.ProtoReflect.Descriptor instead.
+func (*DeleteNotificationsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteNotificationsResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 var File_proto_notification_v1_notification_proto protoreflect.FileDescriptor
 
 const file_proto_notification_v1_notification_proto_rawDesc = "" +
@@ -540,13 +636,19 @@ const file_proto_notification_v1_notification_proto_rawDesc = "" +
 	"\x14MarkAllAsReadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"1\n" +
 	"\x15MarkAllAsReadResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xb0\x03\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"`\n" +
+	"\x1aDeleteNotificationsRequest\x12)\n" +
+	"\x10notification_ids\x18\x01 \x03(\x03R\x0fnotificationIds\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"7\n" +
+	"\x1bDeleteNotificationsResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xa2\x04\n" +
 	"\x13NotificationService\x12m\n" +
 	"\x12CreateNotification\x12*.notification.v1.CreateNotificationRequest\x1a+.notification.v1.CreateNotificationResponse\x12s\n" +
 	"\x14GetUserNotifications\x12,.notification.v1.GetUserNotificationsRequest\x1a-.notification.v1.GetUserNotificationsResponse\x12U\n" +
 	"\n" +
 	"MarkAsRead\x12\".notification.v1.MarkAsReadRequest\x1a#.notification.v1.MarkAsReadResponse\x12^\n" +
-	"\rMarkAllAsRead\x12%.notification.v1.MarkAllAsReadRequest\x1a&.notification.v1.MarkAllAsReadResponseBSZQgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1;notificationv1b\x06proto3"
+	"\rMarkAllAsRead\x12%.notification.v1.MarkAllAsReadRequest\x1a&.notification.v1.MarkAllAsReadResponse\x12p\n" +
+	"\x13DeleteNotifications\x12+.notification.v1.DeleteNotificationsRequest\x1a,.notification.v1.DeleteNotificationsResponseBSZQgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1;notificationv1b\x06proto3"
 
 var (
 	file_proto_notification_v1_notification_proto_rawDescOnce sync.Once
@@ -560,7 +662,7 @@ func file_proto_notification_v1_notification_proto_rawDescGZIP() []byte {
 	return file_proto_notification_v1_notification_proto_rawDescData
 }
 
-var file_proto_notification_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_proto_notification_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_proto_notification_v1_notification_proto_goTypes = []any{
 	(*Notification)(nil),                 // 0: notification.v1.Notification
 	(*CreateNotificationRequest)(nil),    // 1: notification.v1.CreateNotificationRequest
@@ -571,23 +673,27 @@ var file_proto_notification_v1_notification_proto_goTypes = []any{
 	(*MarkAsReadResponse)(nil),           // 6: notification.v1.MarkAsReadResponse
 	(*MarkAllAsReadRequest)(nil),         // 7: notification.v1.MarkAllAsReadRequest
 	(*MarkAllAsReadResponse)(nil),        // 8: notification.v1.MarkAllAsReadResponse
+	(*DeleteNotificationsRequest)(nil),   // 9: notification.v1.DeleteNotificationsRequest
+	(*DeleteNotificationsResponse)(nil),  // 10: notification.v1.DeleteNotificationsResponse
 }
 var file_proto_notification_v1_notification_proto_depIdxs = []int32{
-	0, // 0: notification.v1.CreateNotificationResponse.notification:type_name -> notification.v1.Notification
-	0, // 1: notification.v1.GetUserNotificationsResponse.notifications:type_name -> notification.v1.Notification
-	1, // 2: notification.v1.NotificationService.CreateNotification:input_type -> notification.v1.CreateNotificationRequest
-	3, // 3: notification.v1.NotificationService.GetUserNotifications:input_type -> notification.v1.GetUserNotificationsRequest
-	5, // 4: notification.v1.NotificationService.MarkAsRead:input_type -> notification.v1.MarkAsReadRequest
-	7, // 5: notification.v1.NotificationService.MarkAllAsRead:input_type -> notification.v1.MarkAllAsReadRequest
-	2, // 6: notification.v1.NotificationService.CreateNotification:output_type -> notification.v1.CreateNotificationResponse
-	4, // 7: notification.v1.NotificationService.GetUserNotifications:output_type -> notification.v1.GetUserNotificationsResponse
-	6, // 8: notification.v1.NotificationService.MarkAsRead:output_type -> notification.v1.MarkAsReadResponse
-	8, // 9: notification.v1.NotificationService.MarkAllAsRead:output_type -> notification.v1.MarkAllAsReadResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: notification.v1.CreateNotificationResponse.notification:type_name -> notification.v1.Notification
+	0,  // 1: notification.v1.GetUserNotificationsResponse.notifications:type_name -> notification.v1.Notification
+	1,  // 2: notification.v1.NotificationService.CreateNotification:input_type -> notification.v1.CreateNotificationRequest
+	3,  // 3: notification.v1.NotificationService.GetUserNotifications:input_type -> notification.v1.GetUserNotificationsRequest
+	5,  // 4: notification.v1.NotificationService.MarkAsRead:input_type -> notification.v1.MarkAsReadRequest
+	7,  // 5: notification.v1.NotificationService.MarkAllAsRead:input_type -> notification.v1.MarkAllAsReadRequest
+	9,  // 6: notification.v1.NotificationService.DeleteNotifications:input_type -> notification.v1.DeleteNotificationsRequest
+	2,  // 7: notification.v1.NotificationService.CreateNotification:output_type -> notification.v1.CreateNotificationResponse
+	4,  // 8: notification.v1.NotificationService.GetUserNotifications:output_type -> notification.v1.GetUserNotificationsResponse
+	6,  // 9: notification.v1.NotificationService.MarkAsRead:output_type -> notification.v1.MarkAsReadResponse
+	8,  // 10: notification.v1.NotificationService.MarkAllAsRead:output_type -> notification.v1.MarkAllAsReadResponse
+	10, // 11: notification.v1.NotificationService.DeleteNotifications:output_type -> notification.v1.DeleteNotificationsResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_notification_v1_notification_proto_init() }
@@ -601,7 +707,7 @@ func file_proto_notification_v1_notification_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_notification_v1_notification_proto_rawDesc), len(file_proto_notification_v1_notification_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

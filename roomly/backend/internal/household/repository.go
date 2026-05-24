@@ -145,6 +145,10 @@ func (r *Repository) GetUserHouseholds(userID uint) ([]*Household, error) {
 	return result, nil
 }
 
+func (r *Repository) DeleteUser(id uint) error {
+	return r.db.Delete(&User{}, id).Error
+}
+
 func (r *Repository) IsUserInHousehold(householdID uint, userID uint) (bool, error) {
 	var count int64
 	err := r.db.Table("household_users").Where("household_id = ? AND user_id = ?", householdID, userID).Count(&count).Error

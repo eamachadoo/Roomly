@@ -88,6 +88,7 @@ func main() {
 			// Household Creation & Generic Actions
 			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
+			protected.DELETE("/account", h.DeleteAccount)
 			protected.GET("/households", h.GetUserHouseholds)
 			protected.POST("/households", h.CreateHousehold)
 			protected.POST("/households/join", h.JoinHouseholdByCode)
@@ -96,6 +97,7 @@ func main() {
 			protected.GET("/notifications", h.GetNotifications)
 			protected.PUT("/notifications/read-all", h.MarkAllNotificationsRead)
 			protected.PUT("/notifications/:notification_id/read", h.MarkNotificationRead)
+			protected.DELETE("/notifications", h.DeleteNotifications)
 
 			// Household-Scoped Actions
 			householdScope := protected.Group("/households/:household_id")
