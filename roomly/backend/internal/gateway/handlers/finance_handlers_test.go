@@ -68,7 +68,7 @@ func TestLogExpense(t *testing.T) {
 			Expense: &pbFinance.Expense{Id: 1, Amount: 50.0},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	tests := []struct {
@@ -134,7 +134,7 @@ func TestSettleDebt(t *testing.T) {
 			Success: true,
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	tests := []struct {
@@ -189,7 +189,7 @@ func TestGetHouseholdBalance(t *testing.T) {
 			},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	req, _ := http.NewRequest(http.MethodGet, "/households/1/balance", nil)
@@ -216,7 +216,7 @@ func TestGetUserDebts(t *testing.T) {
 			},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	req, _ := http.NewRequest(http.MethodGet, "/households/1/debts", nil)

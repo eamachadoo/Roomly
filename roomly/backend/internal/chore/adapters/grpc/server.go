@@ -3,6 +3,7 @@ package grpc
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/ports"
@@ -144,6 +145,26 @@ func (a *Adapter) GenerateSchedule(ctx context.Context, req *pb.GenerateSchedule
 	}
 
 	return &pb.GenerateScheduleResponse{Assignments: pbAssignments}, nil
+}
+
+func (a *Adapter) GetOverdueAssignments(ctx context.Context, req *pb.GetOverdueAssignmentsRequest) (*pb.GetOverdueAssignmentsResponse, error) {
+	before, err := time.Parse("2006-01-02", req.BeforeDay)
+	if err != nil {
+		return nil, fmt.Errorf("invalid before_day %q: %w", req.BeforeDay, err)
+	}
+	overdue, err := a.api.GetOverdueAssignments(req.HouseholdId, before)
+	if err != nil {
+		return nil, err
+	}
+	var pbOverdue []*pb.OverdueAssignment
+	for _, o := range overdue {
+		pbOverdue = append(pbOverdue, &pb.OverdueAssignment{
+			Assignment: domainAssignmentToPb(o.Assignment),
+			ChoreName:  o.ChoreName,
+			Difficulty: o.Difficulty,
+		})
+	}
+	return &pb.GetOverdueAssignmentsResponse{Overdue: pbOverdue}, nil
 }
 
 func (a *Adapter) GenerateMonthlySchedule(ctx context.Context, req *pb.GenerateMonthlyScheduleRequest) (*pb.GenerateMonthlyScheduleResponse, error) {

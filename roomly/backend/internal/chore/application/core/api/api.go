@@ -385,6 +385,13 @@ func mondayOfISOWeek(week string) (time.Time, error) {
 	return mondayWeek1.AddDate(0, 0, (weekNum-1)*7), nil
 }
 
+// GetOverdueAssignments returns assignments in the given household whose Day
+// is strictly before `before` and that have not yet been marked complete.
+// Caller is responsible for any further filtering (e.g. "only yesterday").
+func (a *Application) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
+	return a.db.GetOverdueAssignments(householdID, before)
+}
+
 func (a *Application) SetUserChoreDifficulty(ucd *domain.UserChoreDifficulty) error {
 	if ucd.Difficulty < 1 || ucd.Difficulty > 5 {
 		return errors.New("user difficulty must be between 1 and 5")

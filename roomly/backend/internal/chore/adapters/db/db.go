@@ -15,6 +15,7 @@ var _ interface {
 	SetUserChoreDifficulty(*domain.UserChoreDifficulty) error
 	GetUserChoresDifficulty(int64, int64) ([]domain.UserChoreDifficulty, error)
 	GetAllUserChoresDifficulty(int64) ([]domain.UserChoreDifficulty, error)
+	GetOverdueAssignments(int64, time.Time) ([]domain.OverdueAssignment, error)
 } = (*Adapter)(nil)
 
 type Adapter struct {
@@ -416,6 +417,53 @@ func (a *Adapter) GetUserChoresDifficulty(userID, householdID int64) ([]domain.U
 			ChoreID:          r.ChoreID,
 			Difficulty:       r.Difficulty,
 			EstimatedMinutes: r.EstimatedMinutes,
+		})
+	}
+	return res, nil
+}
+
+func (a *Adapter) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
+	var chores []Chore
+	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {
+		return nil, err
+	}
+	if len(chores) == 0 {
+		return []domain.OverdueAssignment{}, nil
+	}
+
+	choreByID := make(map[int64]Chore, len(chores))
+	choreIDs := make([]int64, 0, len(chores))
+	for _, c := range chores {
+		choreByID[int64(c.ID)] = c
+		choreIDs = append(choreIDs, int64(c.ID))
+	}
+
+	var assignments []ChoreAssignment
+	if err := a.db.Where(
+		"chore_id IN ? AND completed = ? AND day < ? AND day > ?",
+		choreIDs, false, before, time.Time{},
+	).Order("day desc").Find(&assignments).Error; err != nil {
+		return nil, err
+	}
+
+	res := make([]domain.OverdueAssignment, 0, len(assignments))
+	for _, a := range assignments {
+		ch, ok := choreByID[a.ChoreID]
+		if !ok {
+			continue
+		}
+		res = append(res, domain.OverdueAssignment{
+			Assignment: domain.ChoreAssignment{
+				ID:               int64(a.ID),
+				ChoreID:          a.ChoreID,
+				AssignedToUserID: a.AssignedToUserID,
+				Day:              a.Day,
+				Week:             a.Week,
+				Completed:        a.Completed,
+				CreatedAt:        a.CreatedAt,
+			},
+			ChoreName:  ch.Name,
+			Difficulty: ch.Difficulty,
 		})
 	}
 	return res, nil

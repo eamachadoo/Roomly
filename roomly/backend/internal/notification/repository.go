@@ -2,6 +2,7 @@ package notification
 
 import (
 	"log"
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -25,16 +26,31 @@ func NewRepository(dsn string) *Repository {
 }
 
 func (r *Repository) Create(userID uint, notifType, title, body string) (*Notification, error) {
+	return r.CreateWithEntity(userID, notifType, 0, title, body)
+}
+
+func (r *Repository) CreateWithEntity(userID uint, notifType string, entityID int64, title, body string) (*Notification, error) {
 	n := &Notification{
-		UserID: userID,
-		Type:   notifType,
-		Title:  title,
-		Body:   body,
+		UserID:   userID,
+		Type:     notifType,
+		EntityID: entityID,
+		Title:    title,
+		Body:     body,
 	}
 	if err := r.db.Create(n).Error; err != nil {
 		return nil, err
 	}
 	return n, nil
+}
+
+func (r *Repository) GetByTypeAndEntity(userID uint, notifType string, entityID int64, since time.Time) ([]Notification, error) {
+	var notifications []Notification
+	if err := r.db.Where("user_id = ? AND type = ? AND entity_id = ? AND created_at >= ?",
+		userID, notifType, entityID, since,
+	).Order("created_at desc").Find(&notifications).Error; err != nil {
+		return nil, err
+	}
+	return notifications, nil
 }
 
 func (r *Repository) GetByUser(userID uint, unreadOnly bool) ([]Notification, error) {

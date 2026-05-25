@@ -39,6 +39,14 @@ type UserSchedule struct {
 	IsUnavailable bool
 }
 
+// OverdueAssignment bundles a past-due ChoreAssignment with the parent Chore
+// data the caller needs for ranking and rendering (name and difficulty).
+type OverdueAssignment struct {
+	Assignment ChoreAssignment
+	ChoreName  string
+	Difficulty int32
+}
+
 // UserChoreDifficulty holds a user's personal perception of a chore's cost.
 // Difficulty overrides Chore.Difficulty in the scheduling algorithm.
 // EstimatedMinutes is how long the user expects the task to take.

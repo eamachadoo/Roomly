@@ -119,6 +119,21 @@ message DeleteChoreResponse {
   bool success = 1;
 }
 
+message OverdueAssignment {
+  ChoreAssignment assignment = 1;
+  string chore_name = 2;
+  int32 difficulty = 3;
+}
+
+message GetOverdueAssignmentsRequest {
+  int64 household_id = 1;
+  string before_day = 2; // ISO date e.g. "2026-05-24"; assignments with day < before_day are returned
+}
+
+message GetOverdueAssignmentsResponse {
+  repeated OverdueAssignment overdue = 1;
+}
+
 message UserChoreDifficulty {
   int64 user_id = 1;
   int64 chore_id = 2;
@@ -161,6 +176,7 @@ service ChoreService {
   rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
   rpc GenerateSchedule(GenerateScheduleRequest) returns (GenerateScheduleResponse);
   rpc GenerateMonthlySchedule(GenerateMonthlyScheduleRequest) returns (GenerateMonthlyScheduleResponse);
+  rpc GetOverdueAssignments(GetOverdueAssignmentsRequest) returns (GetOverdueAssignmentsResponse);
   rpc SetUserChoreDifficulty(SetUserChoreDifficultyRequest) returns (SetUserChoreDifficultyResponse);
   rpc GetMyChoresDifficulty(GetMyChoresDifficultyRequest) returns (GetMyChoresDifficultyResponse);
   rpc CompleteChore(CompleteChoreRequest) returns (CompleteChoreResponse);

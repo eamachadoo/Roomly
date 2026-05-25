@@ -12,14 +12,21 @@ import (
 
 // notify sends a notification, logging any errors without failing the request.
 func (h *GatewayHandler) notify(ctx context.Context, userID int64, notifType, title, body string) {
+	h.notifyWithEntity(ctx, userID, notifType, 0, title, body)
+}
+
+// notifyWithEntity is like notify but links the notification to a specific entity (e.g. an assignment ID)
+// so callers can later check whether one was already sent for that entity (idempotency).
+func (h *GatewayHandler) notifyWithEntity(ctx context.Context, userID int64, notifType string, entityID int64, title, body string) {
 	if h.notificationClient == nil {
 		return
 	}
 	_, err := h.notificationClient.CreateNotification(ctx, &pb.CreateNotificationRequest{
-		UserId: userID,
-		Type:   notifType,
-		Title:  title,
-		Body:   body,
+		UserId:   userID,
+		Type:     notifType,
+		Title:    title,
+		Body:     body,
+		EntityId: entityID,
 	})
 	if err != nil {
 		log.Printf("[NOTIFICATION] failed to create notification for user %d: %v", userID, err)

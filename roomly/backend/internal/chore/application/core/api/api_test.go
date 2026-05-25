@@ -9,11 +9,12 @@ import (
 )
 
 type mockDBPort struct {
-	chores           []domain.Chore
-	schedules        []domain.UserSchedule
-	savedAsgns       []domain.ChoreAssignment
-	existingMonthly  []domain.ChoreAssignment
-	userDifficulties []domain.UserChoreDifficulty
+	chores             []domain.Chore
+	schedules          []domain.UserSchedule
+	savedAsgns         []domain.ChoreAssignment
+	existingMonthly    []domain.ChoreAssignment
+	userDifficulties   []domain.UserChoreDifficulty
+	overdueAssignments []domain.OverdueAssignment
 }
 
 func (m *mockDBPort) SaveUserSchedule(schedule *domain.UserSchedule) error { return nil }
@@ -59,6 +60,9 @@ func (m *mockDBPort) GetUserChoresDifficulty(userID, householdID int64) ([]domai
 }
 func (m *mockDBPort) GetAllUserChoresDifficulty(householdID int64) ([]domain.UserChoreDifficulty, error) {
 	return m.userDifficulties, nil
+}
+func (m *mockDBPort) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
+	return m.overdueAssignments, nil
 }
 
 func TestGenerateSchedule(t *testing.T) {
@@ -453,6 +457,54 @@ func TestGenerateMonthlySchedule_IgnoresWeeklyAndDailyChores(t *testing.T) {
 	}
 	if assignments[0].ChoreID != 3 {
 		t.Errorf("expected monthly chore ID 3, got %d", assignments[0].ChoreID)
+	}
+}
+
+// --- GetOverdueAssignments tests ---
+
+func TestGetOverdueAssignments_EmptyWhenNothingOverdue(t *testing.T) {
+	db := &mockDBPort{}
+	app := api.NewApplication(db)
+
+	overdue, err := app.GetOverdueAssignments(1, time.Date(2026, 5, 24, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(overdue) != 0 {
+		t.Errorf("expected 0 overdue, got %d", len(overdue))
+	}
+}
+
+func TestGetOverdueAssignments_PassesThroughFromDB(t *testing.T) {
+	yesterday := time.Date(2026, 5, 23, 0, 0, 0, 0, time.UTC)
+	db := &mockDBPort{
+		overdueAssignments: []domain.OverdueAssignment{
+			{
+				Assignment: domain.ChoreAssignment{ID: 10, ChoreID: 1, AssignedToUserID: 101, Day: yesterday, Completed: false},
+				ChoreName:  "Take out trash",
+				Difficulty: 2,
+			},
+			{
+				Assignment: domain.ChoreAssignment{ID: 11, ChoreID: 2, AssignedToUserID: 102, Day: yesterday, Completed: false},
+				ChoreName:  "Vacuum",
+				Difficulty: 4,
+			},
+		},
+	}
+	app := api.NewApplication(db)
+
+	overdue, err := app.GetOverdueAssignments(1, time.Date(2026, 5, 24, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(overdue) != 2 {
+		t.Fatalf("expected 2 overdue, got %d", len(overdue))
+	}
+	if overdue[0].ChoreName != "Take out trash" || overdue[0].Difficulty != 2 {
+		t.Errorf("expected first item to carry chore metadata, got %+v", overdue[0])
+	}
+	if overdue[1].Assignment.AssignedToUserID != 102 {
+		t.Errorf("expected second assignment to user 102, got %d", overdue[1].Assignment.AssignedToUserID)
 	}
 }
 

@@ -25,6 +25,7 @@ const (
 	ChoreService_GetSchedule_FullMethodName             = "/chore.v1.ChoreService/GetSchedule"
 	ChoreService_GenerateSchedule_FullMethodName        = "/chore.v1.ChoreService/GenerateSchedule"
 	ChoreService_GenerateMonthlySchedule_FullMethodName = "/chore.v1.ChoreService/GenerateMonthlySchedule"
+	ChoreService_GetOverdueAssignments_FullMethodName   = "/chore.v1.ChoreService/GetOverdueAssignments"
 	ChoreService_SetUserChoreDifficulty_FullMethodName  = "/chore.v1.ChoreService/SetUserChoreDifficulty"
 	ChoreService_GetMyChoresDifficulty_FullMethodName   = "/chore.v1.ChoreService/GetMyChoresDifficulty"
 	ChoreService_CompleteChore_FullMethodName           = "/chore.v1.ChoreService/CompleteChore"
@@ -43,6 +44,7 @@ type ChoreServiceClient interface {
 	GetSchedule(ctx context.Context, in *GetScheduleRequest, opts ...grpc.CallOption) (*GetScheduleResponse, error)
 	GenerateSchedule(ctx context.Context, in *GenerateScheduleRequest, opts ...grpc.CallOption) (*GenerateScheduleResponse, error)
 	GenerateMonthlySchedule(ctx context.Context, in *GenerateMonthlyScheduleRequest, opts ...grpc.CallOption) (*GenerateMonthlyScheduleResponse, error)
+	GetOverdueAssignments(ctx context.Context, in *GetOverdueAssignmentsRequest, opts ...grpc.CallOption) (*GetOverdueAssignmentsResponse, error)
 	SetUserChoreDifficulty(ctx context.Context, in *SetUserChoreDifficultyRequest, opts ...grpc.CallOption) (*SetUserChoreDifficultyResponse, error)
 	GetMyChoresDifficulty(ctx context.Context, in *GetMyChoresDifficultyRequest, opts ...grpc.CallOption) (*GetMyChoresDifficultyResponse, error)
 	CompleteChore(ctx context.Context, in *CompleteChoreRequest, opts ...grpc.CallOption) (*CompleteChoreResponse, error)
@@ -119,6 +121,16 @@ func (c *choreServiceClient) GenerateMonthlySchedule(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *choreServiceClient) GetOverdueAssignments(ctx context.Context, in *GetOverdueAssignmentsRequest, opts ...grpc.CallOption) (*GetOverdueAssignmentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOverdueAssignmentsResponse)
+	err := c.cc.Invoke(ctx, ChoreService_GetOverdueAssignments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *choreServiceClient) SetUserChoreDifficulty(ctx context.Context, in *SetUserChoreDifficultyRequest, opts ...grpc.CallOption) (*SetUserChoreDifficultyResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SetUserChoreDifficultyResponse)
@@ -189,6 +201,7 @@ type ChoreServiceServer interface {
 	GetSchedule(context.Context, *GetScheduleRequest) (*GetScheduleResponse, error)
 	GenerateSchedule(context.Context, *GenerateScheduleRequest) (*GenerateScheduleResponse, error)
 	GenerateMonthlySchedule(context.Context, *GenerateMonthlyScheduleRequest) (*GenerateMonthlyScheduleResponse, error)
+	GetOverdueAssignments(context.Context, *GetOverdueAssignmentsRequest) (*GetOverdueAssignmentsResponse, error)
 	SetUserChoreDifficulty(context.Context, *SetUserChoreDifficultyRequest) (*SetUserChoreDifficultyResponse, error)
 	GetMyChoresDifficulty(context.Context, *GetMyChoresDifficultyRequest) (*GetMyChoresDifficultyResponse, error)
 	CompleteChore(context.Context, *CompleteChoreRequest) (*CompleteChoreResponse, error)
@@ -222,6 +235,9 @@ func (UnimplementedChoreServiceServer) GenerateSchedule(context.Context, *Genera
 }
 func (UnimplementedChoreServiceServer) GenerateMonthlySchedule(context.Context, *GenerateMonthlyScheduleRequest) (*GenerateMonthlyScheduleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GenerateMonthlySchedule not implemented")
+}
+func (UnimplementedChoreServiceServer) GetOverdueAssignments(context.Context, *GetOverdueAssignmentsRequest) (*GetOverdueAssignmentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOverdueAssignments not implemented")
 }
 func (UnimplementedChoreServiceServer) SetUserChoreDifficulty(context.Context, *SetUserChoreDifficultyRequest) (*SetUserChoreDifficultyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetUserChoreDifficulty not implemented")
@@ -370,6 +386,24 @@ func _ChoreService_GenerateMonthlySchedule_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ChoreService_GetOverdueAssignments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOverdueAssignmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChoreServiceServer).GetOverdueAssignments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChoreService_GetOverdueAssignments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChoreServiceServer).GetOverdueAssignments(ctx, req.(*GetOverdueAssignmentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ChoreService_SetUserChoreDifficulty_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SetUserChoreDifficultyRequest)
 	if err := dec(in); err != nil {
@@ -508,6 +542,10 @@ var ChoreService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GenerateMonthlySchedule",
 			Handler:    _ChoreService_GenerateMonthlySchedule_Handler,
+		},
+		{
+			MethodName: "GetOverdueAssignments",
+			Handler:    _ChoreService_GetOverdueAssignments_Handler,
 		},
 		{
 			MethodName: "SetUserChoreDifficulty",

@@ -111,6 +111,7 @@ func main() {
 				householdScope.GET("/chores", h.GetHouseholdChores)
 				householdScope.GET("/chores/schedule", h.GetSchedule)
 				householdScope.POST("/chores/schedule/generate", h.GenerateSchedule)
+				householdScope.POST("/chores/check-overdue", h.CheckOverdueChores)
 				householdScope.POST("/chores/availability", h.SetUserAvailability)
 				householdScope.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
 				householdScope.POST("/chores/assignments/:assignment_id/uncomplete", h.UncompleteChore)

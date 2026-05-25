@@ -25,11 +25,12 @@ type Notification struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"` // "chore_assigned", "chore_completed", "expense_added", "household_invite"
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"` // "chore_assigned", "chore_completed", "chore_overdue", "expense_added", "household_invite"
 	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
 	Body          string                 `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
 	Read          bool                   `protobuf:"varint,6,opt,name=read,proto3" json:"read,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	EntityId      int64                  `protobuf:"varint,8,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"` // 0 = not linked to a specific entity
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -113,12 +114,20 @@ func (x *Notification) GetCreatedAt() string {
 	return ""
 }
 
+func (x *Notification) GetEntityId() int64 {
+	if x != nil {
+		return x.EntityId
+	}
+	return 0
+}
+
 type CreateNotificationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Type          string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
 	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	Body          string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
+	EntityId      int64                  `protobuf:"varint,5,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"` // optional, defaults to 0
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -181,6 +190,125 @@ func (x *CreateNotificationRequest) GetBody() string {
 	return ""
 }
 
+func (x *CreateNotificationRequest) GetEntityId() int64 {
+	if x != nil {
+		return x.EntityId
+	}
+	return 0
+}
+
+type GetByTypeAndEntityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Type          string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	EntityId      int64                  `protobuf:"varint,3,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	Since         string                 `protobuf:"bytes,4,opt,name=since,proto3" json:"since,omitempty"` // RFC3339 timestamp; notifications created at/after this time
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetByTypeAndEntityRequest) Reset() {
+	*x = GetByTypeAndEntityRequest{}
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetByTypeAndEntityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetByTypeAndEntityRequest) ProtoMessage() {}
+
+func (x *GetByTypeAndEntityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetByTypeAndEntityRequest.ProtoReflect.Descriptor instead.
+func (*GetByTypeAndEntityRequest) Descriptor() ([]byte, []int) {
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetByTypeAndEntityRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GetByTypeAndEntityRequest) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *GetByTypeAndEntityRequest) GetEntityId() int64 {
+	if x != nil {
+		return x.EntityId
+	}
+	return 0
+}
+
+func (x *GetByTypeAndEntityRequest) GetSince() string {
+	if x != nil {
+		return x.Since
+	}
+	return ""
+}
+
+type GetByTypeAndEntityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Notifications []*Notification        `protobuf:"bytes,1,rep,name=notifications,proto3" json:"notifications,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetByTypeAndEntityResponse) Reset() {
+	*x = GetByTypeAndEntityResponse{}
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetByTypeAndEntityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetByTypeAndEntityResponse) ProtoMessage() {}
+
+func (x *GetByTypeAndEntityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetByTypeAndEntityResponse.ProtoReflect.Descriptor instead.
+func (*GetByTypeAndEntityResponse) Descriptor() ([]byte, []int) {
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetByTypeAndEntityResponse) GetNotifications() []*Notification {
+	if x != nil {
+		return x.Notifications
+	}
+	return nil
+}
+
 type CreateNotificationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Notification  *Notification          `protobuf:"bytes,1,opt,name=notification,proto3" json:"notification,omitempty"`
@@ -190,7 +318,7 @@ type CreateNotificationResponse struct {
 
 func (x *CreateNotificationResponse) Reset() {
 	*x = CreateNotificationResponse{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[2]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -202,7 +330,7 @@ func (x *CreateNotificationResponse) String() string {
 func (*CreateNotificationResponse) ProtoMessage() {}
 
 func (x *CreateNotificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[2]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -215,7 +343,7 @@ func (x *CreateNotificationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateNotificationResponse.ProtoReflect.Descriptor instead.
 func (*CreateNotificationResponse) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{2}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateNotificationResponse) GetNotification() *Notification {
@@ -235,7 +363,7 @@ type GetUserNotificationsRequest struct {
 
 func (x *GetUserNotificationsRequest) Reset() {
 	*x = GetUserNotificationsRequest{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[3]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -247,7 +375,7 @@ func (x *GetUserNotificationsRequest) String() string {
 func (*GetUserNotificationsRequest) ProtoMessage() {}
 
 func (x *GetUserNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[3]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -260,7 +388,7 @@ func (x *GetUserNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*GetUserNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{3}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetUserNotificationsRequest) GetUserId() int64 {
@@ -286,7 +414,7 @@ type GetUserNotificationsResponse struct {
 
 func (x *GetUserNotificationsResponse) Reset() {
 	*x = GetUserNotificationsResponse{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[4]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -298,7 +426,7 @@ func (x *GetUserNotificationsResponse) String() string {
 func (*GetUserNotificationsResponse) ProtoMessage() {}
 
 func (x *GetUserNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[4]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -311,7 +439,7 @@ func (x *GetUserNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*GetUserNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{4}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetUserNotificationsResponse) GetNotifications() []*Notification {
@@ -331,7 +459,7 @@ type MarkAsReadRequest struct {
 
 func (x *MarkAsReadRequest) Reset() {
 	*x = MarkAsReadRequest{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[5]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +471,7 @@ func (x *MarkAsReadRequest) String() string {
 func (*MarkAsReadRequest) ProtoMessage() {}
 
 func (x *MarkAsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[5]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,7 +484,7 @@ func (x *MarkAsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkAsReadRequest) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{5}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MarkAsReadRequest) GetNotificationId() int64 {
@@ -382,7 +510,7 @@ type MarkAsReadResponse struct {
 
 func (x *MarkAsReadResponse) Reset() {
 	*x = MarkAsReadResponse{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[6]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -394,7 +522,7 @@ func (x *MarkAsReadResponse) String() string {
 func (*MarkAsReadResponse) ProtoMessage() {}
 
 func (x *MarkAsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[6]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -407,7 +535,7 @@ func (x *MarkAsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkAsReadResponse) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{6}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MarkAsReadResponse) GetSuccess() bool {
@@ -426,7 +554,7 @@ type MarkAllAsReadRequest struct {
 
 func (x *MarkAllAsReadRequest) Reset() {
 	*x = MarkAllAsReadRequest{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[7]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -438,7 +566,7 @@ func (x *MarkAllAsReadRequest) String() string {
 func (*MarkAllAsReadRequest) ProtoMessage() {}
 
 func (x *MarkAllAsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[7]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -451,7 +579,7 @@ func (x *MarkAllAsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAllAsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkAllAsReadRequest) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{7}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *MarkAllAsReadRequest) GetUserId() int64 {
@@ -470,7 +598,7 @@ type MarkAllAsReadResponse struct {
 
 func (x *MarkAllAsReadResponse) Reset() {
 	*x = MarkAllAsReadResponse{}
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[8]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -482,7 +610,7 @@ func (x *MarkAllAsReadResponse) String() string {
 func (*MarkAllAsReadResponse) ProtoMessage() {}
 
 func (x *MarkAllAsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notification_v1_notification_proto_msgTypes[8]
+	mi := &file_proto_notification_v1_notification_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -495,7 +623,7 @@ func (x *MarkAllAsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAllAsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkAllAsReadResponse) Descriptor() ([]byte, []int) {
-	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{8}
+	return file_proto_notification_v1_notification_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *MarkAllAsReadResponse) GetSuccess() bool {
@@ -509,7 +637,7 @@ var File_proto_notification_v1_notification_proto protoreflect.FileDescriptor
 
 const file_proto_notification_v1_notification_proto_rawDesc = "" +
 	"\n" +
-	"(proto/notification/v1/notification.proto\x12\x0fnotification.v1\"\xa8\x01\n" +
+	"(proto/notification/v1/notification.proto\x12\x0fnotification.v1\"\xc5\x01\n" +
 	"\fNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
@@ -518,12 +646,21 @@ const file_proto_notification_v1_notification_proto_rawDesc = "" +
 	"\x04body\x18\x05 \x01(\tR\x04body\x12\x12\n" +
 	"\x04read\x18\x06 \x01(\bR\x04read\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\a \x01(\tR\tcreatedAt\"r\n" +
+	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1b\n" +
+	"\tentity_id\x18\b \x01(\x03R\bentityId\"\x8f\x01\n" +
 	"\x19CreateNotificationRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12\x12\n" +
-	"\x04body\x18\x04 \x01(\tR\x04body\"_\n" +
+	"\x04body\x18\x04 \x01(\tR\x04body\x12\x1b\n" +
+	"\tentity_id\x18\x05 \x01(\x03R\bentityId\"{\n" +
+	"\x19GetByTypeAndEntityRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x12\n" +
+	"\x04type\x18\x02 \x01(\tR\x04type\x12\x1b\n" +
+	"\tentity_id\x18\x03 \x01(\x03R\bentityId\x12\x14\n" +
+	"\x05since\x18\x04 \x01(\tR\x05since\"a\n" +
+	"\x1aGetByTypeAndEntityResponse\x12C\n" +
+	"\rnotifications\x18\x01 \x03(\v2\x1d.notification.v1.NotificationR\rnotifications\"_\n" +
 	"\x1aCreateNotificationResponse\x12A\n" +
 	"\fnotification\x18\x01 \x01(\v2\x1d.notification.v1.NotificationR\fnotification\"W\n" +
 	"\x1bGetUserNotificationsRequest\x12\x17\n" +
@@ -540,10 +677,11 @@ const file_proto_notification_v1_notification_proto_rawDesc = "" +
 	"\x14MarkAllAsReadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"1\n" +
 	"\x15MarkAllAsReadResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xb0\x03\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\x9f\x04\n" +
 	"\x13NotificationService\x12m\n" +
 	"\x12CreateNotification\x12*.notification.v1.CreateNotificationRequest\x1a+.notification.v1.CreateNotificationResponse\x12s\n" +
-	"\x14GetUserNotifications\x12,.notification.v1.GetUserNotificationsRequest\x1a-.notification.v1.GetUserNotificationsResponse\x12U\n" +
+	"\x14GetUserNotifications\x12,.notification.v1.GetUserNotificationsRequest\x1a-.notification.v1.GetUserNotificationsResponse\x12m\n" +
+	"\x12GetByTypeAndEntity\x12*.notification.v1.GetByTypeAndEntityRequest\x1a+.notification.v1.GetByTypeAndEntityResponse\x12U\n" +
 	"\n" +
 	"MarkAsRead\x12\".notification.v1.MarkAsReadRequest\x1a#.notification.v1.MarkAsReadResponse\x12^\n" +
 	"\rMarkAllAsRead\x12%.notification.v1.MarkAllAsReadRequest\x1a&.notification.v1.MarkAllAsReadResponseBSZQgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1;notificationv1b\x06proto3"
@@ -560,34 +698,39 @@ func file_proto_notification_v1_notification_proto_rawDescGZIP() []byte {
 	return file_proto_notification_v1_notification_proto_rawDescData
 }
 
-var file_proto_notification_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_proto_notification_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_proto_notification_v1_notification_proto_goTypes = []any{
 	(*Notification)(nil),                 // 0: notification.v1.Notification
 	(*CreateNotificationRequest)(nil),    // 1: notification.v1.CreateNotificationRequest
-	(*CreateNotificationResponse)(nil),   // 2: notification.v1.CreateNotificationResponse
-	(*GetUserNotificationsRequest)(nil),  // 3: notification.v1.GetUserNotificationsRequest
-	(*GetUserNotificationsResponse)(nil), // 4: notification.v1.GetUserNotificationsResponse
-	(*MarkAsReadRequest)(nil),            // 5: notification.v1.MarkAsReadRequest
-	(*MarkAsReadResponse)(nil),           // 6: notification.v1.MarkAsReadResponse
-	(*MarkAllAsReadRequest)(nil),         // 7: notification.v1.MarkAllAsReadRequest
-	(*MarkAllAsReadResponse)(nil),        // 8: notification.v1.MarkAllAsReadResponse
+	(*GetByTypeAndEntityRequest)(nil),    // 2: notification.v1.GetByTypeAndEntityRequest
+	(*GetByTypeAndEntityResponse)(nil),   // 3: notification.v1.GetByTypeAndEntityResponse
+	(*CreateNotificationResponse)(nil),   // 4: notification.v1.CreateNotificationResponse
+	(*GetUserNotificationsRequest)(nil),  // 5: notification.v1.GetUserNotificationsRequest
+	(*GetUserNotificationsResponse)(nil), // 6: notification.v1.GetUserNotificationsResponse
+	(*MarkAsReadRequest)(nil),            // 7: notification.v1.MarkAsReadRequest
+	(*MarkAsReadResponse)(nil),           // 8: notification.v1.MarkAsReadResponse
+	(*MarkAllAsReadRequest)(nil),         // 9: notification.v1.MarkAllAsReadRequest
+	(*MarkAllAsReadResponse)(nil),        // 10: notification.v1.MarkAllAsReadResponse
 }
 var file_proto_notification_v1_notification_proto_depIdxs = []int32{
-	0, // 0: notification.v1.CreateNotificationResponse.notification:type_name -> notification.v1.Notification
-	0, // 1: notification.v1.GetUserNotificationsResponse.notifications:type_name -> notification.v1.Notification
-	1, // 2: notification.v1.NotificationService.CreateNotification:input_type -> notification.v1.CreateNotificationRequest
-	3, // 3: notification.v1.NotificationService.GetUserNotifications:input_type -> notification.v1.GetUserNotificationsRequest
-	5, // 4: notification.v1.NotificationService.MarkAsRead:input_type -> notification.v1.MarkAsReadRequest
-	7, // 5: notification.v1.NotificationService.MarkAllAsRead:input_type -> notification.v1.MarkAllAsReadRequest
-	2, // 6: notification.v1.NotificationService.CreateNotification:output_type -> notification.v1.CreateNotificationResponse
-	4, // 7: notification.v1.NotificationService.GetUserNotifications:output_type -> notification.v1.GetUserNotificationsResponse
-	6, // 8: notification.v1.NotificationService.MarkAsRead:output_type -> notification.v1.MarkAsReadResponse
-	8, // 9: notification.v1.NotificationService.MarkAllAsRead:output_type -> notification.v1.MarkAllAsReadResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: notification.v1.GetByTypeAndEntityResponse.notifications:type_name -> notification.v1.Notification
+	0,  // 1: notification.v1.CreateNotificationResponse.notification:type_name -> notification.v1.Notification
+	0,  // 2: notification.v1.GetUserNotificationsResponse.notifications:type_name -> notification.v1.Notification
+	1,  // 3: notification.v1.NotificationService.CreateNotification:input_type -> notification.v1.CreateNotificationRequest
+	5,  // 4: notification.v1.NotificationService.GetUserNotifications:input_type -> notification.v1.GetUserNotificationsRequest
+	2,  // 5: notification.v1.NotificationService.GetByTypeAndEntity:input_type -> notification.v1.GetByTypeAndEntityRequest
+	7,  // 6: notification.v1.NotificationService.MarkAsRead:input_type -> notification.v1.MarkAsReadRequest
+	9,  // 7: notification.v1.NotificationService.MarkAllAsRead:input_type -> notification.v1.MarkAllAsReadRequest
+	4,  // 8: notification.v1.NotificationService.CreateNotification:output_type -> notification.v1.CreateNotificationResponse
+	6,  // 9: notification.v1.NotificationService.GetUserNotifications:output_type -> notification.v1.GetUserNotificationsResponse
+	3,  // 10: notification.v1.NotificationService.GetByTypeAndEntity:output_type -> notification.v1.GetByTypeAndEntityResponse
+	8,  // 11: notification.v1.NotificationService.MarkAsRead:output_type -> notification.v1.MarkAsReadResponse
+	10, // 12: notification.v1.NotificationService.MarkAllAsRead:output_type -> notification.v1.MarkAllAsReadResponse
+	8,  // [8:13] is the sub-list for method output_type
+	3,  // [3:8] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_proto_notification_v1_notification_proto_init() }
@@ -601,7 +744,7 @@ func file_proto_notification_v1_notification_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_notification_v1_notification_proto_rawDesc), len(file_proto_notification_v1_notification_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
