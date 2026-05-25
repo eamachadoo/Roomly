@@ -15,6 +15,6 @@ type DBPort interface {
 	DeleteUncompletedMonthlyAssignments(householdID int64, year int, month int) error
 	CompleteChore(assignmentID int64, userID int64) error
 	UncompleteChore(assignmentID int64, userID int64) error
-	UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error)
+	UpdateChore(id int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error)
 	DeleteChore(id int64) error
 }

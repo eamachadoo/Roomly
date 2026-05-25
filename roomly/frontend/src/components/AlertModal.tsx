@@ -32,7 +32,7 @@ export default function AlertModal({ visible, title, message, onClose, onConfirm
                                 <Text style={styles.cancelButtonText}>Cancel</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
-                                style={[styles.button, confirmDanger && styles.buttonDanger]}
+                                style={[styles.button, styles.buttonFlex, confirmDanger && styles.buttonDanger]}
                                 onPress={() => { onConfirm(); onClose(); }}
                             >
                                 <Text style={styles.buttonText}>{confirmLabel}</Text>
@@ -92,13 +92,18 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     button: {
-        flex: 1,
+        width: '100%',
         marginTop: 8,
         paddingVertical: 10,
         paddingHorizontal: 32,
         backgroundColor: Colors.tint_dark,
         borderRadius: 8,
         alignItems: 'center',
+    },
+    buttonFlex: {
+        flex: 1,
+        width: undefined,
+        marginTop: 0,
     },
     buttonDanger: {
         backgroundColor: Colors.error,

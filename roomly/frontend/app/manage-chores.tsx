@@ -12,21 +12,6 @@ import { choreApi, Chore } from '../src/api/chore';
 import { useHousehold } from '../src/context/HouseholdContext';
 import AlertModal from '../src/components/AlertModal';
 
-function DifficultyDots({ value }: { value: number }) {
-    return (
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-            {[1, 2, 3, 4, 5].map(d => (
-                <View
-                    key={d}
-                    style={{
-                        width: 7, height: 7, borderRadius: 3.5,
-                        backgroundColor: d <= value ? Colors.tint_dark : Colors.background_dark,
-                    }}
-                />
-            ))}
-        </View>
-    );
-}
 
 export default function ManageChoresScreen() {
     const router = useRouter();
@@ -39,8 +24,10 @@ export default function ManageChoresScreen() {
         name: string;
         description: string;
         difficulty: number;
+        frequency: string;
+        timesPerPeriod: number;
         editId: number | null;
-    }>({ visible: false, name: '', description: '', difficulty: 2, editId: null });
+    }>({ visible: false, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editId: null });
     const [savingChore, setSavingChore] = useState(false);
     const [deletingChore, setDeletingChore] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
@@ -60,10 +47,10 @@ export default function ManageChoresScreen() {
     }, [focusedHousehold]);
 
     const openAddChore = () =>
-        setChoreModal({ visible: true, name: '', description: '', difficulty: 2, editId: null });
+        setChoreModal({ visible: true, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editId: null });
 
     const openEditChore = (chore: Chore) =>
-        setChoreModal({ visible: true, name: chore.name, description: chore.description ?? '', difficulty: chore.difficulty, editId: chore.id });
+        setChoreModal({ visible: true, name: chore.name, description: chore.description ?? '', difficulty: chore.difficulty, frequency: chore.frequency || 'WEEKLY', timesPerPeriod: chore.times_per_period || 1, editId: chore.id });
 
     const handleSaveChore = async () => {
         if (!choreModal.name.trim()) {
@@ -77,12 +64,12 @@ export default function ManageChoresScreen() {
         try {
             if (choreModal.editId === null) {
                 const created = await choreApi.createChore(
-                    focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim()
+                    focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod
                 );
                 setChores(prev => [...prev, created]);
             } else {
                 const updated = await choreApi.updateChore(
-                    focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim()
+                    focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod
                 );
                 setChores(prev => prev.map(c => c.id === choreModal.editId ? updated : c));
             }
@@ -151,7 +138,11 @@ export default function ManageChoresScreen() {
                                 {!!chore.description && (
                                     <Text style={styles.choreDesc} numberOfLines={1}>{chore.description}</Text>
                                 )}
-                                <DifficultyDots value={chore.difficulty} />
+                                <Text style={styles.choreFreq}>
+                                    {chore.frequency === 'DAILY' ? 'Daily' :
+                                     chore.frequency === 'MONTHLY' ? 'Monthly' :
+                                     chore.times_per_period === 1 ? 'Weekly' : `${chore.times_per_period}× per week`}
+                                </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
                         </TouchableOpacity>
@@ -179,7 +170,7 @@ export default function ManageChoresScreen() {
 
                         <Text style={styles.modalLabel}>Name</Text>
                         <TextInput
-                            style={[AuthStyles.input, { marginBottom: 16 }]}
+                            style={[AuthStyles.input, styles.modalInput, { marginBottom: 16 }]}
                             placeholder="Chore name..."
                             value={choreModal.name}
                             onChangeText={v => setChoreModal(m => ({ ...m, name: v }))}
@@ -191,7 +182,7 @@ export default function ManageChoresScreen() {
                             Description <Text style={styles.modalLabelOptional}>(optional)</Text>
                         </Text>
                         <TextInput
-                            style={[AuthStyles.input, styles.descInput, { marginBottom: 20 }]}
+                            style={[AuthStyles.input, styles.modalInput, styles.descInput, { marginBottom: 20 }]}
                             placeholder="Add a note..."
                             value={choreModal.description}
                             onChangeText={v => setChoreModal(m => ({ ...m, description: v }))}
@@ -200,22 +191,45 @@ export default function ManageChoresScreen() {
                             maxLength={200}
                         />
 
-                        <Text style={styles.modalLabel}>Difficulty</Text>
-                        <View style={styles.diffRow}>
-                            {[1, 2, 3, 4, 5].map(d => (
+                        <Text style={styles.modalLabel}>Frequency</Text>
+                        <View style={styles.freqRow}>
+                            {(['DAILY', 'WEEKLY', 'MONTHLY'] as const).map(f => (
                                 <TouchableOpacity
-                                    key={d}
-                                    onPress={() => setChoreModal(m => ({ ...m, difficulty: d }))}
-                                    style={{ padding: 2 }}
+                                    key={f}
+                                    style={[styles.freqPill, choreModal.frequency === f && styles.freqPillActive]}
+                                    onPress={() => setChoreModal(m => ({
+                                        ...m,
+                                        frequency: f,
+                                        timesPerPeriod: f === 'WEEKLY' ? m.timesPerPeriod : 1,
+                                    }))}
+                                    activeOpacity={0.7}
                                 >
-                                    <Ionicons
-                                        name={d <= choreModal.difficulty ? 'star' : 'star-outline'}
-                                        size={30}
-                                        color={Colors.tint_dark}
-                                    />
+                                    <Text style={[styles.freqPillText, choreModal.frequency === f && styles.freqPillTextActive]}>
+                                        {f.charAt(0) + f.slice(1).toLowerCase()}
+                                    </Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
+
+                        {choreModal.frequency === 'WEEKLY' && (
+                            <>
+                                <Text style={[styles.modalLabel, { marginTop: 16 }]}>Times per week</Text>
+                                <View style={styles.timesRow}>
+                                    {[1, 2, 3, 4, 5, 6, 7].map(n => (
+                                        <TouchableOpacity
+                                            key={n}
+                                            style={[styles.timesPill, choreModal.timesPerPeriod === n && styles.timesPillActive]}
+                                            onPress={() => setChoreModal(m => ({ ...m, timesPerPeriod: n }))}
+                                            activeOpacity={0.7}
+                                        >
+                                            <Text style={[styles.timesPillText, choreModal.timesPerPeriod === n && styles.timesPillTextActive]}>
+                                                {n}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+                            </>
+                        )}
 
                         <TouchableOpacity
                             style={[AuthStyles.loginButton, { marginTop: 24 }]}
@@ -321,6 +335,7 @@ const styles = StyleSheet.create({
     choreInfo: { flex: 1, gap: 4 },
     choreName: { fontSize: 14, fontWeight: '600', color: Colors.text },
     choreDesc: { fontSize: 12, color: Colors.tabIconDefault },
+    choreFreq: { fontSize: 11, color: Colors.tint_dark, fontWeight: '500' },
     modalOverlay: {
         flex: 1,
         backgroundColor: 'rgba(0,0,0,0.5)',
@@ -328,7 +343,7 @@ const styles = StyleSheet.create({
         padding: 28,
     },
     modalCard: {
-        backgroundColor: Colors.background_light,
+        backgroundColor: Colors.background,
         borderRadius: 20,
         padding: 24,
         shadowColor: '#000',
@@ -336,6 +351,15 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.15,
         shadowRadius: 12,
         elevation: 8,
+    },
+    modalInput: {
+        backgroundColor: Colors.background_light,
+        borderWidth: 0,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.08,
+        shadowRadius: 4,
+        elevation: 2,
     },
     modalTitle: {
         fontFamily: Fonts.sifonn,
@@ -346,7 +370,16 @@ const styles = StyleSheet.create({
     modalLabel: { fontSize: 14, fontWeight: '600', color: Colors.text, marginBottom: 8 },
     modalLabelOptional: { fontSize: 12, fontWeight: '400', color: Colors.tabIconDefault },
     descInput: { height: 70, textAlignVertical: 'top', paddingTop: 12 },
-    diffRow: { flexDirection: 'row', gap: 6 },
+    freqRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+    freqPill: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center', backgroundColor: Colors.background_dark },
+    freqPillActive: { backgroundColor: Colors.tint_dark },
+    freqPillText: { fontSize: 13, fontWeight: '600', color: Colors.tabIconDefault },
+    freqPillTextActive: { color: Colors.background_light },
+    timesRow: { flexDirection: 'row', gap: 6 },
+    timesPill: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center', backgroundColor: Colors.background_dark },
+    timesPillActive: { backgroundColor: Colors.tint_dark },
+    timesPillText: { fontSize: 13, fontWeight: '600', color: Colors.tabIconDefault },
+    timesPillTextActive: { color: Colors.background_light },
     deleteButton: {
         flexDirection: 'row',
         alignItems: 'center',

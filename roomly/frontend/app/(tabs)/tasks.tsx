@@ -1,12 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    View, Text, ScrollView, StyleSheet, ActivityIndicator,
-    TouchableOpacity, LayoutAnimation, Platform, UIManager,
+    Animated, View, Text, ScrollView, StyleSheet, ActivityIndicator,
+    TouchableOpacity, Pressable,
 } from 'react-native';
-
-if (Platform.OS === 'android') {
-    UIManager.setLayoutAnimationEnabledExperimental?.(true);
-}
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
@@ -26,13 +23,27 @@ function getCurrentWeek(): string {
     return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
+function getToday(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getDayLabel(day: string, today: string): string {
+    if (!day) return 'This Week';
+    if (day === today) return 'Today';
+    const todayMs = new Date(today + 'T00:00:00').getTime();
+    const diff = Math.round((new Date(day + 'T00:00:00').getTime() - todayMs) / 86400000);
+    if (diff === 1) return 'Tomorrow';
+    return new Date(day + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+}
+
 interface TaskItem {
     assignmentId: number;
     choreId: number;
     name: string;
     description: string;
-    difficulty: number;
     completed: boolean;
+    day: string;
 }
 
 interface MemberTaskGroup {
@@ -54,19 +65,57 @@ function MemberAvatar({ member }: { member: HouseholdMember }) {
     );
 }
 
-function DifficultyDots({ value }: { value: number }) {
+function TaskCard({ task, completing, onToggle }: {
+    task: TaskItem;
+    completing: number | null;
+    onToggle: (task: TaskItem) => void;
+}) {
+    const done = task.completed;
+    const isCompleting = completing === task.assignmentId && !done;
+    const isUncompleting = completing === task.assignmentId && done;
+    const cardScale = useRef(new Animated.Value(1)).current;
+    const btnScale = useRef(new Animated.Value(1)).current;
+
+    const handlePress = () => {
+        Animated.sequence([
+            Animated.spring(cardScale, { toValue: 0.96, useNativeDriver: true, speed: 60, bounciness: 0 }),
+            Animated.spring(cardScale, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 10 }),
+        ]).start();
+        if (!done) {
+            Animated.sequence([
+                Animated.spring(btnScale, { toValue: 1.4, useNativeDriver: true, speed: 60, bounciness: 0 }),
+                Animated.spring(btnScale, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 12 }),
+            ]).start();
+        }
+        onToggle(task);
+    };
+
+    const showDone = done || isCompleting;
+
     return (
-        <View style={{ flexDirection: 'row', gap: 3 }}>
-            {[1, 2, 3, 4, 5].map(d => (
-                <View
-                    key={d}
-                    style={{
-                        width: 6, height: 6, borderRadius: 3,
-                        backgroundColor: d <= value ? Colors.tint_dark : Colors.background_dark,
-                    }}
-                />
-            ))}
-        </View>
+        <Pressable onPress={handlePress} disabled={completing === task.assignmentId}>
+            <Animated.View style={[styles.taskCard, { transform: [{ scale: cardScale }] }]}>
+                <View style={[styles.taskIcon, showDone && styles.taskIconDone]}>
+                    <Ionicons name="construct-outline" size={18} color={showDone ? Colors.tabIconDefault : Colors.tint_dark} />
+                </View>
+                <View style={styles.taskInfo}>
+                    <Text style={[styles.taskName, showDone && styles.taskNameDone]}>{task.name}</Text>
+                    {!!task.description && (
+                        <Text style={styles.taskDesc} numberOfLines={1}>{task.description}</Text>
+                    )}
+                </View>
+                <Animated.View style={[
+                    showDone ? styles.completeBtnDone : styles.completeBtn,
+                    { transform: [{ scale: btnScale }] },
+                ]}>
+                    {isUncompleting
+                        ? <ActivityIndicator size="small" color={Colors.success} />
+                        : showDone
+                        ? <Ionicons name="checkmark-sharp" size={22} color={Colors.success} />
+                        : null}
+                </Animated.View>
+            </Animated.View>
+        </Pressable>
     );
 }
 
@@ -76,13 +125,13 @@ type Filter = 'today' | 'weekly';
 
 export default function TasksScreen() {
     const { focusedHousehold } = useHousehold();
+    const insets = useSafeAreaInsets();
     const [filter, setFilter] = useState<Filter>('today');
     const [tasks, setTasks] = useState<TaskItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [completing, setCompleting] = useState<number | null>(null);
     const [memberGroups, setMemberGroups] = useState<MemberTaskGroup[]>([]);
-    const sortTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const load = useCallback(async () => {
         const token = await AsyncStorage.getItem('token');
@@ -121,8 +170,8 @@ export default function TasksScreen() {
                             choreId: a.chore_id,
                             name: chore.name,
                             description: chore.description,
-                            difficulty: chore.difficulty,
                             completed: a.completed,
+                            day: a.day ?? '',
                         };
                     })
                     .filter((t): t is TaskItem => t !== null)
@@ -164,24 +213,31 @@ export default function TasksScreen() {
                 await choreApi.uncompleteAssignment(focusedHousehold.id, task.assignmentId, token);
             } else {
                 await choreApi.completeAssignment(focusedHousehold.id, task.assignmentId, token);
+                await new Promise(r => setTimeout(r, 500));
             }
-            // Flip the flag immediately so the checkmark/strikethrough appears in place.
             setTasks(prev =>
-                prev.map(t => t.assignmentId === task.assignmentId ? { ...t, completed: !t.completed } : t),
+                prev
+                    .map(t => t.assignmentId === task.assignmentId ? { ...t, completed: !t.completed } : t)
+                    .sort((a, b) => Number(a.completed) - Number(b.completed)),
             );
-            // Re-sort after a short delay so the card visibly settles before moving.
-            if (sortTimerRef.current) clearTimeout(sortTimerRef.current);
-            sortTimerRef.current = setTimeout(() => {
-                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                setTasks(prev => [...prev].sort((a, b) => Number(a.completed) - Number(b.completed)));
-            }, 700);
         } finally {
             setCompleting(null);
         }
     };
 
-    const incompleteTasks = tasks.filter(t => !t.completed);
-    const completedTasks = tasks.filter(t => t.completed);
+    const today = getToday();
+    const visibleTasks = filter === 'today'
+        ? tasks.filter(t => !t.day || t.day === today)
+        : tasks;
+    const incompleteTasks = visibleTasks.filter(t => !t.completed);
+    const completedTasks = visibleTasks.filter(t => t.completed);
+
+    const sortedDays = [...new Set(visibleTasks.map(t => t.day))]
+        .sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b));
+    const tasksByDay = sortedDays.reduce<Record<string, TaskItem[]>>((acc, day) => {
+        acc[day] = visibleTasks.filter(t => t.day === day);
+        return acc;
+    }, {});
 
     // ── render ──
     return (
@@ -220,7 +276,11 @@ export default function TasksScreen() {
                     <Text style={styles.errorSub}>{loadError}</Text>
                 </View>
             ) : (
-                <ScrollView contentContainerStyle={styles.content}>
+                <ScrollView
+                    style={styles.scroll}
+                    contentContainerStyle={[styles.content, { paddingBottom: 55 + insets.bottom + 16 }]}
+                    overScrollMode="never"
+                >
 
                     {/* ── My Tasks container ── */}
                     <View style={styles.section}>
@@ -231,35 +291,37 @@ export default function TasksScreen() {
                                 <Ionicons name="checkmark-done-outline" size={36} color={Colors.background_dark} />
                                 <Text style={styles.emptyText}>No tasks this week</Text>
                             </View>
+                        ) : filter === 'weekly' ? (
+                            sortedDays.map(day => {
+                                const dayTasks = tasksByDay[day];
+                                const dayIncomplete = dayTasks.filter(t => !t.completed);
+                                const dayCompleted = dayTasks.filter(t => t.completed);
+                                return (
+                                    <View key={day || 'unscheduled'} style={styles.dayGroup}>
+                                        <Text style={styles.dayLabel}>{getDayLabel(day, today)}</Text>
+                                        {dayIncomplete.map(task => (
+                                            <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} />
+                                        ))}
+                                        {dayCompleted.length > 0 && (
+                                            <>
+                                                <View style={styles.separator}>
+                                                    <View style={styles.separatorLine} />
+                                                    <Text style={styles.separatorText}>Completed</Text>
+                                                    <View style={styles.separatorLine} />
+                                                </View>
+                                                {dayCompleted.map(task => (
+                                                    <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} />
+                                                ))}
+                                            </>
+                                        )}
+                                    </View>
+                                );
+                            })
                         ) : (
                             <>
-                                {incompleteTasks.map((task: TaskItem) => (
-                                    <View key={task.assignmentId} style={styles.taskCard}>
-                                        <View style={styles.taskIcon}>
-                                            <Ionicons name="construct-outline" size={18} color={Colors.tint_dark} />
-                                        </View>
-                                        <View style={styles.taskInfo}>
-                                            <Text style={styles.taskName}>{task.name}</Text>
-                                            {!!task.description && (
-                                                <Text style={styles.taskDesc} numberOfLines={1}>
-                                                    {task.description}
-                                                </Text>
-                                            )}
-                                            <DifficultyDots value={task.difficulty} />
-                                        </View>
-                                        <TouchableOpacity
-                                            style={styles.completeBtn}
-                                            onPress={() => handleToggle(task)}
-                                            disabled={completing === task.assignmentId}
-                                            activeOpacity={0.7}
-                                        >
-                                            {completing === task.assignmentId
-                                                ? <ActivityIndicator size="small" color={Colors.success_light} />
-                                                : null}
-                                        </TouchableOpacity>
-                                    </View>
+                                {incompleteTasks.map(task => (
+                                    <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} />
                                 ))}
-
                                 {completedTasks.length > 0 && (
                                     <>
                                         <View style={styles.separator}>
@@ -267,31 +329,8 @@ export default function TasksScreen() {
                                             <Text style={styles.separatorText}>Completed</Text>
                                             <View style={styles.separatorLine} />
                                         </View>
-                                        {completedTasks.map((task: TaskItem) => (
-                                            <View key={task.assignmentId} style={styles.taskCard}>
-                                                <View style={[styles.taskIcon, styles.taskIconDone]}>
-                                                    <Ionicons name="construct-outline" size={18} color={Colors.tabIconDefault} />
-                                                </View>
-                                                <View style={styles.taskInfo}>
-                                                    <Text style={[styles.taskName, styles.taskNameDone]}>{task.name}</Text>
-                                                    {!!task.description && (
-                                                        <Text style={styles.taskDesc} numberOfLines={1}>
-                                                            {task.description}
-                                                        </Text>
-                                                    )}
-                                                    <DifficultyDots value={task.difficulty} />
-                                                </View>
-                                                <TouchableOpacity
-                                                    style={styles.completeBtnDone}
-                                                    onPress={() => handleToggle(task)}
-                                                    disabled={completing === task.assignmentId}
-                                                    activeOpacity={0.7}
-                                                >
-                                                    {completing === task.assignmentId
-                                                        ? <ActivityIndicator size="small" color={Colors.success} />
-                                                        : <Ionicons name="checkmark-sharp" size={22} color={Colors.success} />}
-                                                </TouchableOpacity>
-                                            </View>
+                                        {completedTasks.map(task => (
+                                            <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} />
                                         ))}
                                     </>
                                 )}
@@ -373,9 +412,11 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+    scroll: {
+        flex: 1,
+    },
     content: {
         padding: 16,
-        paddingBottom: 32,
     },
     section: {
         backgroundColor: Colors.background,
@@ -472,6 +513,19 @@ const styles = StyleSheet.create({
         marginTop: 4,
         textAlign: 'center',
         paddingHorizontal: 24,
+    },
+    dayGroup: {
+        gap: 10,
+    },
+    dayLabel: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: Colors.tint_dark,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+        marginTop: 8,
+        marginBottom: 6,
+        marginLeft: 4,
     },
     separator: {
         flexDirection: 'row',

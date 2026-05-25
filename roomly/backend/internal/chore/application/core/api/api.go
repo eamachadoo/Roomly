@@ -314,14 +314,17 @@ func (a *Application) UncompleteChore(assignmentID int64, userID int64) error {
 	return a.db.UncompleteChore(assignmentID, userID)
 }
 
-func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error) {
+func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
 	if name == "" {
 		return nil, errors.New("chore name cannot be empty")
 	}
 	if difficulty <= 0 {
 		return nil, errors.New("chore difficulty must be strictly positive")
 	}
-	return a.db.UpdateChore(id, name, description, difficulty)
+	if err := validateFrequency(frequency, timesPerPeriod); err != nil {
+		return nil, err
+	}
+	return a.db.UpdateChore(id, name, description, difficulty, frequency, timesPerPeriod)
 }
 
 func (a *Application) DeleteChore(id int64, householdID int64) error {

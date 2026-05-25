@@ -124,7 +124,7 @@ func (a *Adapter) UncompleteChore(ctx context.Context, req *pb.UncompleteChoreRe
 }
 
 func (a *Adapter) UpdateChore(ctx context.Context, req *pb.UpdateChoreRequest) (*pb.UpdateChoreResponse, error) {
-	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty)
+	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty, req.Frequency, req.TimesPerPeriod)
 	if err != nil {
 		return nil, err
 	}

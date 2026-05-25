@@ -28,7 +28,7 @@ export default function RootLayout() {
 
 function RootLayoutInner() {
   const { setFocusedHousehold, setAllHouseholds } = useHousehold();
-  const { isAuthenticated, hasName, hasHousehold, setAuthState } = useAuth();
+  const { isAuthenticated, hasName, hasPreferences, hasHousehold, setAuthState } = useAuth();
 
   const [loaded, error] = useFonts({
     'Sifonn': require('../assets/fonts/Sifonn.otf'),
@@ -54,6 +54,8 @@ function RootLayoutInner() {
         const householdId = await AsyncStorage.getItem('focused_household_id');
         console.log('[AUTH] focused_household_id in storage:', householdId);
 
+        const prefsDone = (await AsyncStorage.getItem('preferences_done')) === 'true';
+
         if (householdId) {
           const [household, allHouseholds] = await Promise.all([
             householdApi.getHousehold(Number(householdId), token),
@@ -62,10 +64,10 @@ function RootLayoutInner() {
           console.log('[AUTH] household restored:', household.name);
           setFocusedHousehold(household);
           setAllHouseholds(allHouseholds);
-          setAuthState({ isAuthenticated: true, hasName: userHasName, hasHousehold: true });
+          setAuthState({ isAuthenticated: true, hasName: userHasName, hasPreferences: true, hasHousehold: true });
         } else {
           console.log('[AUTH] no household -> onboarding');
-          setAuthState({ isAuthenticated: true, hasName: userHasName, hasHousehold: false });
+          setAuthState({ isAuthenticated: true, hasName: userHasName, hasPreferences: prefsDone, hasHousehold: false });
         }
       } catch (e) {
         console.log('[AUTH] check failed:', e);
@@ -102,11 +104,14 @@ function RootLayoutInner() {
         ) : !hasName ? (
           // STATE 2: Logged in but no name -> Personalize
           <Stack.Screen name="(onboarding)/personalize" />
+        ) : !hasPreferences ? (
+          // STATE 3: Has name but hasn't done preferences -> Preferences
+          <Stack.Screen name="(onboarding)/preferences" />
         ) : !hasHousehold ? (
-          // STATE 3: Has name but no household -> Household selector
+          // STATE 4: Has preferences but no household -> Household selector
           <Stack.Screen name="(onboarding)/household-selector" />
         ) : (
-          // STATE 4: Fully set up -> Main app
+          // STATE 5: Fully set up -> Main app
           <Stack.Screen name="(tabs)" />
         )}
       </Stack>

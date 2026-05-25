@@ -104,9 +104,11 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)
 
 	var body struct {
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		Difficulty  int32  `json:"difficulty"`
+		Name           string `json:"name"`
+		Description    string `json:"description"`
+		Difficulty     int32  `json:"difficulty"`
+		Frequency      string `json:"frequency"`
+		TimesPerPeriod int32  `json:"times_per_period"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -114,11 +116,13 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 	}
 
 	res, err := h.choreClient.UpdateChore(c.Request.Context(), &pb.UpdateChoreRequest{
-		Id:          choreID,
-		HouseholdId: householdID,
-		Name:        body.Name,
-		Description: body.Description,
-		Difficulty:  body.Difficulty,
+		Id:             choreID,
+		HouseholdId:    householdID,
+		Name:           body.Name,
+		Description:    body.Description,
+		Difficulty:     body.Difficulty,
+		Frequency:      body.Frequency,
+		TimesPerPeriod: body.TimesPerPeriod,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

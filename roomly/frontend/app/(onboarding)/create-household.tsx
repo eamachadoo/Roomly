@@ -15,42 +15,25 @@ import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
 
 const COMMON_CHORES = [
-    { name: 'Vacuum the Floors', icon: 'sparkles-outline',   difficulty: 2 },
-    { name: 'Do the Dishes',     icon: 'restaurant-outline', difficulty: 1 },
-    { name: 'Do the Laundry',    icon: 'shirt-outline',      difficulty: 2 },
-    { name: 'Take Out Trash',    icon: 'trash-outline',      difficulty: 1 },
-    { name: 'Buy Groceries',     icon: 'cart-outline',       difficulty: 2 },
-    { name: 'Clean Bathroom',    icon: 'water-outline',      difficulty: 3 },
-    { name: 'Clean Kitchen',     icon: 'flame-outline',      difficulty: 2 },
-    { name: 'Sweep the Floors',  icon: 'leaf-outline',       difficulty: 1 },
-    { name: 'Clean Windows',     icon: 'scan-outline',       difficulty: 2 },
-    { name: 'Cook a Meal',       icon: 'pizza-outline',      difficulty: 2 },
+    { name: 'Vacuum the Floors', icon: 'sparkles-outline',   difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 1 },
+    { name: 'Do the Dishes',     icon: 'restaurant-outline', difficulty: 1, frequency: 'DAILY',   timesPerPeriod: 1 },
+    { name: 'Do the Laundry',    icon: 'shirt-outline',      difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 1 },
+    { name: 'Take Out Trash',    icon: 'trash-outline',      difficulty: 1, frequency: 'WEEKLY',  timesPerPeriod: 2 },
+    { name: 'Buy Groceries',     icon: 'cart-outline',       difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 1 },
+    { name: 'Clean Bathroom',    icon: 'water-outline',      difficulty: 3, frequency: 'WEEKLY',  timesPerPeriod: 1 },
+    { name: 'Clean Kitchen',     icon: 'flame-outline',      difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 2 },
+    { name: 'Sweep the Floors',  icon: 'leaf-outline',       difficulty: 1, frequency: 'WEEKLY',  timesPerPeriod: 2 },
+    { name: 'Clean Windows',     icon: 'scan-outline',       difficulty: 2, frequency: 'MONTHLY', timesPerPeriod: 1 },
+    { name: 'Cook a Meal',       icon: 'pizza-outline',      difficulty: 2, frequency: 'DAILY',   timesPerPeriod: 1 },
 ] as const;
 
 type PresetKey = typeof COMMON_CHORES[number]['name'];
 type EditTarget =
     | { type: 'preset'; key: PresetKey }
     | { type: 'custom'; index: number };
-type ChoreOverride = { displayName: string; description: string; difficulty: number };
-type CustomChore   = { name: string; description: string; difficulty: number };
+type ChoreOverride = { displayName: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number };
+type CustomChore   = { name: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number };
 
-function DifficultyDots({ value }: { value: number }) {
-    return (
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-            {[1, 2, 3, 4, 5].map(d => (
-                <View
-                    key={d}
-                    style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: 3.5,
-                        backgroundColor: d <= value ? Colors.tint_dark : Colors.background_dark,
-                    }}
-                />
-            ))}
-        </View>
-    );
-}
 
 export default function CreateHousehold() {
     const router = useRouter();
@@ -71,8 +54,10 @@ export default function CreateHousehold() {
         choreName: string;
         description: string;
         difficulty: number;
+        frequency: string;
+        timesPerPeriod: number;
         editTarget: EditTarget | null;
-    }>({ visible: false, choreName: '', description: '', difficulty: 2, editTarget: null });
+    }>({ visible: false, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editTarget: null });
 
     const [isLoading, setIsLoading] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
@@ -83,29 +68,31 @@ export default function CreateHousehold() {
             if (next.has(chore.name)) {
                 next.delete(chore.name);
             } else {
-                next.set(chore.name, { displayName: chore.name, description: '', difficulty: chore.difficulty });
+                next.set(chore.name, { displayName: chore.name, description: '', difficulty: chore.difficulty, frequency: chore.frequency, timesPerPeriod: chore.timesPerPeriod });
             }
             return next;
         });
     };
 
     const openAddModal = () =>
-        setModal({ visible: true, choreName: '', description: '', difficulty: 2, editTarget: null });
+        setModal({ visible: true, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editTarget: null });
 
     const openEditPreset = (chore: typeof COMMON_CHORES[number]) => {
         const current = selectedPresets.get(chore.name);
         setModal({
             visible: true,
-            choreName:   current?.displayName ?? chore.name,
-            description: current?.description ?? '',
-            difficulty:  current?.difficulty  ?? chore.difficulty,
-            editTarget:  { type: 'preset', key: chore.name },
+            choreName:      current?.displayName   ?? chore.name,
+            description:    current?.description   ?? '',
+            difficulty:     current?.difficulty    ?? chore.difficulty,
+            frequency:      current?.frequency      ?? chore.frequency,
+            timesPerPeriod: current?.timesPerPeriod ?? chore.timesPerPeriod,
+            editTarget:     { type: 'preset', key: chore.name },
         });
     };
 
     const openEditCustom = (index: number) => {
         const c = customChores[index];
-        setModal({ visible: true, choreName: c.name, description: c.description, difficulty: c.difficulty, editTarget: { type: 'custom', index } });
+        setModal({ visible: true, choreName: c.name, description: c.description, difficulty: c.difficulty, frequency: c.frequency, timesPerPeriod: c.timesPerPeriod, editTarget: { type: 'custom', index } });
     };
 
     const handleModalSave = () => {
@@ -115,20 +102,21 @@ export default function CreateHousehold() {
         }
         const trimmedName = modal.choreName.trim();
         const trimmedDesc = modal.description.trim();
+        const { frequency, timesPerPeriod } = modal;
 
         if (modal.editTarget === null) {
-            setCustomChores(prev => [...prev, { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty }]);
+            setCustomChores(prev => [...prev, { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod }]);
         } else if (modal.editTarget.type === 'preset') {
             const key = modal.editTarget.key;
             setSelectedPresets(prev => {
                 const next = new Map(prev);
-                next.set(key, { displayName: trimmedName, description: trimmedDesc, difficulty: modal.difficulty });
+                next.set(key, { displayName: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod });
                 return next;
             });
         } else {
             const idx = modal.editTarget.index;
             setCustomChores(prev => prev.map((c, i) =>
-                i === idx ? { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty } : c
+                i === idx ? { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod } : c
             ));
         }
 
@@ -153,12 +141,12 @@ export default function CreateHousehold() {
             setFocusedHousehold(household);
 
             const allChores = [
-                ...Array.from(selectedPresets.values()).map(v => ({ name: v.displayName, description: v.description, difficulty: v.difficulty })),
+                ...Array.from(selectedPresets.values()).map(v => ({ name: v.displayName, description: v.description, difficulty: v.difficulty, frequency: v.frequency, timesPerPeriod: v.timesPerPeriod })),
                 ...customChores,
             ];
             if (allChores.length > 0) {
                 await Promise.allSettled(
-                    allChores.map(c => choreApi.createChore(household.id, c.name, c.difficulty, token, c.description))
+                    allChores.map(c => choreApi.createChore(household.id, c.name, c.difficulty, token, c.description, c.frequency, c.timesPerPeriod))
                 );
             }
 
@@ -210,7 +198,6 @@ export default function CreateHousehold() {
                                 const selected    = selectedPresets.has(chore.name);
                                 const override    = selectedPresets.get(chore.name);
                                 const displayName = override?.displayName ?? chore.name;
-                                const displayDiff = override?.difficulty  ?? chore.difficulty;
 
                                 return (
                                     <View key={chore.name} style={[styles.choreRow, selected && styles.choreRowSelected]}>
@@ -233,7 +220,6 @@ export default function CreateHousehold() {
                                                 <Text style={[styles.choreName, selected && styles.choreNameSelected]} numberOfLines={1}>
                                                     {displayName}
                                                 </Text>
-                                                <DifficultyDots value={displayDiff} />
                                             </View>
                                         </TouchableOpacity>
                                         {selected && (
@@ -263,7 +249,6 @@ export default function CreateHousehold() {
                                             </View>
                                             <View style={styles.choreInfo}>
                                                 <Text style={[styles.choreName, styles.choreNameSelected]} numberOfLines={1}>{c.name}</Text>
-                                                <DifficultyDots value={c.difficulty} />
                                             </View>
                                         </View>
                                         <View style={styles.rowActions}>
@@ -320,13 +305,21 @@ export default function CreateHousehold() {
                     onPress={() => setModal(m => ({ ...m, visible: false }))}
                 >
                     <TouchableOpacity style={styles.modalCard} activeOpacity={1}>
-                        <Text style={styles.modalTitle}>
-                            {modal.editTarget ? 'Edit Chore' : 'New Chore'}
-                        </Text>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>
+                                {modal.editTarget ? 'Edit Chore' : 'New Chore'}
+                            </Text>
+                            <TouchableOpacity
+                                onPress={() => setModal(m => ({ ...m, visible: false }))}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                                <Ionicons name="close" size={22} color={Colors.tabIconDefault} />
+                            </TouchableOpacity>
+                        </View>
 
                         <Text style={styles.modalLabel}>Name</Text>
                         <TextInput
-                            style={[AuthStyles.input, { marginBottom: 16 }]}
+                            style={[AuthStyles.input, styles.modalInput, { marginBottom: 16 }]}
                             placeholder="Chore name..."
                             value={modal.choreName}
                             onChangeText={v => setModal(m => ({ ...m, choreName: v }))}
@@ -338,7 +331,7 @@ export default function CreateHousehold() {
                             Description <Text style={styles.modalLabelOptional}>(optional)</Text>
                         </Text>
                         <TextInput
-                            style={[AuthStyles.input, styles.descriptionInput, { marginBottom: 20 }]}
+                            style={[AuthStyles.input, styles.modalInput, styles.descriptionInput, { marginBottom: 20 }]}
                             placeholder="Add a note..."
                             value={modal.description}
                             onChangeText={v => setModal(m => ({ ...m, description: v }))}
@@ -347,22 +340,45 @@ export default function CreateHousehold() {
                             maxLength={200}
                         />
 
-                        <Text style={styles.modalLabel}>Difficulty</Text>
-                        <View style={styles.diffRow}>
-                            {[1, 2, 3, 4, 5].map(d => (
+                        <Text style={styles.modalLabel}>Frequency</Text>
+                        <View style={styles.freqRow}>
+                            {(['DAILY', 'WEEKLY', 'MONTHLY'] as const).map(f => (
                                 <TouchableOpacity
-                                    key={d}
-                                    onPress={() => setModal(m => ({ ...m, difficulty: d }))}
-                                    style={styles.diffStar}
+                                    key={f}
+                                    style={[styles.freqPill, modal.frequency === f && styles.freqPillActive]}
+                                    onPress={() => setModal(m => ({
+                                        ...m,
+                                        frequency: f,
+                                        timesPerPeriod: f === 'WEEKLY' ? m.timesPerPeriod : 1,
+                                    }))}
+                                    activeOpacity={0.7}
                                 >
-                                    <Ionicons
-                                        name={d <= modal.difficulty ? 'star' : 'star-outline'}
-                                        size={30}
-                                        color={Colors.tint_dark}
-                                    />
+                                    <Text style={[styles.freqPillText, modal.frequency === f && styles.freqPillTextActive]}>
+                                        {f.charAt(0) + f.slice(1).toLowerCase()}
+                                    </Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
+
+                        {modal.frequency === 'WEEKLY' && (
+                            <>
+                                <Text style={[styles.modalLabel, { marginTop: 16 }]}>Times per week</Text>
+                                <View style={styles.timesRow}>
+                                    {[1, 2, 3, 4, 5, 6, 7].map(n => (
+                                        <TouchableOpacity
+                                            key={n}
+                                            style={[styles.timesPill, modal.timesPerPeriod === n && styles.timesPillActive]}
+                                            onPress={() => setModal(m => ({ ...m, timesPerPeriod: n }))}
+                                            activeOpacity={0.7}
+                                        >
+                                            <Text style={[styles.timesPillText, modal.timesPerPeriod === n && styles.timesPillTextActive]}>
+                                                {n}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+                            </>
+                        )}
 
                         <TouchableOpacity
                             style={[AuthStyles.loginButton, { marginTop: 24 }]}
@@ -544,7 +560,7 @@ const styles = StyleSheet.create({
         padding: 28,
     },
     modalCard: {
-        backgroundColor: Colors.background_light,
+        backgroundColor: Colors.background,
         borderRadius: 20,
         padding: 24,
         shadowColor: '#000',
@@ -553,11 +569,25 @@ const styles = StyleSheet.create({
         shadowRadius: 12,
         elevation: 8,
     },
+    modalInput: {
+        backgroundColor: Colors.background_light,
+        borderWidth: 0,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.08,
+        shadowRadius: 4,
+        elevation: 2,
+    },
+    modalHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 16,
+    },
     modalTitle: {
         fontFamily: Fonts.sifonn,
         fontSize: 20,
         color: Colors.text,
-        marginBottom: 16,
     },
     modalLabel: {
         fontSize: 14,
@@ -575,11 +605,49 @@ const styles = StyleSheet.create({
         textAlignVertical: 'top',
         paddingTop: 12,
     },
-    diffRow: {
+    freqRow: {
+        flexDirection: 'row',
+        gap: 8,
+        marginBottom: 4,
+    },
+    freqPill: {
+        flex: 1,
+        paddingVertical: 8,
+        borderRadius: 10,
+        alignItems: 'center',
+        backgroundColor: Colors.background_dark,
+    },
+    freqPillActive: {
+        backgroundColor: Colors.tint_dark,
+    },
+    freqPillText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+    },
+    freqPillTextActive: {
+        color: Colors.background_light,
+    },
+    timesRow: {
         flexDirection: 'row',
         gap: 6,
     },
-    diffStar: {
-        padding: 2,
+    timesPill: {
+        flex: 1,
+        paddingVertical: 8,
+        borderRadius: 10,
+        alignItems: 'center',
+        backgroundColor: Colors.background_dark,
+    },
+    timesPillActive: {
+        backgroundColor: Colors.tint_dark,
+    },
+    timesPillText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+    },
+    timesPillTextActive: {
+        color: Colors.background_light,
     },
 });

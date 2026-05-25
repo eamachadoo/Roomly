@@ -25,8 +25,8 @@ export default function TabLayout() {
     const { focusedHousehold, setFocusedHousehold, allHouseholds, setAllHouseholds } = useHousehold();
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const headerTopInset = Platform.select({ ios: insets.top, default: 0 }) ?? 0;
-    const tabBarBottomInset = Platform.select({ ios: insets.bottom, default: 0 }) ?? 0;
+    const headerTopInset = insets.top;
+    const tabBarBottomInset = insets.bottom;
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const slideAnim = useRef(new Animated.Value(400)).current;
     const [unreadCount, setUnreadCount] = useState(0);
@@ -100,7 +100,7 @@ export default function TabLayout() {
                     tabBarStyle: [
                         styles.tabBar,
                         {
-                            height: 65 + tabBarBottomInset,
+                            height: 55 + tabBarBottomInset,
                             paddingBottom: tabBarBottomInset || 6,
                         },
                     ],
@@ -116,7 +116,7 @@ export default function TabLayout() {
                     headerTintColor: Colors.tint,
                     headerStyle: [
                         styles.header,
-                        { height: HEADER_HEIGHT + headerTopInset },
+                        { height: HEADER_HEIGHT },
                     ],
                     headerStatusBarHeight: headerTopInset,
                     headerLeft: () => (
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
         right: 0,
         backgroundColor: 'transparent',
         borderTopWidth: 0,
-        paddingTop: 6,
+        paddingTop: 0,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: -4 },
         shadowOpacity: 0.08,
@@ -296,7 +296,8 @@ const styles = StyleSheet.create({
         elevation: 10,
     },
     tabBarItem: {
-        paddingTop: 2,
+        justifyContent: 'center',
+        paddingTop: 0,
     },
     tabBarLabel: {
         fontSize: 11,
@@ -318,11 +319,13 @@ const styles = StyleSheet.create({
     },
     headerLeftButton: {
         marginLeft: 16,
+        marginTop: -4,
     },
     headerRightContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         marginRight: 16,
+        marginTop: -4,
     },
     headerRightButton: {
         padding: 4,
@@ -351,6 +354,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         paddingVertical: 6,
         paddingHorizontal: 12,
+        marginTop: -4,
     },
     headerTitleText: {
         fontFamily: Fonts.sifonn,
