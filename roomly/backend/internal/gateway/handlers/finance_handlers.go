@@ -62,7 +62,9 @@ func (h *GatewayHandler) GetHouseholdBalance(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h *GatewayHandler) GetUserDebts(c *gin.Context) {
+// GetPairwiseBalances returns the viewer's net balance with each other
+// housemate (positive = they owe me, negative = I owe them).
+func (h *GatewayHandler) GetPairwiseBalances(c *gin.Context) {
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
 	userID, exists := c.Get("userID")
 	if !exists {
@@ -70,17 +72,41 @@ func (h *GatewayHandler) GetUserDebts(c *gin.Context) {
 		return
 	}
 
-	req := pb.GetUserDebtsRequest{
+	res, err := h.financeClient.GetPairwiseBalances(c.Request.Context(), &pb.GetPairwiseBalancesRequest{
 		HouseholdId: householdID,
 		UserId:      int64(userID.(uint)),
-	}
-
-	res, err := h.financeClient.GetUserDebts(c.Request.Context(), &req)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	c.JSON(http.StatusOK, res)
+}
 
+// GetPairwiseBreakdown returns the drill-down between the viewer and a
+// specific other user identified in the URL.
+func (h *GatewayHandler) GetPairwiseBreakdown(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	otherID, err := strconv.ParseInt(c.Param("other_user_id"), 10, 64)
+	if err != nil || otherID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid other_user_id"})
+		return
+	}
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	res, err := h.financeClient.GetPairwiseBreakdown(c.Request.Context(), &pb.GetPairwiseBreakdownRequest{
+		HouseholdId: householdID,
+		UserA:       int64(userID.(uint)),
+		UserB:       otherID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, res)
 }
 

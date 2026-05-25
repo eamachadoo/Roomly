@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/adapters/grpc"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
@@ -45,6 +46,13 @@ func (m *mockAPIPort) CompleteChore(assignmentID int64, userID int64) error {
 }
 func (m *mockAPIPort) UncompleteChore(assignmentID int64, userID int64) error { return nil }
 func (m *mockAPIPort) GenerateMonthlySchedule(householdID int64, year int, month int, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
+	return nil, nil
+}
+func (m *mockAPIPort) SetUserChoreDifficulty(ucd *domain.UserChoreDifficulty) error { return nil }
+func (m *mockAPIPort) GetUserChoresDifficulty(userID, householdID int64) ([]domain.UserChoreDifficulty, error) {
+	return nil, nil
+}
+func (m *mockAPIPort) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
 	return nil, nil
 }
 

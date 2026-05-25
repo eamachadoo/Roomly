@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	NotificationService_CreateNotification_FullMethodName   = "/notification.v1.NotificationService/CreateNotification"
 	NotificationService_GetUserNotifications_FullMethodName = "/notification.v1.NotificationService/GetUserNotifications"
+	NotificationService_GetByTypeAndEntity_FullMethodName   = "/notification.v1.NotificationService/GetByTypeAndEntity"
 	NotificationService_MarkAsRead_FullMethodName           = "/notification.v1.NotificationService/MarkAsRead"
 	NotificationService_MarkAllAsRead_FullMethodName        = "/notification.v1.NotificationService/MarkAllAsRead"
 )
@@ -31,6 +32,7 @@ const (
 type NotificationServiceClient interface {
 	CreateNotification(ctx context.Context, in *CreateNotificationRequest, opts ...grpc.CallOption) (*CreateNotificationResponse, error)
 	GetUserNotifications(ctx context.Context, in *GetUserNotificationsRequest, opts ...grpc.CallOption) (*GetUserNotificationsResponse, error)
+	GetByTypeAndEntity(ctx context.Context, in *GetByTypeAndEntityRequest, opts ...grpc.CallOption) (*GetByTypeAndEntityResponse, error)
 	MarkAsRead(ctx context.Context, in *MarkAsReadRequest, opts ...grpc.CallOption) (*MarkAsReadResponse, error)
 	MarkAllAsRead(ctx context.Context, in *MarkAllAsReadRequest, opts ...grpc.CallOption) (*MarkAllAsReadResponse, error)
 }
@@ -63,6 +65,16 @@ func (c *notificationServiceClient) GetUserNotifications(ctx context.Context, in
 	return out, nil
 }
 
+func (c *notificationServiceClient) GetByTypeAndEntity(ctx context.Context, in *GetByTypeAndEntityRequest, opts ...grpc.CallOption) (*GetByTypeAndEntityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetByTypeAndEntityResponse)
+	err := c.cc.Invoke(ctx, NotificationService_GetByTypeAndEntity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *notificationServiceClient) MarkAsRead(ctx context.Context, in *MarkAsReadRequest, opts ...grpc.CallOption) (*MarkAsReadResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MarkAsReadResponse)
@@ -89,6 +101,7 @@ func (c *notificationServiceClient) MarkAllAsRead(ctx context.Context, in *MarkA
 type NotificationServiceServer interface {
 	CreateNotification(context.Context, *CreateNotificationRequest) (*CreateNotificationResponse, error)
 	GetUserNotifications(context.Context, *GetUserNotificationsRequest) (*GetUserNotificationsResponse, error)
+	GetByTypeAndEntity(context.Context, *GetByTypeAndEntityRequest) (*GetByTypeAndEntityResponse, error)
 	MarkAsRead(context.Context, *MarkAsReadRequest) (*MarkAsReadResponse, error)
 	MarkAllAsRead(context.Context, *MarkAllAsReadRequest) (*MarkAllAsReadResponse, error)
 	mustEmbedUnimplementedNotificationServiceServer()
@@ -106,6 +119,9 @@ func (UnimplementedNotificationServiceServer) CreateNotification(context.Context
 }
 func (UnimplementedNotificationServiceServer) GetUserNotifications(context.Context, *GetUserNotificationsRequest) (*GetUserNotificationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserNotifications not implemented")
+}
+func (UnimplementedNotificationServiceServer) GetByTypeAndEntity(context.Context, *GetByTypeAndEntityRequest) (*GetByTypeAndEntityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetByTypeAndEntity not implemented")
 }
 func (UnimplementedNotificationServiceServer) MarkAsRead(context.Context, *MarkAsReadRequest) (*MarkAsReadResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MarkAsRead not implemented")
@@ -170,6 +186,24 @@ func _NotificationService_GetUserNotifications_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NotificationService_GetByTypeAndEntity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetByTypeAndEntityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).GetByTypeAndEntity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_GetByTypeAndEntity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).GetByTypeAndEntity(ctx, req.(*GetByTypeAndEntityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _NotificationService_MarkAsRead_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(MarkAsReadRequest)
 	if err := dec(in); err != nil {
@@ -220,6 +254,10 @@ var NotificationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserNotifications",
 			Handler:    _NotificationService_GetUserNotifications_Handler,
+		},
+		{
+			MethodName: "GetByTypeAndEntity",
+			Handler:    _NotificationService_GetByTypeAndEntity_Handler,
 		},
 		{
 			MethodName: "MarkAsRead",

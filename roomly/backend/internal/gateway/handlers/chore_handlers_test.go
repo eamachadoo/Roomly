@@ -74,7 +74,7 @@ func TestCreateChore(t *testing.T) {
 			Chore: &pbChore.Chore{Id: 1, Name: "Vacuum", Difficulty: 3},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil, nil)
 	r := setupChoreRouter(handler)
 
 	tests := []struct {
@@ -138,7 +138,7 @@ func TestGetSchedule(t *testing.T) {
 			Assignments: []*pbChore.ChoreAssignment{},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil, nil)
 	r := setupChoreRouter(handler)
 
 	tests := []struct {
@@ -187,7 +187,7 @@ func TestGetHouseholdChores(t *testing.T) {
 			Chores: []*pbChore.Chore{{Id: 1, Name: "Dishes"}},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil, nil)
 	r := setupChoreRouter(handler)
 
 	req, _ := http.NewRequest(http.MethodGet, "/households/1/chores", nil)
@@ -210,7 +210,7 @@ func TestSetUserAvailability(t *testing.T) {
 	mockClient := &mockChoreClient{
 		setAvailabilityRes: &pbChore.SetUserAvailabilityResponse{Success: true},
 	}
-	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil, nil)
 	r := setupChoreRouter(handler)
 
 	body := map[string]interface{}{
@@ -233,7 +233,7 @@ func TestCompleteChore(t *testing.T) {
 	mockClient := &mockChoreClient{
 		completeChoreRes: &pbChore.CompleteChoreResponse{Success: true},
 	}
-	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil)
+	handler := handlers.NewGatewayHandler(nil, mockClient, nil, nil, nil)
 	r := setupChoreRouter(handler)
 
 	req, _ := http.NewRequest(http.MethodPost, "/chores/assignments/1/complete", nil)

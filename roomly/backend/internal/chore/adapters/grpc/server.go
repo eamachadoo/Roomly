@@ -2,6 +2,8 @@ package grpc
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/ports"
@@ -145,6 +147,26 @@ func (a *Adapter) GenerateSchedule(ctx context.Context, req *pb.GenerateSchedule
 	return &pb.GenerateScheduleResponse{Assignments: pbAssignments}, nil
 }
 
+func (a *Adapter) GetOverdueAssignments(ctx context.Context, req *pb.GetOverdueAssignmentsRequest) (*pb.GetOverdueAssignmentsResponse, error) {
+	before, err := time.Parse("2006-01-02", req.BeforeDay)
+	if err != nil {
+		return nil, fmt.Errorf("invalid before_day %q: %w", req.BeforeDay, err)
+	}
+	overdue, err := a.api.GetOverdueAssignments(req.HouseholdId, before)
+	if err != nil {
+		return nil, err
+	}
+	var pbOverdue []*pb.OverdueAssignment
+	for _, o := range overdue {
+		pbOverdue = append(pbOverdue, &pb.OverdueAssignment{
+			Assignment: domainAssignmentToPb(o.Assignment),
+			ChoreName:  o.ChoreName,
+			Difficulty: o.Difficulty,
+		})
+	}
+	return &pb.GetOverdueAssignmentsResponse{Overdue: pbOverdue}, nil
+}
+
 func (a *Adapter) GenerateMonthlySchedule(ctx context.Context, req *pb.GenerateMonthlyScheduleRequest) (*pb.GenerateMonthlyScheduleResponse, error) {
 	assignments, err := a.api.GenerateMonthlySchedule(req.HouseholdId, int(req.Year), int(req.Month), req.MemberIds)
 	if err != nil {
@@ -164,4 +186,37 @@ func (a *Adapter) DeleteChore(ctx context.Context, req *pb.DeleteChoreRequest) (
 		return nil, err
 	}
 	return &pb.DeleteChoreResponse{Success: true}, nil
+}
+
+func (a *Adapter) SetUserChoreDifficulty(ctx context.Context, req *pb.SetUserChoreDifficultyRequest) (*pb.SetUserChoreDifficultyResponse, error) {
+	if req.Ucd == nil {
+		return nil, fmt.Errorf("ucd is required")
+	}
+	err := a.api.SetUserChoreDifficulty(&domain.UserChoreDifficulty{
+		UserID:           req.Ucd.UserId,
+		ChoreID:          req.Ucd.ChoreId,
+		Difficulty:       req.Ucd.Difficulty,
+		EstimatedMinutes: req.Ucd.EstimatedMinutes,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &pb.SetUserChoreDifficultyResponse{Success: true}, nil
+}
+
+func (a *Adapter) GetMyChoresDifficulty(ctx context.Context, req *pb.GetMyChoresDifficultyRequest) (*pb.GetMyChoresDifficultyResponse, error) {
+	ucds, err := a.api.GetUserChoresDifficulty(req.UserId, req.HouseholdId)
+	if err != nil {
+		return nil, err
+	}
+	var pbUCDs []*pb.UserChoreDifficulty
+	for _, u := range ucds {
+		pbUCDs = append(pbUCDs, &pb.UserChoreDifficulty{
+			UserId:           u.UserID,
+			ChoreId:          u.ChoreID,
+			Difficulty:       u.Difficulty,
+			EstimatedMinutes: u.EstimatedMinutes,
+		})
+	}
+	return &pb.GetMyChoresDifficultyResponse{Difficulties: pbUCDs}, nil
 }

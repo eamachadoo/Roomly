@@ -3,6 +3,7 @@ package notification
 import (
 	"context"
 	"fmt"
+	"time"
 
 	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 )
@@ -25,15 +26,33 @@ func convert(n *Notification) *pb.Notification {
 		Body:      n.Body,
 		Read:      n.Read,
 		CreatedAt: n.CreatedAt.Format("2006-01-02T15:04:05Z"),
+		EntityId:  n.EntityID,
 	}
 }
 
 func (s *Server) CreateNotification(ctx context.Context, req *pb.CreateNotificationRequest) (*pb.CreateNotificationResponse, error) {
-	n, err := s.repo.Create(uint(req.UserId), req.Type, req.Title, req.Body)
+	n, err := s.repo.CreateWithEntity(uint(req.UserId), req.Type, req.EntityId, req.Title, req.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create notification: %w", err)
 	}
 	return &pb.CreateNotificationResponse{Notification: convert(n)}, nil
+}
+
+func (s *Server) GetByTypeAndEntity(ctx context.Context, req *pb.GetByTypeAndEntityRequest) (*pb.GetByTypeAndEntityResponse, error) {
+	since, err := time.Parse(time.RFC3339, req.Since)
+	if err != nil {
+		return nil, fmt.Errorf("invalid since %q (want RFC3339): %w", req.Since, err)
+	}
+	notifications, err := s.repo.GetByTypeAndEntity(uint(req.UserId), req.Type, req.EntityId, since)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query notifications: %w", err)
+	}
+
+	var pbNotifs []*pb.Notification
+	for i := range notifications {
+		pbNotifs = append(pbNotifs, convert(&notifications[i]))
+	}
+	return &pb.GetByTypeAndEntityResponse{Notifications: pbNotifs}, nil
 }
 
 func (s *Server) GetUserNotifications(ctx context.Context, req *pb.GetUserNotificationsRequest) (*pb.GetUserNotificationsResponse, error) {

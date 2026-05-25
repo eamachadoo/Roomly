@@ -18,14 +18,16 @@ import (
 
 type mockFinanceClient struct {
 	pbFinance.FinanceServiceClient
-	logExpenseRes *pbFinance.LogExpenseResponse
-	logExpenseErr error
-	getBalanceRes *pbFinance.GetHouseholdBalanceResponse
-	getBalanceErr error
-	getDebtsRes   *pbFinance.GetUserDebtsResponse
-	getDebtsErr   error
-	settleDebtRes *pbFinance.SettleDebtResponse
-	settleDebtErr error
+	logExpenseRes      *pbFinance.LogExpenseResponse
+	logExpenseErr      error
+	getBalanceRes      *pbFinance.GetHouseholdBalanceResponse
+	getBalanceErr      error
+	getPairBalancesRes *pbFinance.GetPairwiseBalancesResponse
+	getPairBalancesErr error
+	getBreakdownRes    *pbFinance.GetPairwiseBreakdownResponse
+	getBreakdownErr    error
+	settleDebtRes      *pbFinance.SettleDebtResponse
+	settleDebtErr      error
 }
 
 func (m *mockFinanceClient) LogExpense(ctx context.Context, in *pbFinance.LogExpenseRequest, opts ...grpc.CallOption) (*pbFinance.LogExpenseResponse, error) {
@@ -34,8 +36,11 @@ func (m *mockFinanceClient) LogExpense(ctx context.Context, in *pbFinance.LogExp
 func (m *mockFinanceClient) GetHouseholdBalance(ctx context.Context, in *pbFinance.GetHouseholdBalanceRequest, opts ...grpc.CallOption) (*pbFinance.GetHouseholdBalanceResponse, error) {
 	return m.getBalanceRes, m.getBalanceErr
 }
-func (m *mockFinanceClient) GetUserDebts(ctx context.Context, in *pbFinance.GetUserDebtsRequest, opts ...grpc.CallOption) (*pbFinance.GetUserDebtsResponse, error) {
-	return m.getDebtsRes, m.getDebtsErr
+func (m *mockFinanceClient) GetPairwiseBalances(ctx context.Context, in *pbFinance.GetPairwiseBalancesRequest, opts ...grpc.CallOption) (*pbFinance.GetPairwiseBalancesResponse, error) {
+	return m.getPairBalancesRes, m.getPairBalancesErr
+}
+func (m *mockFinanceClient) GetPairwiseBreakdown(ctx context.Context, in *pbFinance.GetPairwiseBreakdownRequest, opts ...grpc.CallOption) (*pbFinance.GetPairwiseBreakdownResponse, error) {
+	return m.getBreakdownRes, m.getBreakdownErr
 }
 func (m *mockFinanceClient) SettleDebt(ctx context.Context, in *pbFinance.SettleDebtRequest, opts ...grpc.CallOption) (*pbFinance.SettleDebtResponse, error) {
 	return m.settleDebtRes, m.settleDebtErr
@@ -55,7 +60,8 @@ func setupFinanceRouter(h *handlers.GatewayHandler) *gin.Engine {
 	{
 		protected.POST("/households/:household_id/expenses", h.LogExpense)
 		protected.GET("/households/:household_id/balance", h.GetHouseholdBalance)
-		protected.GET("/households/:household_id/debts", h.GetUserDebts)
+		protected.GET("/households/:household_id/balance/pair-wise", h.GetPairwiseBalances)
+		protected.GET("/households/:household_id/balance/with/:other_user_id", h.GetPairwiseBreakdown)
 		protected.POST("/households/:household_id/settle", h.SettleDebt)
 	}
 
@@ -68,7 +74,7 @@ func TestLogExpense(t *testing.T) {
 			Expense: &pbFinance.Expense{Id: 1, Amount: 50.0},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	tests := []struct {
@@ -134,7 +140,7 @@ func TestSettleDebt(t *testing.T) {
 			Success: true,
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	tests := []struct {
@@ -189,7 +195,7 @@ func TestGetHouseholdBalance(t *testing.T) {
 			},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
 	req, _ := http.NewRequest(http.MethodGet, "/households/1/balance", nil)
@@ -208,29 +214,56 @@ func TestGetHouseholdBalance(t *testing.T) {
 	}
 }
 
-func TestGetUserDebts(t *testing.T) {
+func TestGetPairwiseBalances(t *testing.T) {
 	mockClient := &mockFinanceClient{
-		getDebtsRes: &pbFinance.GetUserDebtsResponse{
-			Debts: []*pbFinance.Debt{
-				{FromUserId: 1, ToUserId: 2, Amount: 25.0},
+		getPairBalancesRes: &pbFinance.GetPairwiseBalancesResponse{
+			Balances: []*pbFinance.PairBalance{
+				{OtherUserId: 2, Amount: 7.50},
+				{OtherUserId: 3, Amount: -3.00},
 			},
 		},
 	}
-	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil)
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
 	r := setupFinanceRouter(handler)
 
-	req, _ := http.NewRequest(http.MethodGet, "/households/1/debts", nil)
+	req, _ := http.NewRequest(http.MethodGet, "/households/1/balance/pair-wise", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
 		t.Errorf("expected 200, got %d", w.Code)
 	}
 
-	// Error
-	mockClient.getDebtsErr = status.Error(codes.Internal, "error")
+	mockClient.getPairBalancesErr = status.Error(codes.Internal, "error")
 	w2 := httptest.NewRecorder()
 	r.ServeHTTP(w2, req)
 	if w2.Code != http.StatusInternalServerError {
 		t.Errorf("expected 500, got %d", w2.Code)
+	}
+}
+
+func TestGetPairwiseBreakdown(t *testing.T) {
+	mockClient := &mockFinanceClient{
+		getBreakdownRes: &pbFinance.GetPairwiseBreakdownResponse{
+			Items: []*pbFinance.PairExpenseDetail{
+				{ExpenseId: 1, Description: "Beer", Amount: 5.0, Direction: "I_PAID_FOR_THEM"},
+			},
+		},
+	}
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
+	r := setupFinanceRouter(handler)
+
+	req, _ := http.NewRequest(http.MethodGet, "/households/1/balance/with/2", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
+
+	// invalid other_user_id
+	req2, _ := http.NewRequest(http.MethodGet, "/households/1/balance/with/0", nil)
+	w2 := httptest.NewRecorder()
+	r.ServeHTTP(w2, req2)
+	if w2.Code != http.StatusBadRequest {
+		t.Errorf("expected 400 for invalid other_user_id, got %d", w2.Code)
 	}
 }
