@@ -60,22 +60,37 @@ func (a *Adapter) GetHouseholdBalance(ctx context.Context, req *pb.GetHouseholdB
 	return &pb.GetHouseholdBalanceResponse{Balances: pbBalances}, nil
 }
 
-func (a *Adapter) GetUserDebts(ctx context.Context, req *pb.GetUserDebtsRequest) (*pb.GetUserDebtsResponse, error) {
-	debts, err := a.api.GetUserDebts(req.HouseholdId, req.UserId)
+func (a *Adapter) GetPairwiseBalances(ctx context.Context, req *pb.GetPairwiseBalancesRequest) (*pb.GetPairwiseBalancesResponse, error) {
+	balances, err := a.api.GetPairwiseBalances(req.HouseholdId, req.UserId)
 	if err != nil {
 		return nil, err
 	}
-
-	var pbDebts []*pb.Debt
-	for _, d := range debts {
-		pbDebts = append(pbDebts, &pb.Debt{
-			FromUserId: d.FromUserID,
-			ToUserId:   d.ToUserID,
-			Amount:     d.Amount,
+	var pbBalances []*pb.PairBalance
+	for _, b := range balances {
+		pbBalances = append(pbBalances, &pb.PairBalance{
+			OtherUserId: b.OtherUserID,
+			Amount:      b.Amount,
 		})
 	}
+	return &pb.GetPairwiseBalancesResponse{Balances: pbBalances}, nil
+}
 
-	return &pb.GetUserDebtsResponse{Debts: pbDebts}, nil
+func (a *Adapter) GetPairwiseBreakdown(ctx context.Context, req *pb.GetPairwiseBreakdownRequest) (*pb.GetPairwiseBreakdownResponse, error) {
+	items, err := a.api.GetPairwiseBreakdown(req.HouseholdId, req.UserA, req.UserB)
+	if err != nil {
+		return nil, err
+	}
+	var pbItems []*pb.PairExpenseDetail
+	for _, it := range items {
+		pbItems = append(pbItems, &pb.PairExpenseDetail{
+			ExpenseId:   it.ExpenseID,
+			Description: it.Description,
+			Date:        it.Date,
+			Amount:      it.Amount,
+			Direction:   it.Direction,
+		})
+	}
+	return &pb.GetPairwiseBreakdownResponse{Items: pbItems}, nil
 }
 
 func (a *Adapter) AddPaymentMethod(ctx context.Context, req *pb.AddPaymentMethodRequest) (*pb.AddPaymentMethodResponse, error) {

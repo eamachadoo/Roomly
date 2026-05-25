@@ -11,14 +11,16 @@ import (
 )
 
 type mockAPIPort struct {
-	logExpenseRes *domain.Expense
-	logExpenseErr error
-	getBalanceRes []domain.Balance
-	getBalanceErr error
-	getDebtsRes   []domain.Debt
-	getDebtsErr   error
-	addPaymentErr error
-	settleDebtErr error
+	logExpenseRes      *domain.Expense
+	logExpenseErr      error
+	getBalanceRes      []domain.Balance
+	getBalanceErr      error
+	getPairBalancesRes []domain.PairBalance
+	getPairBalancesErr error
+	getBreakdownRes    []domain.PairExpenseDetail
+	getBreakdownErr    error
+	addPaymentErr      error
+	settleDebtErr      error
 }
 
 func (m *mockAPIPort) LogExpense(expense *domain.Expense, splitAmongUserIDs []int64) (*domain.Expense, error) {
@@ -27,8 +29,11 @@ func (m *mockAPIPort) LogExpense(expense *domain.Expense, splitAmongUserIDs []in
 func (m *mockAPIPort) GetHouseholdBalance(householdID int64) ([]domain.Balance, error) {
 	return m.getBalanceRes, m.getBalanceErr
 }
-func (m *mockAPIPort) GetUserDebts(householdID int64, userID int64) ([]domain.Debt, error) {
-	return m.getDebtsRes, m.getDebtsErr
+func (m *mockAPIPort) GetPairwiseBalances(householdID, userID int64) ([]domain.PairBalance, error) {
+	return m.getPairBalancesRes, m.getPairBalancesErr
+}
+func (m *mockAPIPort) GetPairwiseBreakdown(householdID, userA, userB int64) ([]domain.PairExpenseDetail, error) {
+	return m.getBreakdownRes, m.getBreakdownErr
 }
 func (m *mockAPIPort) AddPaymentMethod(profile *domain.PaymentProfile) error {
 	return m.addPaymentErr
@@ -126,51 +131,6 @@ func TestGetHouseholdBalance_Error(t *testing.T) {
 	_, err := adapter.GetHouseholdBalance(context.Background(), req)
 	if err == nil {
 		t.Fatal("expected error, got nil")
-	}
-}
-
-func TestGetUserDebts(t *testing.T) {
-	mockAPI := &mockAPIPort{
-		getDebtsRes: []domain.Debt{
-			{FromUserID: 101, ToUserID: 102, Amount: 25.0},
-		},
-	}
-	adapter := grpc.NewAdapter(mockAPI)
-
-	req := &pb.GetUserDebtsRequest{
-		HouseholdId: 1,
-		UserId:      101,
-	}
-
-	res, err := adapter.GetUserDebts(context.Background(), req)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(res.Debts) != 1 {
-		t.Fatalf("expected 1 debt, got %d", len(res.Debts))
-	}
-	if res.Debts[0].Amount != 25.0 {
-		t.Errorf("expected debt amount 25.0, got %f", res.Debts[0].Amount)
-	}
-}
-
-func TestGetUserDebts_NoneOwed(t *testing.T) {
-	mockAPI := &mockAPIPort{
-		getDebtsRes: []domain.Debt{},
-	}
-	adapter := grpc.NewAdapter(mockAPI)
-
-	req := &pb.GetUserDebtsRequest{
-		HouseholdId: 1,
-		UserId:      101,
-	}
-
-	res, err := adapter.GetUserDebts(context.Background(), req)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(res.Debts) != 0 {
-		t.Errorf("expected 0 debts, got %d", len(res.Debts))
 	}
 }
 

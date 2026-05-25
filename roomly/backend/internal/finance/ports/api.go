@@ -5,7 +5,8 @@ import "github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/applicatio
 type APIPort interface {
 	LogExpense(expense *domain.Expense, splitAmongUserIDs []int64) (*domain.Expense, error)
 	GetHouseholdBalance(householdID int64) ([]domain.Balance, error)
-	GetUserDebts(householdID int64, userID int64) ([]domain.Debt, error)
+	GetPairwiseBalances(householdID int64, userID int64) ([]domain.PairBalance, error)
+	GetPairwiseBreakdown(householdID int64, userA int64, userB int64) ([]domain.PairExpenseDetail, error)
 	AddPaymentMethod(profile *domain.PaymentProfile) error
 	SettleDebt(householdID int64, fromUserID int64, toUserID int64, amount float64) error
 }

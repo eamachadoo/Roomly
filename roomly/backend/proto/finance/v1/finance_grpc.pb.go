@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FinanceService_LogExpense_FullMethodName          = "/finance.v1.FinanceService/LogExpense"
-	FinanceService_GetHouseholdBalance_FullMethodName = "/finance.v1.FinanceService/GetHouseholdBalance"
-	FinanceService_GetUserDebts_FullMethodName        = "/finance.v1.FinanceService/GetUserDebts"
-	FinanceService_AddPaymentMethod_FullMethodName    = "/finance.v1.FinanceService/AddPaymentMethod"
-	FinanceService_SettleDebt_FullMethodName          = "/finance.v1.FinanceService/SettleDebt"
+	FinanceService_LogExpense_FullMethodName           = "/finance.v1.FinanceService/LogExpense"
+	FinanceService_GetHouseholdBalance_FullMethodName  = "/finance.v1.FinanceService/GetHouseholdBalance"
+	FinanceService_GetPairwiseBalances_FullMethodName  = "/finance.v1.FinanceService/GetPairwiseBalances"
+	FinanceService_GetPairwiseBreakdown_FullMethodName = "/finance.v1.FinanceService/GetPairwiseBreakdown"
+	FinanceService_AddPaymentMethod_FullMethodName     = "/finance.v1.FinanceService/AddPaymentMethod"
+	FinanceService_SettleDebt_FullMethodName           = "/finance.v1.FinanceService/SettleDebt"
 )
 
 // FinanceServiceClient is the client API for FinanceService service.
@@ -32,7 +33,8 @@ const (
 type FinanceServiceClient interface {
 	LogExpense(ctx context.Context, in *LogExpenseRequest, opts ...grpc.CallOption) (*LogExpenseResponse, error)
 	GetHouseholdBalance(ctx context.Context, in *GetHouseholdBalanceRequest, opts ...grpc.CallOption) (*GetHouseholdBalanceResponse, error)
-	GetUserDebts(ctx context.Context, in *GetUserDebtsRequest, opts ...grpc.CallOption) (*GetUserDebtsResponse, error)
+	GetPairwiseBalances(ctx context.Context, in *GetPairwiseBalancesRequest, opts ...grpc.CallOption) (*GetPairwiseBalancesResponse, error)
+	GetPairwiseBreakdown(ctx context.Context, in *GetPairwiseBreakdownRequest, opts ...grpc.CallOption) (*GetPairwiseBreakdownResponse, error)
 	AddPaymentMethod(ctx context.Context, in *AddPaymentMethodRequest, opts ...grpc.CallOption) (*AddPaymentMethodResponse, error)
 	SettleDebt(ctx context.Context, in *SettleDebtRequest, opts ...grpc.CallOption) (*SettleDebtResponse, error)
 }
@@ -65,10 +67,20 @@ func (c *financeServiceClient) GetHouseholdBalance(ctx context.Context, in *GetH
 	return out, nil
 }
 
-func (c *financeServiceClient) GetUserDebts(ctx context.Context, in *GetUserDebtsRequest, opts ...grpc.CallOption) (*GetUserDebtsResponse, error) {
+func (c *financeServiceClient) GetPairwiseBalances(ctx context.Context, in *GetPairwiseBalancesRequest, opts ...grpc.CallOption) (*GetPairwiseBalancesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetUserDebtsResponse)
-	err := c.cc.Invoke(ctx, FinanceService_GetUserDebts_FullMethodName, in, out, cOpts...)
+	out := new(GetPairwiseBalancesResponse)
+	err := c.cc.Invoke(ctx, FinanceService_GetPairwiseBalances_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *financeServiceClient) GetPairwiseBreakdown(ctx context.Context, in *GetPairwiseBreakdownRequest, opts ...grpc.CallOption) (*GetPairwiseBreakdownResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPairwiseBreakdownResponse)
+	err := c.cc.Invoke(ctx, FinanceService_GetPairwiseBreakdown_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +113,8 @@ func (c *financeServiceClient) SettleDebt(ctx context.Context, in *SettleDebtReq
 type FinanceServiceServer interface {
 	LogExpense(context.Context, *LogExpenseRequest) (*LogExpenseResponse, error)
 	GetHouseholdBalance(context.Context, *GetHouseholdBalanceRequest) (*GetHouseholdBalanceResponse, error)
-	GetUserDebts(context.Context, *GetUserDebtsRequest) (*GetUserDebtsResponse, error)
+	GetPairwiseBalances(context.Context, *GetPairwiseBalancesRequest) (*GetPairwiseBalancesResponse, error)
+	GetPairwiseBreakdown(context.Context, *GetPairwiseBreakdownRequest) (*GetPairwiseBreakdownResponse, error)
 	AddPaymentMethod(context.Context, *AddPaymentMethodRequest) (*AddPaymentMethodResponse, error)
 	SettleDebt(context.Context, *SettleDebtRequest) (*SettleDebtResponse, error)
 	mustEmbedUnimplementedFinanceServiceServer()
@@ -120,8 +133,11 @@ func (UnimplementedFinanceServiceServer) LogExpense(context.Context, *LogExpense
 func (UnimplementedFinanceServiceServer) GetHouseholdBalance(context.Context, *GetHouseholdBalanceRequest) (*GetHouseholdBalanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetHouseholdBalance not implemented")
 }
-func (UnimplementedFinanceServiceServer) GetUserDebts(context.Context, *GetUserDebtsRequest) (*GetUserDebtsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetUserDebts not implemented")
+func (UnimplementedFinanceServiceServer) GetPairwiseBalances(context.Context, *GetPairwiseBalancesRequest) (*GetPairwiseBalancesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPairwiseBalances not implemented")
+}
+func (UnimplementedFinanceServiceServer) GetPairwiseBreakdown(context.Context, *GetPairwiseBreakdownRequest) (*GetPairwiseBreakdownResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPairwiseBreakdown not implemented")
 }
 func (UnimplementedFinanceServiceServer) AddPaymentMethod(context.Context, *AddPaymentMethodRequest) (*AddPaymentMethodResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddPaymentMethod not implemented")
@@ -186,20 +202,38 @@ func _FinanceService_GetHouseholdBalance_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _FinanceService_GetUserDebts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetUserDebtsRequest)
+func _FinanceService_GetPairwiseBalances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPairwiseBalancesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(FinanceServiceServer).GetUserDebts(ctx, in)
+		return srv.(FinanceServiceServer).GetPairwiseBalances(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: FinanceService_GetUserDebts_FullMethodName,
+		FullMethod: FinanceService_GetPairwiseBalances_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(FinanceServiceServer).GetUserDebts(ctx, req.(*GetUserDebtsRequest))
+		return srv.(FinanceServiceServer).GetPairwiseBalances(ctx, req.(*GetPairwiseBalancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FinanceService_GetPairwiseBreakdown_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPairwiseBreakdownRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FinanceServiceServer).GetPairwiseBreakdown(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FinanceService_GetPairwiseBreakdown_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FinanceServiceServer).GetPairwiseBreakdown(ctx, req.(*GetPairwiseBreakdownRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -256,8 +290,12 @@ var FinanceService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _FinanceService_GetHouseholdBalance_Handler,
 		},
 		{
-			MethodName: "GetUserDebts",
-			Handler:    _FinanceService_GetUserDebts_Handler,
+			MethodName: "GetPairwiseBalances",
+			Handler:    _FinanceService_GetPairwiseBalances_Handler,
+		},
+		{
+			MethodName: "GetPairwiseBreakdown",
+			Handler:    _FinanceService_GetPairwiseBreakdown_Handler,
 		},
 		{
 			MethodName: "AddPaymentMethod",

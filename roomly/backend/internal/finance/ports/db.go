@@ -10,5 +10,6 @@ type DBPort interface {
 	GetPaymentMethod(userID int64) (*domain.PaymentProfile, error)
 	GetHouseholdSplits(householdID int64) ([]domain.Split, error) // Gets all splits for a household to calculate balances
 	RecordSettlement(householdID int64, fromUserID int64, toUserID int64, amount float64) error
-	GetSettlements(householdID int64) ([]domain.Split, error) // Returns negative splits (settlements)
+	GetSettlements(householdID int64) ([]domain.Split, error)              // Legacy: returns settlements aplained as +/- splits (used by GetHouseholdBalance)
+	GetHouseholdSettlements(householdID int64) ([]domain.Settlement, error) // Directed: returns settlements with FromUserID/ToUserID preserved
 }

@@ -85,18 +85,30 @@ func TestSplitDomain(t *testing.T) {
 	}
 }
 
-func TestDebtDomain(t *testing.T) {
-	debt := domain.Debt{
+func TestSettlementDomain(t *testing.T) {
+	s := domain.Settlement{
 		FromUserID: 101,
 		ToUserID:   102,
 		Amount:     25.0,
 	}
 
-	if debt.FromUserID == debt.ToUserID {
+	if s.FromUserID == s.ToUserID {
 		t.Error("from and to user should be different")
 	}
-	if debt.Amount <= 0 {
-		t.Error("debt amount should be positive")
+	if s.Amount <= 0 {
+		t.Error("settlement amount should be positive")
+	}
+}
+
+func TestPairBalanceDomain(t *testing.T) {
+	pos := domain.PairBalance{OtherUserID: 102, Amount: 7.5}
+	neg := domain.PairBalance{OtherUserID: 103, Amount: -3.0}
+
+	if pos.Amount <= 0 {
+		t.Errorf("positive balance should be > 0, got %v", pos.Amount)
+	}
+	if neg.Amount >= 0 {
+		t.Errorf("negative balance should be < 0, got %v", neg.Amount)
 	}
 }
 

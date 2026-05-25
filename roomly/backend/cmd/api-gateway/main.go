@@ -121,7 +121,8 @@ func main() {
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)
 				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
-				householdScope.GET("/expenses/debts", h.GetUserDebts)
+				householdScope.GET("/expenses/balances/pair-wise", h.GetPairwiseBalances)
+				householdScope.GET("/expenses/balances/with/:other_user_id", h.GetPairwiseBreakdown)
 				householdScope.POST("/expenses/settle", h.SettleDebt)
 
 				// Shopping
