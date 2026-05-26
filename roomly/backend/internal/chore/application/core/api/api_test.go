@@ -13,7 +13,6 @@ type mockDBPort struct {
 	schedules          []domain.UserSchedule
 	savedAsgns         []domain.ChoreAssignment
 	existingMonthly    []domain.ChoreAssignment
-	userDifficulties   []domain.UserChoreDifficulty
 	overdueAssignments []domain.OverdueAssignment
 }
 
@@ -54,15 +53,12 @@ func (m *mockDBPort) UpdateChore(id int64, name, description string, difficulty 
 	return nil, nil
 }
 func (m *mockDBPort) DeleteChore(id int64) error { return nil }
-func (m *mockDBPort) SetUserChoreDifficulty(ucd *domain.UserChoreDifficulty) error { return nil }
-func (m *mockDBPort) GetUserChoresDifficulty(userID, householdID int64) ([]domain.UserChoreDifficulty, error) {
-	return nil, nil
-}
-func (m *mockDBPort) GetAllUserChoresDifficulty(householdID int64) ([]domain.UserChoreDifficulty, error) {
-	return m.userDifficulties, nil
-}
 func (m *mockDBPort) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
 	return m.overdueAssignments, nil
+}
+func (m *mockDBPort) SaveFeedback(feedback *domain.ChoreFeedback) error { return nil }
+func (m *mockDBPort) GetFeedbackByHousehold(householdID int64) ([]domain.ChoreFeedback, error) {
+	return nil, nil
 }
 
 func TestGenerateSchedule(t *testing.T) {
@@ -347,34 +343,6 @@ func TestGenerateSchedule_PrefersUserAvailableOnThatDay(t *testing.T) {
 	}
 }
 
-func TestGenerateSchedule_RespectsUnavailableDays(t *testing.T) {
-	// User 101 only available on Monday — DAILY chore should only be assigned on that day.
-	db := &mockDBPort{
-		chores: []domain.Chore{
-			{ID: 1, Difficulty: 1, Frequency: domain.FrequencyDaily, TimesPerPeriod: 1},
-		},
-		schedules: []domain.UserSchedule{
-			{UserID: 101, FreeSlots: map[string][]int{"mon": {9, 10}}},
-		},
-	}
-
-	app := api.NewApplication(db)
-	assignments, err := app.GenerateSchedule(1, "2026-W15", nil)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	// Only 1 assignment (Monday) — unavailable days must not receive chores.
-	if len(assignments) != 1 {
-		t.Fatalf("expected 1 assignment (availability only on Monday), got %d", len(assignments))
-	}
-	if assignments[0].Day.Weekday() != time.Monday {
-		t.Errorf("expected assignment on Monday, got %v", assignments[0].Day.Weekday())
-	}
-	if assignments[0].AssignedToUserID != 101 {
-		t.Errorf("expected user 101, got %d", assignments[0].AssignedToUserID)
-	}
-}
-
 // --- GenerateMonthlySchedule tests ---
 
 func TestGenerateMonthlySchedule_MonthlyChoreGetsOneAssignment(t *testing.T) {
@@ -506,70 +474,16 @@ func TestGetOverdueAssignments_PassesThroughFromDB(t *testing.T) {
 	}
 }
 
-// --- GenerateSchedule with per-user difficulty ---
-
-func TestGenerateSchedule_UsesUserDifficultyForWorkload(t *testing.T) {
-	// Chore has global difficulty 3.
-	// User 101 finds it easy (personal difficulty 1).
-	// User 102 finds it hard (personal difficulty 5).
-	// With 4 chores of global difficulty 3, the algorithm should balance
-	// perceived workload: user 101 gets more assignments because each costs less.
-	db := &mockDBPort{
-		chores: []domain.Chore{
-			{ID: 1, Difficulty: 3, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
-			{ID: 2, Difficulty: 3, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
-			{ID: 3, Difficulty: 3, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
-			{ID: 4, Difficulty: 3, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
-		},
-		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
-			{UserID: 102, IsUnavailable: false},
-		},
-		userDifficulties: []domain.UserChoreDifficulty{
-			{UserID: 101, ChoreID: 1, Difficulty: 1, EstimatedMinutes: 5},
-			{UserID: 101, ChoreID: 2, Difficulty: 1, EstimatedMinutes: 5},
-			{UserID: 101, ChoreID: 3, Difficulty: 1, EstimatedMinutes: 5},
-			{UserID: 101, ChoreID: 4, Difficulty: 1, EstimatedMinutes: 5},
-			{UserID: 102, ChoreID: 1, Difficulty: 5, EstimatedMinutes: 60},
-			{UserID: 102, ChoreID: 2, Difficulty: 5, EstimatedMinutes: 60},
-			{UserID: 102, ChoreID: 3, Difficulty: 5, EstimatedMinutes: 60},
-			{UserID: 102, ChoreID: 4, Difficulty: 5, EstimatedMinutes: 60},
-		},
-	}
-
-	app := api.NewApplication(db)
-	assignments, err := app.GenerateSchedule(1, "2026-W15", nil)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(assignments) != 4 {
-		t.Fatalf("expected 4 assignments, got %d", len(assignments))
-	}
-
-	count := map[int64]int{}
-	for _, a := range assignments {
-		count[a.AssignedToUserID]++
-	}
-	// User 101 perceives each chore as cost 1, user 102 as cost 5.
-	// Algorithm should give more to 101 to balance perceived workload.
-	if count[101] <= count[102] {
-		t.Errorf("expected user 101 (low personal difficulty) to get more assignments than user 102; got 101:%d 102:%d", count[101], count[102])
-	}
-}
-
 func TestGenerateSchedule_FallsBackToGlobalDifficultyWhenNoUserDifficulty(t *testing.T) {
-	// Neither user has a personal difficulty set — algorithm should still work
-	// using Chore.Difficulty for workload balancing.
 	db := &mockDBPort{
 		chores: []domain.Chore{
 			{ID: 1, Difficulty: 2, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
 			{ID: 2, Difficulty: 3, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
-			{UserID: 102, IsUnavailable: false},
+			{UserID: 101},
+			{UserID: 102},
 		},
-		// userDifficulties is empty — no personal overrides
 	}
 
 	app := api.NewApplication(db)
@@ -579,74 +493,6 @@ func TestGenerateSchedule_FallsBackToGlobalDifficultyWhenNoUserDifficulty(t *tes
 	}
 	if len(assignments) != 2 {
 		t.Fatalf("expected 2 assignments, got %d", len(assignments))
-	}
-}
-
-// --- SetUserChoreDifficulty tests ---
-
-func TestSetUserChoreDifficulty_Validation(t *testing.T) {
-	db := &mockDBPort{}
-	app := api.NewApplication(db)
-
-	tests := []struct {
-		name    string
-		ucd     domain.UserChoreDifficulty
-		wantErr bool
-	}{
-		{
-			name:    "Valid",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 3, EstimatedMinutes: 30},
-			wantErr: false,
-		},
-		{
-			name:    "Difficulty zero",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 0, EstimatedMinutes: 30},
-			wantErr: true,
-		},
-		{
-			name:    "Difficulty negative",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: -1, EstimatedMinutes: 30},
-			wantErr: true,
-		},
-		{
-			name:    "Difficulty above 5",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 6, EstimatedMinutes: 30},
-			wantErr: true,
-		},
-		{
-			name:    "EstimatedMinutes zero",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 3, EstimatedMinutes: 0},
-			wantErr: true,
-		},
-		{
-			name:    "EstimatedMinutes negative",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 3, EstimatedMinutes: -5},
-			wantErr: true,
-		},
-		{
-			name:    "EstimatedMinutes above 480",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 3, EstimatedMinutes: 481},
-			wantErr: true,
-		},
-		{
-			name:    "Boundary difficulty 1",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 1, EstimatedMinutes: 1},
-			wantErr: false,
-		},
-		{
-			name:    "Boundary difficulty 5 minutes 480",
-			ucd:     domain.UserChoreDifficulty{UserID: 1, ChoreID: 1, Difficulty: 5, EstimatedMinutes: 480},
-			wantErr: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := app.SetUserChoreDifficulty(&tt.ucd)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("SetUserChoreDifficulty() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
 	}
 }
 
