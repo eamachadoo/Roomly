@@ -167,29 +167,24 @@ func TestChoreDomainFrequency(t *testing.T) {
 }
 
 func TestUserScheduleDomain(t *testing.T) {
-	// Test domain struct construction for user schedules
 	schedule := domain.UserSchedule{
-		UserID:        1,
-		HouseholdID:   1,
-		AvailableDays: []string{"Monday", "Wednesday", "Friday"},
-		IsUnavailable: false,
+		UserID:      1,
+		HouseholdID: 1,
+		FreeSlots: map[string][]int{
+			"mon": {9, 10, 11},
+			"wed": {14, 15},
+			"fri": {8, 9},
+		},
 	}
 
-	if schedule.IsUnavailable {
-		t.Error("expected user to be available")
-	}
-	if len(schedule.AvailableDays) != 3 {
-		t.Errorf("expected 3 available days, got %d", len(schedule.AvailableDays))
+	names := schedule.AvailableDayNames()
+	if len(names) != 3 {
+		t.Errorf("expected 3 available day names, got %d", len(names))
 	}
 
-	// Test unavailable user
-	unavailableSchedule := domain.UserSchedule{
-		UserID:        2,
-		HouseholdID:   1,
-		IsUnavailable: true,
-	}
-
-	if !unavailableSchedule.IsUnavailable {
-		t.Error("expected user to be unavailable")
+	// User with no slots has no available days
+	emptySchedule := domain.UserSchedule{UserID: 2, HouseholdID: 1, FreeSlots: map[string][]int{}}
+	if len(emptySchedule.AvailableDayNames()) != 0 {
+		t.Error("expected no available days for empty FreeSlots")
 	}
 }

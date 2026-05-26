@@ -42,7 +42,7 @@ export default function PersonalizeScreen() {
                 await AsyncStorage.setItem('user', JSON.stringify({ ...u, name: name.trim() }));
             }
             setAuthState({ hasName: true });
-            router.replace('/(onboarding)/household-selector');
+            router.replace('/(onboarding)/preferences');
         } catch (err: any) {
             setAlert({ visible: true, title: 'Failed to Save', message: err.message });
         } finally {

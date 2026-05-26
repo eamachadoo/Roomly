@@ -78,3 +78,26 @@ func (h *GatewayHandler) MarkAllNotificationsRead(c *gin.Context) {
 
 	c.JSON(http.StatusOK, res)
 }
+
+func (h *GatewayHandler) DeleteNotifications(c *gin.Context) {
+	userID, _ := c.Get("userID")
+
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || len(body.IDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ids required"})
+		return
+	}
+
+	res, err := h.notificationClient.DeleteNotifications(c.Request.Context(), &pb.DeleteNotificationsRequest{
+		NotificationIds: body.IDs,
+		UserId:          int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}

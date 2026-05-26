@@ -75,25 +75,21 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 		return []domain.ChoreAssignment{}, nil
 	}
 
-	// 2. Get all user schedules
-	schedules, err := a.db.GetUserSchedules(householdID)
+	// 2. Get all user schedules (falls back to global onboarding schedules for members without household-specific ones)
+	schedules, err := a.db.GetUserSchedules(householdID, fallbackUserIDs)
 	if err != nil {
 		return nil, err
 	}
 
-	// Filter out unavailable users
 	var availableUsers []int64
 	availableDaysByUser := make(map[int64]map[string]bool)
 	for _, s := range schedules {
-		if s.IsUnavailable {
-			continue
-		}
 		availableUsers = append(availableUsers, s.UserID)
-		set := make(map[string]bool, len(s.AvailableDays))
-		for _, d := range s.AvailableDays {
-			set[d] = true
+		daySet := make(map[string]bool)
+		for _, name := range s.AvailableDayNames() {
+			daySet[name] = true
 		}
-		availableDaysByUser[s.UserID] = set
+		availableDaysByUser[s.UserID] = daySet
 	}
 
 	// Fall back to provided member IDs when no schedules have been configured yet
@@ -115,29 +111,48 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 		}
 	}
 
-	// 2.6 Load per-user difficulty overrides: map[userID][choreID] -> difficulty
-	allUCDs, _ := a.db.GetAllUserChoresDifficulty(householdID)
-	userChoreDiff := make(map[int64]map[int64]int32) // [userID][choreID] -> difficulty
-	for _, ucd := range allUCDs {
-		if userChoreDiff[ucd.UserID] == nil {
-			userChoreDiff[ucd.UserID] = make(map[int64]int32)
+	// 2.6 Load feedback to build preference weights per (user, chore).
+	// Positive avg rating → lower assignment cost; negative → higher cost.
+	allFeedback, _ := a.db.GetFeedbackByHousehold(householdID)
+	type ratingAccum struct{ sum, count int32 }
+	rawAccum := make(map[int64]map[int64]*ratingAccum) // userID → choreID → accum
+	for _, f := range allFeedback {
+		if rawAccum[f.UserID] == nil {
+			rawAccum[f.UserID] = make(map[int64]*ratingAccum)
 		}
-		userChoreDiff[ucd.UserID][ucd.ChoreID] = ucd.Difficulty
+		if rawAccum[f.UserID][f.ChoreID] == nil {
+			rawAccum[f.UserID][f.ChoreID] = &ratingAccum{}
+		}
+		rawAccum[f.UserID][f.ChoreID].sum += f.Rating
+		rawAccum[f.UserID][f.ChoreID].count++
+	}
+	// preferenceWeight[userID][choreID] = avg rating (-1.0 … 1.0)
+	preferenceWeight := make(map[int64]map[int64]float64)
+	for uid, choreMap := range rawAccum {
+		preferenceWeight[uid] = make(map[int64]float64)
+		for cid, acc := range choreMap {
+			preferenceWeight[uid][cid] = float64(acc.sum) / float64(acc.count)
+		}
 	}
 
-	// 3. Rule-based assignment (fair distribution based on difficulty + recency)
+	// 3. Rule-based assignment (fair distribution based on duration + recency + preference)
 	var assignments []domain.ChoreAssignment
 	userWorkload := make(map[int64]int32)
 	for _, uid := range availableUsers {
 		userWorkload[uid] = 0
 	}
 
-	// Recalculate workload based on already existing assignments for THIS week
+	// Recalculate workload based on already existing assignments for THIS week.
+	// Workload is in minutes; unknown duration defaults to 15.
 	existingAssignments, _ := a.db.GetAssignmentsByWeek(householdID, week)
 	for _, asgn := range existingAssignments {
 		for _, ch := range chores {
 			if ch.ID == asgn.ChoreID {
-				userWorkload[asgn.AssignedToUserID] += ch.Difficulty
+				dur := ch.DurationMinutes
+				if dur == 0 {
+					dur = 15
+				}
+				userWorkload[asgn.AssignedToUserID] += dur
 			}
 		}
 	}
@@ -166,57 +181,123 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 		return nil, err
 	}
 
+	// Track per-day total duration to avoid piling tasks on the same day.
+	dayLoad := make(map[int]int32) // 0=Mon … 6=Sun
+	for _, asgn := range existingAssignments {
+		dayOffset := int(asgn.Day.Sub(weekMonday).Hours() / 24)
+		if dayOffset >= 0 && dayOffset < 7 {
+			for _, ch := range chores {
+				if ch.ID == asgn.ChoreID {
+					dur := ch.DurationMinutes
+					if dur == 0 {
+						dur = 15
+					}
+					dayLoad[dayOffset] += dur
+					break
+				}
+			}
+		}
+	}
+
 	for _, chore := range choresToAssign {
 		// Monthly chores are not part of weekly generation — handled separately.
 		if chore.Frequency == domain.FrequencyMonthly {
 			continue
 		}
 
+		choreDur := chore.DurationMinutes
+		if choreDur == 0 {
+			choreDur = 15
+		}
+
 		occurrences := occurrencesPerWeek(chore)
+		usedDays := make(map[int]bool) // one occurrence per day per chore
 
 		for i := 0; i < occurrences; i++ {
-			dayIdx := spreadDayIndex(i, occurrences)
-			targetDay := weekMonday.AddDate(0, 0, dayIdx)
-			dayName := targetDay.Weekday().String()
-
-			// Soft constraint: prefer users who listed this weekday as available.
-			// A user with no AvailableDays configured is treated as "any day".
-			var candidates []int64
-			for _, uid := range availableUsers {
-				days := availableDaysByUser[uid]
-				if len(days) == 0 || days[dayName] {
-					candidates = append(candidates, uid)
-				}
-			}
-			if len(candidates) == 0 {
-				candidates = availableUsers // fallback: least bad option
-			}
-
-			// Find user with least score, using per-user difficulty when available.
 			var selectedUser int64 = -1
-			var minScore int32 = -1
-			for _, uid := range candidates {
-				score := userWorkload[uid]
-				diff := choreEffort(uid, chore, userChoreDiff)
-				if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
-					score += diff * 2
-				}
-				if selectedUser == -1 || score < minScore {
-					selectedUser = uid
-					minScore = score
+			var selectedDay int = -1
+			var bestScore int32 = -1
+
+			pickBest := func(days []int) {
+				for _, dayIdx := range days {
+					if usedDays[dayIdx] {
+						continue
+					}
+					targetDay := weekMonday.AddDate(0, 0, dayIdx)
+					candidates := availableCandidates(availableUsers, availableDaysByUser, targetDay.Weekday().String())
+					for _, uid := range candidates {
+						score := userWorkload[uid] + dayLoad[dayIdx]
+						// Recency penalty: avoid same person twice in a row.
+						if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
+							score += choreDur * 2
+						}
+						// Preference weight: thumbs-up reduces cost, thumbs-down raises it.
+						if pref, ok := preferenceWeight[uid][chore.ID]; ok && pref != 0 {
+							score -= int32(pref * float64(choreDur))
+						}
+						if selectedUser == -1 || score < bestScore {
+							selectedUser = uid
+							selectedDay = dayIdx
+							bestScore = score
+						}
+					}
 				}
 			}
 
-			if selectedUser != -1 {
+			if chore.Frequency == domain.FrequencyDaily {
+				// Daily: one fixed day per occurrence (Mon=0 … Sun=6), pick best user.
+				pickBest([]int{i})
+				// Fallback: if no candidate was found because all users are marked
+				// unavailable on day i, assign anyway — daily chores must happen every
+				// day regardless of schedule preferences.
+				if selectedUser == -1 && !usedDays[i] {
+					for _, uid := range availableUsers {
+						score := userWorkload[uid] + dayLoad[i]
+						if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
+							score += chore.Difficulty * 2
+						}
+						if selectedUser == -1 || score < bestScore {
+							selectedUser = uid
+							selectedDay = i
+							bestScore = score
+						}
+					}
+				}
+			} else {
+				// Weekly: divide the week into N equal slots; pick the least-loaded
+				// (day, user) pair within slot i.  This spreads chores across the
+				// week and respects user availability instead of always using Mon.
+				slotStart := (i * 7) / occurrences
+				slotEnd := ((i + 1) * 7) / occurrences
+				slotDays := make([]int, 0, slotEnd-slotStart)
+				for d := slotStart; d < slotEnd; d++ {
+					slotDays = append(slotDays, d)
+				}
+				pickBest(slotDays)
+
+				// Fallback: if no candidate was found in the slot (e.g. all users
+				// unavailable that slot), search the whole remaining week.
+				if selectedUser == -1 {
+					allDays := make([]int, 7)
+					for d := range allDays {
+						allDays[d] = d
+					}
+					pickBest(allDays)
+				}
+			}
+
+			if selectedUser != -1 && selectedDay != -1 {
+				usedDays[selectedDay] = true
 				assignments = append(assignments, domain.ChoreAssignment{
 					ChoreID:          chore.ID,
 					AssignedToUserID: selectedUser,
-					Day:              targetDay,
+					Day:              weekMonday.AddDate(0, 0, selectedDay),
 					Week:             week,
 					Completed:        false,
 					CreatedAt:        time.Now(),
 				})
-				userWorkload[selectedUser] += choreEffort(selectedUser, chore, userChoreDiff)
+				userWorkload[selectedUser] += choreDur
+				dayLoad[selectedDay] += choreDur
 				lastAssignedTo[chore.ID] = selectedUser
 			}
 		}
@@ -242,16 +323,14 @@ func (a *Application) GenerateMonthlySchedule(householdID int64, year int, month
 		return nil, err
 	}
 
-	schedules, err := a.db.GetUserSchedules(householdID)
+	schedules, err := a.db.GetUserSchedules(householdID, fallbackUserIDs)
 	if err != nil {
 		return nil, err
 	}
 
 	var availableUsers []int64
 	for _, s := range schedules {
-		if !s.IsUnavailable {
-			availableUsers = append(availableUsers, s.UserID)
-		}
+		availableUsers = append(availableUsers, s.UserID)
 	}
 	if len(availableUsers) == 0 {
 		availableUsers = fallbackUserIDs
@@ -305,7 +384,11 @@ func (a *Application) GenerateMonthlySchedule(householdID int64, year int, month
 				Completed:        false,
 				CreatedAt:        time.Now(),
 			})
-			userWorkload[selectedUser] += chore.Difficulty
+			dur := chore.DurationMinutes
+			if dur == 0 {
+				dur = 15
+			}
+			userWorkload[selectedUser] += dur
 			lastAssignedTo[chore.ID] = selectedUser
 		}
 	}
@@ -325,14 +408,26 @@ func (a *Application) UncompleteChore(assignmentID int64, userID int64) error {
 	return a.db.UncompleteChore(assignmentID, userID)
 }
 
-func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error) {
+func (a *Application) SubmitFeedback(choreID int64, userID int64, rating int32, durationMinutes int32) error {
+	return a.db.SaveFeedback(&domain.ChoreFeedback{
+		ChoreID:         choreID,
+		UserID:          userID,
+		Rating:          rating,
+		DurationMinutes: durationMinutes,
+	})
+}
+
+func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
 	if name == "" {
 		return nil, errors.New("chore name cannot be empty")
 	}
 	if difficulty <= 0 {
 		return nil, errors.New("chore difficulty must be strictly positive")
 	}
-	return a.db.UpdateChore(id, name, description, difficulty)
+	if err := validateFrequency(frequency, timesPerPeriod); err != nil {
+		return nil, err
+	}
+	return a.db.UpdateChore(id, name, description, difficulty, frequency, timesPerPeriod)
 }
 
 func (a *Application) DeleteChore(id int64, householdID int64) error {
@@ -359,13 +454,18 @@ func occurrencesPerWeek(chore domain.Chore) int {
 	return int(chore.TimesPerPeriod)
 }
 
-// spreadDayIndex returns the weekday offset (0=Mon..6=Sun) for the i-th
-// occurrence (of total) within the week, spreading them uniformly.
-func spreadDayIndex(i, total int) int {
-	if total <= 0 {
-		return 0
+// availableCandidates returns users who listed dayName as a free day.
+// Users with no FreeSlots configured are treated as available any day.
+// Returns an empty slice when all configured users are unavailable on dayName.
+func availableCandidates(users []int64, daysByUser map[int64]map[string]bool, dayName string) []int64 {
+	var out []int64
+	for _, uid := range users {
+		days := daysByUser[uid]
+		if len(days) == 0 || days[dayName] {
+			out = append(out, uid)
+		}
 	}
-	return (i * 7) / total
+	return out
 }
 
 // mondayOfISOWeek parses an ISO week key (e.g. "2026-W15") and returns the
@@ -390,20 +490,6 @@ func mondayOfISOWeek(week string) (time.Time, error) {
 // Caller is responsible for any further filtering (e.g. "only yesterday").
 func (a *Application) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
 	return a.db.GetOverdueAssignments(householdID, before)
-}
-
-func (a *Application) SetUserChoreDifficulty(ucd *domain.UserChoreDifficulty) error {
-	if ucd.Difficulty < 1 || ucd.Difficulty > 5 {
-		return errors.New("user difficulty must be between 1 and 5")
-	}
-	if ucd.EstimatedMinutes < 1 || ucd.EstimatedMinutes > 480 {
-		return errors.New("estimated minutes must be between 1 and 480")
-	}
-	return a.db.SetUserChoreDifficulty(ucd)
-}
-
-func (a *Application) GetUserChoresDifficulty(userID, householdID int64) ([]domain.UserChoreDifficulty, error) {
-	return a.db.GetUserChoresDifficulty(userID, householdID)
 }
 
 func validateFrequency(frequency string, timesPerPeriod int32) error {

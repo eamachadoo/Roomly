@@ -214,9 +214,9 @@ func TestSetUserAvailability(t *testing.T) {
 	r := setupChoreRouter(handler)
 
 	body := map[string]interface{}{
-		"schedule": map[string]interface{}{
-			"available_days": []string{"Monday", "Wednesday"},
-			"is_unavailable": false,
+		"free_slots": map[string]interface{}{
+			"mon": []int{9, 10},
+			"wed": []int{14, 15},
 		},
 	}
 	bodyBytes, _ := json.Marshal(body)

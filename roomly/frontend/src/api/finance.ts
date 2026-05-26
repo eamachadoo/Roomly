@@ -1,5 +1,16 @@
 import { API_CONFIG } from './config';
 
+export interface Balance {
+  user_id: number;
+  amount: number;
+}
+
+export interface Debt {
+  from_user_id: number;
+  to_user_id: number;
+  amount: number;
+}
+
 async function safeJson(res: Response): Promise<any> {
   const text = await res.text();
   try {
@@ -33,5 +44,26 @@ export const financeApi = {
       const data = await safeJson(res).catch(() => ({}));
       throw new Error(data.error || `Failed to log expense (HTTP ${res.status})`);
     }
+  },
+
+  async getBalance(householdId: number, token: string): Promise<Balance[]> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/balances`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch balance');
+    return data.balances ?? [];
+  },
+
+  async getDebts(householdId: number, token: string): Promise<Debt[]> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/balances/pair-wise`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch debts');
+    const balances: { other_user_id: number; amount: number }[] = data.balances ?? [];
+    return balances
+      .filter(b => b.amount < -0.001)
+      .map(b => ({ from_user_id: 0, to_user_id: b.other_user_id, amount: Math.abs(b.amount) }));
   },
 };

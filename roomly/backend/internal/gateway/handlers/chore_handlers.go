@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -10,6 +11,14 @@ import (
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	"github.com/gin-gonic/gin"
 )
+
+func marshalFreeSlots(slots map[string][]int) (string, error) {
+	if len(slots) == 0 {
+		return "{}", nil
+	}
+	raw, err := json.Marshal(slots)
+	return string(raw), err
+}
 
 func (h *GatewayHandler) CreateChore(c *gin.Context) {
 	var req pb.CreateChoreRequest
@@ -69,28 +78,64 @@ func (h *GatewayHandler) GetSchedule(c *gin.Context) {
 }
 
 func (h *GatewayHandler) SetUserAvailability(c *gin.Context) {
-	var req pb.SetUserAvailabilityRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	var body struct {
+		FreeSlots map[string][]int `json:"free_slots"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
-
-	// Ensure the user can only set their own availability
 	userID, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
 	}
 
-	if req.Schedule == nil {
-		req.Schedule = &pb.UserSchedule{}
-	}
-	req.Schedule.UserId = int64(userID.(uint))
-	req.Schedule.HouseholdId = householdID
+	slotsJSON, _ := marshalFreeSlots(body.FreeSlots)
 
-	res, err := h.choreClient.SetUserAvailability(c.Request.Context(), &req)
+	res, err := h.choreClient.SetUserAvailability(c.Request.Context(), &pb.SetUserAvailabilityRequest{
+		Schedule: &pb.UserSchedule{
+			UserId:        int64(userID.(uint)),
+			HouseholdId:   householdID,
+			FreeSlotsJson: slotsJSON,
+		},
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+// SetMySchedule stores the authenticated user's schedule preferences without
+// requiring a household. household_id is stored as 0 (global/onboarding preference).
+func (h *GatewayHandler) SetMySchedule(c *gin.Context) {
+	var body struct {
+		FreeSlots map[string][]int `json:"free_slots"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	slotsJSON, _ := marshalFreeSlots(body.FreeSlots)
+
+	res, err := h.choreClient.SetUserAvailability(c.Request.Context(), &pb.SetUserAvailabilityRequest{
+		Schedule: &pb.UserSchedule{
+			UserId:        int64(userID.(uint)),
+			HouseholdId:   0, // 0 = global onboarding preference, no household yet
+			FreeSlotsJson: slotsJSON,
+		},
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -104,9 +149,11 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)
 
 	var body struct {
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		Difficulty  int32  `json:"difficulty"`
+		Name           string `json:"name"`
+		Description    string `json:"description"`
+		Difficulty     int32  `json:"difficulty"`
+		Frequency      string `json:"frequency"`
+		TimesPerPeriod int32  `json:"times_per_period"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -114,11 +161,13 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 	}
 
 	res, err := h.choreClient.UpdateChore(c.Request.Context(), &pb.UpdateChoreRequest{
-		Id:          choreID,
-		HouseholdId: householdID,
-		Name:        body.Name,
-		Description: body.Description,
-		Difficulty:  body.Difficulty,
+		Id:             choreID,
+		HouseholdId:    householdID,
+		Name:           body.Name,
+		Description:    body.Description,
+		Difficulty:     body.Difficulty,
+		Frequency:      body.Frequency,
+		TimesPerPeriod: body.TimesPerPeriod,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -205,6 +254,37 @@ func (h *GatewayHandler) CompleteChore(c *gin.Context) {
 		"You completed assignment #"+strconv.FormatInt(assignmentID, 10),
 	)
 
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) SubmitChoreFeedback(c *gin.Context) {
+	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)
+
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	var body struct {
+		Rating          int32 `json:"rating"`           // -1 or 1
+		DurationMinutes int32 `json:"duration_minutes"` // 0 = skipped
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	res, err := h.choreClient.SubmitFeedback(c.Request.Context(), &pb.SubmitFeedbackRequest{
+		ChoreId:         choreID,
+		UserId:          int64(userID.(uint)),
+		Rating:          body.Rating,
+		DurationMinutes: body.DurationMinutes,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, res)
 }
 

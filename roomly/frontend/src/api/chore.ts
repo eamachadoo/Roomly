@@ -5,6 +5,9 @@ export interface Chore {
   name: string;
   description: string;
   difficulty: number;
+  frequency: string;
+  times_per_period: number;
+  duration_minutes: number; // 0 = unknown; populated after first completion feedback
 }
 
 export interface ChoreAssignment {
@@ -13,6 +16,7 @@ export interface ChoreAssignment {
   assigned_to_user_id: number;
   week: string;
   completed: boolean;
+  day?: string;
 }
 
 // Safely parse a response: reads text first so a plain-text error body (e.g.
@@ -28,11 +32,11 @@ async function safeJson(res: Response): Promise<any> {
 }
 
 export const choreApi = {
-  async createChore(householdId: number, name: string, difficulty: number, token: string, description = ''): Promise<Chore> {
+  async createChore(householdId: number, name: string, difficulty: number, token: string, description = '', frequency = 'WEEKLY', timesPerPeriod = 1): Promise<Chore> {
     const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name, description, difficulty }),
+      body: JSON.stringify({ name, description, difficulty, frequency, times_per_period: timesPerPeriod }),
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to create chore');
@@ -48,11 +52,11 @@ export const choreApi = {
     return data.chores ?? [];
   },
 
-  async updateChore(householdId: number, choreId: number, name: string, difficulty: number, token: string, description = ''): Promise<Chore> {
+  async updateChore(householdId: number, choreId: number, name: string, difficulty: number, token: string, description = '', frequency = 'WEEKLY', timesPerPeriod = 1): Promise<Chore> {
     const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores/${choreId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name, description, difficulty }),
+      body: JSON.stringify({ name, description, difficulty, frequency, times_per_period: timesPerPeriod }),
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to update chore');
@@ -109,6 +113,30 @@ export const choreApi = {
     if (!res.ok) {
       const data = await safeJson(res).catch(() => ({}));
       throw new Error(data.error || 'Failed to uncomplete assignment');
+    }
+  },
+
+  async submitFeedback(householdId: number, choreId: number, rating: -1 | 1, durationMinutes: number, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/chores/${choreId}/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ rating, duration_minutes: durationMinutes }),
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to submit feedback');
+    }
+  },
+
+  async setMySchedule(freeSlots: Record<string, number[]>, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/me/schedule`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ free_slots: freeSlots }),
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to save schedule');
     }
   },
 };

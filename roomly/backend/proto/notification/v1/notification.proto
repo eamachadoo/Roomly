@@ -64,10 +64,20 @@ message MarkAllAsReadResponse {
   bool success = 1;
 }
 
+message DeleteNotificationsRequest {
+  repeated int64 notification_ids = 1;
+  int64 user_id                   = 2;
+}
+
+message DeleteNotificationsResponse {
+  bool success = 1;
+}
+
 service NotificationService {
   rpc CreateNotification(CreateNotificationRequest) returns (CreateNotificationResponse);
   rpc GetUserNotifications(GetUserNotificationsRequest) returns (GetUserNotificationsResponse);
   rpc GetByTypeAndEntity(GetByTypeAndEntityRequest) returns (GetByTypeAndEntityResponse);
   rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse);
   rpc MarkAllAsRead(MarkAllAsReadRequest) returns (MarkAllAsReadResponse);
+  rpc DeleteNotifications(DeleteNotificationsRequest) returns (DeleteNotificationsResponse);
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, ActivityIndicator, StyleSheet } from 'react-native';
 import AlertModal from '../../src/components/AlertModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../../src/constants/theme';
@@ -82,72 +82,70 @@ export default function LoginScreen() {
             <View style={AuthStyles.blankSeperator} />
             <View style={AuthStyles.lineSeperator} />
             <View style={AuthStyles.blankSeperator} />
-            {/* --- Phone Number / Email Input Group --- */}
-            <View style={AuthStyles.inputGroup}>
-                <Text style={AuthStyles.label}>Email or Phone Number</Text>
-                <TextInput 
-                    style={[AuthStyles.input, showErrors && !identifier && { borderColor: Colors.error }]}
-                    placeholder="..."
-                    value={identifier}
-                    onChangeText={setIdentifier}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="default"
-                    maxLength={100}
-                />
-            </View>
-            <View style={AuthStyles.blankSeperator} />
-            {/* --- Password Input Group --- */}
-            <View style={AuthStyles.inputGroup}>
-                <Text style={AuthStyles.label}>Password</Text>
-                <View style={[AuthStyles.passwordContainer, showErrors && !password && { borderColor: Colors.error }]}>
-                    <TextInput 
-                        style={AuthStyles.passwordInput}
+            {/* --- Input + actions card --- */}
+            <View style={styles.inputCard}>
+                <View style={AuthStyles.inputGroup}>
+                    <Text style={AuthStyles.label}>Email or Phone Number</Text>
+                    <TextInput
+                        style={[styles.input, showErrors && !identifier && { borderColor: Colors.error }]}
                         placeholder="..."
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry={!isPasswordVisible}
+                        value={identifier}
+                        onChangeText={setIdentifier}
                         autoCapitalize="none"
                         autoCorrect={false}
-                        maxLength={64}
+                        keyboardType="default"
+                        maxLength={100}
                     />
-                    <TouchableOpacity 
-                        onPress={() => setIsPasswordVisible(!isPasswordVisible)}
-                        style={AuthStyles.eyeIcon}
-                    >
-                        <Ionicons 
-                            name={isPasswordVisible ? "eye-off" : "eye"} 
-                            size={22} 
-                            color={Colors.icon} 
+                </View>
+                <View style={AuthStyles.inputGroup}>
+                    <Text style={AuthStyles.label}>Password</Text>
+                    <View style={[styles.passwordRow, showErrors && !password && { borderColor: Colors.error }]}>
+                        <TextInput
+                            style={styles.passwordInputInner}
+                            placeholder="..."
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry={!isPasswordVisible}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            maxLength={64}
                         />
+                        <TouchableOpacity
+                            onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+                            style={AuthStyles.eyeIcon}
+                        >
+                            <Ionicons
+                                name={isPasswordVisible ? 'eye-off' : 'eye'}
+                                size={22}
+                                color={Colors.icon}
+                            />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+                <TouchableOpacity
+                    onPress={() => console.log("Navigate to Forgot Password")}
+                    style={AuthStyles.forgotPasswordContainer}
+                >
+                    <Text style={AuthStyles.forgotPasswordText}>Forgot your password?</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                    style={[AuthStyles.loginButton, { marginTop: 8 }]}
+                    onPress={handleLogin}
+                    activeOpacity={0.8}
+                    disabled={isLoading}
+                >
+                    {isLoading
+                        ? <ActivityIndicator color="#fff" />
+                        : <Text style={AuthStyles.loginButtonText}>Login</Text>
+                    }
+                </TouchableOpacity>
+                <View style={[AuthStyles.createAccountContainer, { marginTop: 0 }]}>
+                    <Text style={AuthStyles.createAccountText}>New to Roomly? </Text>
+                    <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
+                        <Text style={AuthStyles.createAccountLink}>Register here!</Text>
                     </TouchableOpacity>
                 </View>
             </View>
-            <TouchableOpacity 
-                onPress={() => console.log("Navigate to Forgot Password")}
-                style={AuthStyles.forgotPasswordContainer}
-            >
-                <Text style={AuthStyles.forgotPasswordText}>Forgot your password?</Text>
-            </TouchableOpacity>
-            <View style={AuthStyles.blankSeperator} />
-            <TouchableOpacity 
-                style={AuthStyles.loginButton} 
-                onPress={handleLogin}
-                activeOpacity={0.8}
-                disabled={isLoading}
-            >
-                {isLoading 
-                    ? <ActivityIndicator color="#fff" />
-                    : <Text style={AuthStyles.loginButtonText}>Login</Text>
-                }
-            </TouchableOpacity>
-            <View style={AuthStyles.createAccountContainer}>
-                <Text style={AuthStyles.createAccountText}>New to Roomly? </Text>
-                <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
-                    <Text style={AuthStyles.createAccountLink}>Register here!</Text>
-                </TouchableOpacity>
-            </View>
-            <View style={AuthStyles.blankSeperator}/>
             <AlertModal
                 visible={alert.visible}
                 title={alert.title}
@@ -157,3 +155,51 @@ export default function LoginScreen() {
         </View>
     )
 }
+
+const styles = StyleSheet.create({
+    inputCard: {
+        width: '100%',
+        backgroundColor: Colors.background,
+        borderRadius: 16,
+        padding: 12,
+        gap: 10,
+    },
+    input: {
+        width: '100%',
+        height: 50,
+        backgroundColor: Colors.background_light,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: 'transparent',
+        paddingHorizontal: 15,
+        fontSize: 14,
+        color: Colors.text,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    passwordRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        width: '100%',
+        height: 50,
+        backgroundColor: Colors.background_light,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: 'transparent',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    passwordInputInner: {
+        flex: 1,
+        height: '100%',
+        paddingHorizontal: 15,
+        fontSize: 14,
+        color: Colors.text,
+    },
+});

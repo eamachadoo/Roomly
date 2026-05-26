@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -13,13 +14,14 @@ import (
 // domainChoreToPb converts a domain Chore to its proto representation.
 func domainChoreToPb(c domain.Chore) *pb.Chore {
 	return &pb.Chore{
-		Id:             c.ID,
-		HouseholdId:    c.HouseholdID,
-		Name:           c.Name,
-		Description:    c.Description,
-		Difficulty:     c.Difficulty,
-		Frequency:      c.Frequency,
-		TimesPerPeriod: c.TimesPerPeriod,
+		Id:              c.ID,
+		HouseholdId:     c.HouseholdID,
+		Name:            c.Name,
+		Description:     c.Description,
+		Difficulty:      c.Difficulty,
+		Frequency:       c.Frequency,
+		TimesPerPeriod:  c.TimesPerPeriod,
+		DurationMinutes: c.DurationMinutes,
 	}
 }
 
@@ -49,17 +51,20 @@ func NewAdapter(api ports.APIPort) *Adapter {
 }
 
 func (a *Adapter) SetUserAvailability(ctx context.Context, req *pb.SetUserAvailabilityRequest) (*pb.SetUserAvailabilityResponse, error) {
+	slots := map[string][]int{}
+	if req.Schedule.FreeSlotsJson != "" {
+		if err := json.Unmarshal([]byte(req.Schedule.FreeSlotsJson), &slots); err != nil {
+			return nil, err
+		}
+	}
 	err := a.api.SetUserAvailability(&domain.UserSchedule{
-		UserID:        req.Schedule.UserId,
-		HouseholdID:   req.Schedule.HouseholdId,
-		AvailableDays: req.Schedule.AvailableDays,
-		IsUnavailable: req.Schedule.IsUnavailable,
+		UserID:      req.Schedule.UserId,
+		HouseholdID: req.Schedule.HouseholdId,
+		FreeSlots:   slots,
 	})
-
 	if err != nil {
 		return nil, err
 	}
-
 	return &pb.SetUserAvailabilityResponse{Success: true}, nil
 }
 
@@ -126,7 +131,7 @@ func (a *Adapter) UncompleteChore(ctx context.Context, req *pb.UncompleteChoreRe
 }
 
 func (a *Adapter) UpdateChore(ctx context.Context, req *pb.UpdateChoreRequest) (*pb.UpdateChoreResponse, error) {
-	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty)
+	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty, req.Frequency, req.TimesPerPeriod)
 	if err != nil {
 		return nil, err
 	}
@@ -188,35 +193,9 @@ func (a *Adapter) DeleteChore(ctx context.Context, req *pb.DeleteChoreRequest) (
 	return &pb.DeleteChoreResponse{Success: true}, nil
 }
 
-func (a *Adapter) SetUserChoreDifficulty(ctx context.Context, req *pb.SetUserChoreDifficultyRequest) (*pb.SetUserChoreDifficultyResponse, error) {
-	if req.Ucd == nil {
-		return nil, fmt.Errorf("ucd is required")
-	}
-	err := a.api.SetUserChoreDifficulty(&domain.UserChoreDifficulty{
-		UserID:           req.Ucd.UserId,
-		ChoreID:          req.Ucd.ChoreId,
-		Difficulty:       req.Ucd.Difficulty,
-		EstimatedMinutes: req.Ucd.EstimatedMinutes,
-	})
-	if err != nil {
+func (a *Adapter) SubmitFeedback(ctx context.Context, req *pb.SubmitFeedbackRequest) (*pb.SubmitFeedbackResponse, error) {
+	if err := a.api.SubmitFeedback(req.ChoreId, req.UserId, req.Rating, req.DurationMinutes); err != nil {
 		return nil, err
 	}
-	return &pb.SetUserChoreDifficultyResponse{Success: true}, nil
-}
-
-func (a *Adapter) GetMyChoresDifficulty(ctx context.Context, req *pb.GetMyChoresDifficultyRequest) (*pb.GetMyChoresDifficultyResponse, error) {
-	ucds, err := a.api.GetUserChoresDifficulty(req.UserId, req.HouseholdId)
-	if err != nil {
-		return nil, err
-	}
-	var pbUCDs []*pb.UserChoreDifficulty
-	for _, u := range ucds {
-		pbUCDs = append(pbUCDs, &pb.UserChoreDifficulty{
-			UserId:           u.UserID,
-			ChoreId:          u.ChoreID,
-			Difficulty:       u.Difficulty,
-			EstimatedMinutes: u.EstimatedMinutes,
-		})
-	}
-	return &pb.GetMyChoresDifficultyResponse{Difficulties: pbUCDs}, nil
+	return &pb.SubmitFeedbackResponse{Success: true}, nil
 }

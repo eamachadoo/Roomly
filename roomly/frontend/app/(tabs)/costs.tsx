@@ -1,7 +1,14 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
+import { financeApi, Debt } from '../../src/api/finance';
+import { householdApi, HouseholdMember } from '../../src/api/household';
+import { api } from '../../src/api/auth';
+import { useHousehold } from '../../src/context/HouseholdContext';
 
 // ── stubs ─────────────────────────────────────────────────────────────────────
 
@@ -13,65 +20,181 @@ const STUB_RENT = {
     members: 3,
 };
 
+const AVATAR_COLORS = ['#3ec7b9', '#008080', '#d2b48c', '#83d593', '#5a4343', '#7c9408'];
+function avatarColor(id: number) { return AVATAR_COLORS[id % AVATAR_COLORS.length]; }
+
 // ─── main screen ─────────────────────────────────────────────────────────────
 
 export default function CostsScreen() {
+    const tabBarHeight = useBottomTabBarHeight();
+    const { focusedHousehold } = useHousehold();
+
+    const [loading, setLoading] = useState(true);
+    const [myBalance, setMyBalance] = useState(0);
+    const [debts, setDebts] = useState<Debt[]>([]);
+    const [members, setMembers] = useState<HouseholdMember[]>([]);
+
+    const load = useCallback(async () => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) { setLoading(false); return; }
+        try {
+            const [me, balances, debtList, hh] = await Promise.all([
+                api.verifyToken(token),
+                financeApi.getBalance(focusedHousehold.id, token),
+                financeApi.getDebts(focusedHousehold.id, token),
+                householdApi.getHousehold(focusedHousehold.id, token),
+            ]);
+            const myBal = balances.find(b => b.user_id === me.user_id);
+            setMyBalance(myBal?.amount ?? 0);
+            setDebts(debtList);
+            setMembers(hh.members);
+        } finally {
+            setLoading(false);
+        }
+    }, [focusedHousehold]);
+
+    useFocusEffect(useCallback(() => { load(); }, [load]));
+
+    const memberById = (id: number) => members.find(m => m.id === id);
     const dueLabel = `${STUB_RENT.dueDay}${ordinal(STUB_RENT.dueDay)} of each month`;
 
+    const isOwed = myBalance > 0.01;
+    const owes = myBalance < -0.01;
+
     return (
-        <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+        <View style={styles.screen}>
 
-            {/* ── Header ── */}
-            <View style={styles.header}>
-                <Text style={styles.headerTitle}>Costs</Text>
-                <Text style={styles.headerSub}>Track rent and shared expenses</Text>
-            </View>
-
-            {/* ── Rent card ── */}
-            <View style={styles.rentCard}>
-                <View style={styles.rentTop}>
-                    <View style={styles.rentIconWrap}>
-                        <Ionicons name="home" size={22} color={Colors.tint_dark} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.rentLabel}>Monthly Rent</Text>
-                        <Text style={styles.rentTotal}>€{STUB_RENT.total.toLocaleString()}</Text>
-                    </View>
-                    <View style={[styles.statusBadge, STUB_RENT.isPaid && styles.statusBadgePaid]}>
-                        <Text style={[styles.statusText, STUB_RENT.isPaid && styles.statusTextPaid]}>
-                            {STUB_RENT.isPaid ? 'Paid' : 'Unpaid'}
-                        </Text>
-                    </View>
+            {/* ── Always-visible top: header + balance ── */}
+            <View style={styles.topFixed}>
+                <View style={styles.header}>
+                    <Text style={styles.headerTitle}>Costs</Text>
+                    <Text style={styles.headerSub}>Track rent and shared expenses</Text>
                 </View>
 
-                <View style={styles.divider} />
-
-                <View style={styles.rentRow}>
-                    <View style={styles.rentRowLeft}>
-                        <Ionicons name="person-outline" size={15} color={Colors.tabIconDefault} />
-                        <Text style={styles.rentRowLabel}>Your share</Text>
+                <View style={styles.card}>
+                    <View style={styles.cardTop}>
+                        <View style={styles.cardIconWrap}>
+                            <Ionicons name="bar-chart-outline" size={18} color={Colors.tint_dark} />
+                        </View>
+                        <Text style={styles.cardTitle}>Expenses</Text>
+                        {loading && (
+                            <ActivityIndicator size="small" color={Colors.tint_dark} style={styles.loader} />
+                        )}
                     </View>
-                    <Text style={styles.rentRowValue}>€{STUB_RENT.yourShare.toLocaleString()}</Text>
-                </View>
 
-                <View style={styles.rentRow}>
-                    <View style={styles.rentRowLeft}>
-                        <Ionicons name="people-outline" size={15} color={Colors.tabIconDefault} />
-                        <Text style={styles.rentRowLabel}>Split between</Text>
-                    </View>
-                    <Text style={styles.rentRowValue}>{STUB_RENT.members} people</Text>
-                </View>
+                    <View style={styles.divider} />
 
-                <View style={styles.rentRow}>
-                    <View style={styles.rentRowLeft}>
-                        <Ionicons name="calendar-outline" size={15} color={Colors.tabIconDefault} />
-                        <Text style={styles.rentRowLabel}>Due date</Text>
+                    <View style={styles.balanceRow}>
+                        <View style={styles.balanceLeft}>
+                            <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
+                            <Text style={[
+                                styles.balanceAmount,
+                                isOwed && styles.amountPositive,
+                                owes && styles.amountNegative,
+                            ]}>
+                                {isOwed ? '+' : owes ? '-' : ''}€{Math.abs(myBalance).toFixed(2)}
+                            </Text>
+                        </View>
+                        <View style={[
+                            styles.statusBadge,
+                            isOwed && styles.statusBadgePositive,
+                            owes && styles.statusBadgeNegative,
+                        ]}>
+                            <Text style={[
+                                styles.statusText,
+                                isOwed && styles.statusTextPositive,
+                                owes && styles.statusTextNegative,
+                            ]}>
+                                {isOwed ? 'Owed to you' : owes ? 'You owe' : 'Settled'}
+                            </Text>
+                        </View>
                     </View>
-                    <Text style={styles.rentRowValue}>{dueLabel}</Text>
                 </View>
             </View>
 
-        </ScrollView>
+            {/* ── Scrollable content ── */}
+            <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 16 }]}>
+
+                {/* Debts card */}
+                <View style={styles.card}>
+                    {!loading && debts.length > 0 && (
+                        <>
+                            <Text style={styles.sectionLabel}>WHAT YOU OWE</Text>
+                            {debts.map((debt, i) => {
+                                const member = memberById(debt.to_user_id);
+                                const name = member?.name || member?.email || `User #${debt.to_user_id}`;
+                                return (
+                                    <View key={i} style={styles.debtRow}>
+                                        <View style={[
+                                            styles.debtAvatar,
+                                            { backgroundColor: avatarColor(debt.to_user_id) },
+                                        ]}>
+                                            <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
+                                        </View>
+                                        <Text style={styles.debtName}>{name}</Text>
+                                        <Text style={styles.debtAmount}>€{debt.amount.toFixed(2)}</Text>
+                                    </View>
+                                );
+                            })}
+                        </>
+                    )}
+
+                    {!loading && !owes && debts.length === 0 && (
+                        <View style={styles.emptyRow}>
+                            <Ionicons name="checkmark-circle-outline" size={20} color={Colors.success} />
+                            <Text style={styles.emptyText}>No outstanding debts</Text>
+                        </View>
+                    )}
+
+                    {loading && <View style={styles.emptyRow} />}
+                </View>
+
+                {/* ── Rent card ── */}
+                <View style={styles.card}>
+                    <View style={styles.rentTop}>
+                        <View style={styles.cardIconWrap}>
+                            <Ionicons name="home" size={18} color={Colors.tint_dark} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.rentLabel}>Monthly Rent</Text>
+                            <Text style={styles.rentTotal}>€{STUB_RENT.total.toLocaleString()}</Text>
+                        </View>
+                        <View style={[styles.statusBadge, STUB_RENT.isPaid && styles.statusBadgePositive]}>
+                            <Text style={[styles.statusText, STUB_RENT.isPaid && styles.statusTextPositive]}>
+                                {STUB_RENT.isPaid ? 'Paid' : 'Unpaid'}
+                            </Text>
+                        </View>
+                    </View>
+
+                    <View style={styles.divider} />
+
+                    <View style={styles.infoRow}>
+                        <View style={styles.infoLeft}>
+                            <Ionicons name="person-outline" size={15} color={Colors.tabIconDefault} />
+                            <Text style={styles.infoLabel}>Your share</Text>
+                        </View>
+                        <Text style={styles.infoValue}>€{STUB_RENT.yourShare.toLocaleString()}</Text>
+                    </View>
+
+                    <View style={styles.infoRow}>
+                        <View style={styles.infoLeft}>
+                            <Ionicons name="people-outline" size={15} color={Colors.tabIconDefault} />
+                            <Text style={styles.infoLabel}>Split between</Text>
+                        </View>
+                        <Text style={styles.infoValue}>{STUB_RENT.members} people</Text>
+                    </View>
+
+                    <View style={styles.infoRow}>
+                        <View style={styles.infoLeft}>
+                            <Ionicons name="calendar-outline" size={15} color={Colors.tabIconDefault} />
+                            <Text style={styles.infoLabel}>Due date</Text>
+                        </View>
+                        <Text style={styles.infoValue}>{dueLabel}</Text>
+                    </View>
+                </View>
+
+            </ScrollView>
+        </View>
     );
 }
 
@@ -92,8 +215,18 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background_light,
     },
+    topFixed: {
+        backgroundColor: Colors.background_light,
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: 12,
+        gap: 12,
+    },
+    scroll: {
+        flex: 1,
+    },
     content: {
-        padding: 16,
+        paddingHorizontal: 16,
         paddingBottom: 32,
         gap: 12,
     },
@@ -113,28 +246,147 @@ const styles = StyleSheet.create({
         color: Colors.tabIconDefault,
         marginTop: 2,
     },
-    // Rent card
-    rentCard: {
+    // Shared card
+    card: {
         backgroundColor: Colors.background,
         borderRadius: 16,
         padding: 16,
         gap: 12,
     },
+    cardTop: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    cardIconWrap: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: Colors.background_light,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cardTitle: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 16,
+        color: Colors.text,
+        flex: 1,
+    },
+    loader: {
+        marginLeft: 'auto' as any,
+    },
+    divider: {
+        height: 1,
+        backgroundColor: Colors.background_dark,
+    },
+    // Shared status badge
+    statusBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 20,
+        backgroundColor: Colors.background_dark,
+        alignSelf: 'flex-start',
+    },
+    statusBadgePositive: {
+        backgroundColor: '#d0f0da',
+    },
+    statusBadgeNegative: {
+        backgroundColor: '#f5d0d0',
+    },
+    statusText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+    },
+    statusTextPositive: {
+        color: Colors.success,
+    },
+    statusTextNegative: {
+        color: Colors.error,
+    },
+    // Expenses – balance
+    balanceRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    balanceLeft: {
+        gap: 2,
+    },
+    balanceLabel: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+    },
+    balanceAmount: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 22,
+        color: Colors.text,
+    },
+    amountPositive: {
+        color: Colors.success,
+    },
+    amountNegative: {
+        color: Colors.error,
+    },
+    // Expenses – debts
+    sectionLabel: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+        marginBottom: -4,
+    },
+    debtRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    debtAvatar: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    debtAvatarText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#fff',
+    },
+    debtName: {
+        flex: 1,
+        fontSize: 14,
+        fontWeight: '500',
+        color: Colors.text,
+    },
+    debtAmount: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: Colors.error,
+    },
+    // Empty state
+    emptyRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    emptyText: {
+        fontSize: 14,
+        color: Colors.tabIconDefault,
+        fontWeight: '500',
+    },
+    // Rent card
     rentTop: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
     },
-    rentIconWrap: {
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-        backgroundColor: Colors.background_light,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
     rentLabel: {
-        fontSize: 12,
+        fontSize: 11,
         fontWeight: '600',
         color: Colors.tabIconDefault,
         textTransform: 'uppercase',
@@ -142,48 +394,26 @@ const styles = StyleSheet.create({
     },
     rentTotal: {
         fontFamily: Fonts.sifonn,
-        fontSize: 28,
+        fontSize: 22,
         color: Colors.text,
         marginTop: 2,
     },
-    statusBadge: {
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 20,
-        backgroundColor: '#f5d0d0',
-        alignSelf: 'flex-start',
-    },
-    statusBadgePaid: {
-        backgroundColor: '#d0f0da',
-    },
-    statusText: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: Colors.error,
-    },
-    statusTextPaid: {
-        color: Colors.success,
-    },
-    divider: {
-        height: 1,
-        backgroundColor: Colors.background_dark,
-    },
-    rentRow: {
+    infoRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
     },
-    rentRowLeft: {
+    infoLeft: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
     },
-    rentRowLabel: {
+    infoLabel: {
         fontSize: 14,
         color: Colors.tabIconDefault,
         fontWeight: '500',
     },
-    rentRowValue: {
+    infoValue: {
         fontSize: 14,
         fontWeight: '700',
         color: Colors.text,

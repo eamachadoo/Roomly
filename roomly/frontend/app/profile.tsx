@@ -3,15 +3,32 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../src/constants/theme';
 import AlertModal from '../src/components/AlertModal';
-import { AuthStyles } from '../src/styles/AuthStyles';
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+    View, Text, StyleSheet, TouchableOpacity, ScrollView,
+    TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { User, api } from '../src/api/auth';
+import { useAuth } from '../src/context/AuthContext';
+import { useHousehold } from '../src/context/HouseholdContext';
 
 export default function ProfileScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
+    const { setAuthState } = useAuth();
+    const { setFocusedHousehold, setAllHouseholds } = useHousehold();
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+    const [confirmAlert, setConfirmAlert] = useState<{ visible: boolean; title: string; message: string; label: string; danger: boolean; onConfirm: () => void }>({
+        visible: false, title: '', message: '', label: 'Confirm', danger: false, onConfirm: () => {},
+    });
     const [user, setUser] = useState<User | null>(null);
+
+    const [isEditing, setIsEditing] = useState(false);
+    const [editName, setEditName] = useState('');
+    const [editPhone, setEditPhone] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         const loadUser = async () => {
@@ -28,136 +45,433 @@ export default function ProfileScreen() {
         loadUser();
     }, []);
 
+    const startEditing = () => {
+        setEditName(user?.name ?? '');
+        setEditPhone(user?.phone ?? '');
+        setIsEditing(true);
+    };
+
+    const cancelEditing = () => setIsEditing(false);
+
+    const handleSave = async () => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token) return;
+        setIsSaving(true);
+        try {
+            const updated = await api.updateAccount(editName.trim(), editPhone.trim(), token);
+            setUser(prev => prev ? { ...prev, name: updated.name, phone: updated.phone } : null);
+            await AsyncStorage.setItem('user', JSON.stringify({ ...user, name: updated.name, phone: updated.phone }));
+            setIsEditing(false);
+        } catch (err: any) {
+            setAlert({ visible: true, title: 'Update Failed', message: err.message });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const clearSession = async () => {
+        await AsyncStorage.multiRemove(['token', 'user', 'focused_household_id']);
+        setFocusedHousehold(null);
+        setAllHouseholds([]);
+        setAuthState({ isAuthenticated: false, hasName: false, hasHousehold: false });
+        router.replace('/(auth)/login');
+    };
+
+    const handleLogout = () => {
+        setConfirmAlert({
+            visible: true,
+            title: 'Log Out',
+            message: 'You will be signed out of your account.',
+            label: 'Log Out',
+            danger: false,
+            onConfirm: clearSession,
+        });
+    };
+
+    const handleDeleteAccount = () => {
+        setConfirmAlert({
+            visible: true,
+            title: 'Delete Account',
+            message: 'This will permanently delete your account and all your data. This cannot be undone.',
+            label: 'Delete',
+            danger: true,
+            onConfirm: async () => {
+                const token = await AsyncStorage.getItem('token');
+                if (!token) return;
+                setIsDeleting(true);
+                try {
+                    await api.deleteAccount(token);
+                    await clearSession();
+                } catch (err: any) {
+                    setIsDeleting(false);
+                    setAlert({ visible: true, title: 'Error', message: err.message });
+                }
+            },
+        });
+    };
+
+    const initials = user?.name
+        ? user.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
+        : '?';
+
     return (
-        <View style={styles.container}>
-            <View style={styles.titleContainer}>
-                <TouchableOpacity
-                    style={styles.backButton}
-                    onPress={() => router.back()}
-                    activeOpacity={0.7}
-                >
-                    <Ionicons name="chevron-back" size={28} color={Colors.tint_dark} />
-                </TouchableOpacity>
-                <Text style={AuthStyles.title}>Profile</Text>
-                <View style={styles.rightSpacer} />
-            </View>
-            <View style={AuthStyles.blankSeperator} />
-            <View style={AuthStyles.lineSeperator} />
-            <View style={AuthStyles.blankSeperator} />
-            <View style={styles.avatarContainer}>
-                <Ionicons name="person-circle" size={150} color={Colors.tint_dark} />
-                <Text style={styles.userName}>{user?.name || '—'}</Text>
-                <Text style={styles.userEmail}>{user?.email || '—'}</Text>
+        <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+            <View style={styles.screen}>
+                {/* ── Header ── */}
+                <View style={[styles.header, { paddingTop: insets.top }]}>
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        hitSlop={{ top: 16, bottom: 16, left: 20, right: 20 }}
+                        style={styles.backBtn}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="arrow-back" size={24} color={Colors.background_light} />
+                    </TouchableOpacity>
+                    <Text style={styles.headerTitle}>Profile</Text>
+                    <View style={styles.headerSpacer} />
+                </View>
 
-                {!!user?.phone && (
-                    <View style={styles.phoneContainer}>
-                        <Ionicons name="call-outline" size={14} color={Colors.tabIconDefault} style={styles.phoneIcon} />
-                        <Text style={styles.userPhone}>{user.phone}</Text>
+                <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+
+                    {/* ── Avatar / info card ── */}
+                    <View style={styles.avatarCard}>
+                        <View style={styles.avatarCircle}>
+                            <Text style={styles.avatarText}>{initials}</Text>
+                        </View>
+
+                        {isEditing ? (
+                            <View style={styles.editFields}>
+                                <View style={styles.fieldGroup}>
+                                    <Text style={styles.fieldLabel}>Name</Text>
+                                    <TextInput
+                                        style={styles.fieldInput}
+                                        value={editName}
+                                        onChangeText={setEditName}
+                                        placeholder="Your name"
+                                        autoCapitalize="words"
+                                        autoCorrect={false}
+                                        maxLength={64}
+                                    />
+                                </View>
+                                <View style={styles.fieldGroup}>
+                                    <Text style={styles.fieldLabel}>Phone</Text>
+                                    <TextInput
+                                        style={styles.fieldInput}
+                                        value={editPhone}
+                                        onChangeText={setEditPhone}
+                                        placeholder="Your phone number"
+                                        keyboardType="phone-pad"
+                                        maxLength={20}
+                                    />
+                                </View>
+                                <Text style={styles.emailReadOnly}>{user?.email}</Text>
+
+                                <View style={styles.editActions}>
+                                    <TouchableOpacity
+                                        style={styles.cancelBtn}
+                                        onPress={cancelEditing}
+                                        activeOpacity={0.7}
+                                        disabled={isSaving}
+                                    >
+                                        <Text style={styles.cancelBtnText}>Cancel</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        style={styles.saveBtn}
+                                        onPress={handleSave}
+                                        activeOpacity={0.8}
+                                        disabled={isSaving}
+                                    >
+                                        {isSaving
+                                            ? <ActivityIndicator color={Colors.background_light} size="small" />
+                                            : <Text style={styles.saveBtnText}>Save</Text>
+                                        }
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ) : (
+                            <>
+                                <Text style={styles.userName}>{user?.name || '—'}</Text>
+                                <Text style={styles.userEmail}>{user?.email || '—'}</Text>
+                                {!!user?.phone && (
+                                    <View style={styles.phoneRow}>
+                                        <Ionicons name="call-outline" size={14} color={Colors.tabIconDefault} />
+                                        <Text style={styles.userPhone}>{user.phone}</Text>
+                                    </View>
+                                )}
+                            </>
+                        )}
                     </View>
-                )}
+
+                    {/* ── Account section ── */}
+                    <Text style={styles.sectionLabel}>ACCOUNT</Text>
+                    <View style={styles.menuCard}>
+                        <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={startEditing}>
+                            <View style={styles.menuIconWrap}>
+                                <Ionicons name="create-outline" size={20} color={Colors.tint_dark} />
+                            </View>
+                            <Text style={styles.menuText}>Edit Account</Text>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
+                        </TouchableOpacity>
+                        <View style={styles.divider} />
+                        <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={() => router.push('/schedule-edit')}>
+                            <View style={styles.menuIconWrap}>
+                                <Ionicons name="calendar-outline" size={20} color={Colors.tint_dark} />
+                            </View>
+                            <Text style={styles.menuText}>My Schedule</Text>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
+                        </TouchableOpacity>
+                        <View style={styles.divider} />
+                        <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={handleLogout}>
+                            <View style={styles.menuIconWrap}>
+                                <Ionicons name="log-out-outline" size={20} color={Colors.tint_dark} />
+                            </View>
+                            <Text style={styles.menuText}>Log Out</Text>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* ── Danger zone ── */}
+                    <Text style={styles.sectionLabel}>DANGER ZONE</Text>
+                    <View style={styles.menuCard}>
+                        <TouchableOpacity
+                            style={styles.menuItem}
+                            activeOpacity={0.7}
+                            onPress={handleDeleteAccount}
+                            disabled={isDeleting}
+                        >
+                            <View style={styles.menuIconWrapDanger}>
+                                {isDeleting
+                                    ? <ActivityIndicator size="small" color={Colors.error} />
+                                    : <Ionicons name="trash-outline" size={20} color={Colors.error} />
+                                }
+                            </View>
+                            <Text style={styles.menuTextDanger}>Delete Account</Text>
+                            {!isDeleting && <Ionicons name="chevron-forward" size={18} color={Colors.error} />}
+                        </TouchableOpacity>
+                    </View>
+
+                </ScrollView>
+
+                <AlertModal
+                    visible={alert.visible}
+                    title={alert.title}
+                    message={alert.message}
+                    onClose={() => setAlert({ ...alert, visible: false })}
+                />
+                <AlertModal
+                    visible={confirmAlert.visible}
+                    title={confirmAlert.title}
+                    message={confirmAlert.message}
+                    confirmLabel={confirmAlert.label}
+                    confirmDanger={confirmAlert.danger}
+                    onClose={() => setConfirmAlert({ ...confirmAlert, visible: false })}
+                    onConfirm={confirmAlert.onConfirm}
+                />
             </View>
-
-            <View style={AuthStyles.blankSeperator} />
-            <View style={AuthStyles.blankSeperator} />
-
-            {/* Account Options List */}
-            <View style={styles.menuContainer}>
-                <TouchableOpacity style={styles.menuItem}>
-                    <Ionicons name="create-outline" size={22} color={Colors.text} />
-                    <Text style={styles.menuText}>Edit Account</Text>
-                    <Ionicons name="chevron-forward" size={18} color={Colors.icon} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.menuItem}>
-                    <Ionicons name="settings-outline" size={22} color={Colors.text} />
-                    <Text style={styles.menuText}>Account Settings</Text>
-                    <Ionicons name="chevron-forward" size={18} color={Colors.icon} />
-                </TouchableOpacity>
-            </View>
-
-            <View style={AuthStyles.blankSeperator} />
-            <View style={AuthStyles.blankSeperator} />
-
-            <AlertModal
-                visible={alert.visible}
-                title={alert.title}
-                message={alert.message}
-                onClose={() => setAlert({ ...alert, visible: false })}
-            />
-        </View>
+        </KeyboardAvoidingView>
     );
 }
 
-
 const styles = StyleSheet.create({
-    container: {
+    screen: {
         flex: 1,
         backgroundColor: Colors.background_light,
-        paddingHorizontal: 24,
-        justifyContent: 'center',
-        alignItems: 'center',
     },
-    titleContainer: {
+    header: {
+        height: 73,
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        width: '100%',
+        paddingHorizontal: 16,
+        gap: 12,
+        backgroundColor: Colors.tint_dark,
     },
-    backButton: {
-        padding: 4,
+    backBtn: {
+        padding: 6,
+        marginTop: -6,
     },
-    rightSpacer: {
+    headerTitle: {
+        flex: 1,
+        fontFamily: Fonts.sifonn,
+        fontSize: 20,
+        color: Colors.background_light,
+    },
+    headerSpacer: {
         width: 36,
     },
-    avatarContainer: {
+    content: {
+        padding: 16,
+        paddingBottom: 40,
+        gap: 12,
+    },
+    // Avatar card
+    avatarCard: {
+        backgroundColor: Colors.background,
+        borderRadius: 16,
+        padding: 24,
         alignItems: 'center',
+        gap: 6,
+    },
+    avatarCircle: {
+        width: 90,
+        height: 90,
+        borderRadius: 45,
+        backgroundColor: Colors.tint_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 6,
+    },
+    avatarText: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 32,
+        color: Colors.background_light,
     },
     userName: {
         fontFamily: Fonts.sifonn,
-        fontSize: 24,
-        fontWeight: 'bold',
+        fontSize: 22,
         color: Colors.text,
-        marginTop: 10,
     },
     userEmail: {
         fontSize: 14,
         color: Colors.tabIconDefault,
-        marginTop: 4,
     },
-    phoneContainer: {
+    phoneRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginTop: 4,
-    },
-    phoneIcon: {
-        marginRight: 4,
+        gap: 5,
+        marginTop: 2,
     },
     userPhone: {
         fontSize: 14,
         color: Colors.tabIconDefault,
     },
-    menuContainer: {
-        backgroundColor: '#ffffff',
+    // Edit mode
+    editFields: {
         width: '100%',
-        borderRadius: 16,
-        paddingVertical: 8,
-        paddingHorizontal: 16,
+        gap: 10,
+        marginTop: 4,
+    },
+    fieldGroup: {
+        width: '100%',
+        gap: 4,
+    },
+    fieldLabel: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.5,
+        marginLeft: 4,
+    },
+    fieldInput: {
+        width: '100%',
+        height: 48,
+        backgroundColor: Colors.background_light,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: 'transparent',
+        paddingHorizontal: 14,
+        fontSize: 15,
+        color: Colors.text,
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
-        shadowRadius: 6,
-        elevation: 2,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    emailReadOnly: {
+        fontSize: 13,
+        color: Colors.tabIconDefault,
+        textAlign: 'center',
+        marginTop: 2,
+    },
+    editActions: {
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 6,
+    },
+    cancelBtn: {
+        flex: 1,
+        height: 46,
+        borderRadius: 12,
+        backgroundColor: Colors.background_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cancelBtnText: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+    },
+    saveBtn: {
+        flex: 1,
+        height: 46,
+        borderRadius: 12,
+        backgroundColor: Colors.tint_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    saveBtnText: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: Colors.background_light,
+    },
+    // Section label
+    sectionLabel: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+        paddingHorizontal: 4,
+        marginBottom: -4,
+    },
+    // Menu card
+    menuCard: {
+        backgroundColor: Colors.background,
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        overflow: 'hidden',
     },
     menuItem: {
         flexDirection: 'row',
         alignItems: 'center',
         paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
+        gap: 12,
+    },
+    menuIconWrap: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: Colors.background_light,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     menuText: {
         flex: 1,
-        fontSize: 16,
+        fontSize: 15,
+        fontWeight: '500',
         color: Colors.text,
-        marginLeft: 12,
+    },
+    divider: {
+        height: 1,
+        backgroundColor: Colors.background_dark,
+        marginLeft: 48,
+    },
+    menuIconWrapDanger: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: '#f5d0d0',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    menuTextDanger: {
+        flex: 1,
+        fontSize: 15,
+        fontWeight: '500',
+        color: Colors.error,
     },
 });

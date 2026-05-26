@@ -1,4 +1,4 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -12,6 +12,7 @@ import { Colors, Fonts } from '../../src/constants/theme';
 import { BlurView } from 'expo-blur';
 import { useHousehold, FocusedHousehold } from '../../src/context/HouseholdContext';
 import { householdApi } from '../../src/api/household';
+import { notificationApi } from '../../src/api/notifications';
 
 const costsIcon = require('../../assets/images/cost_icon.png');
 const homeIcon = require('../../assets/images/home_icon.png');
@@ -24,10 +25,33 @@ export default function TabLayout() {
     const { focusedHousehold, setFocusedHousehold, allHouseholds, setAllHouseholds } = useHousehold();
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const headerTopInset = Platform.select({ ios: insets.top, default: 0 }) ?? 0;
-    const tabBarBottomInset = Platform.select({ ios: insets.bottom, default: 0 }) ?? 0;
+    const headerTopInset = insets.top;
+    const tabBarBottomInset = insets.bottom;
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const slideAnim = useRef(new Animated.Value(400)).current;
+    const [unreadCount, setUnreadCount] = useState(0);
+    const pathname = usePathname();
+    const prevPath = useRef<string>('');
+
+    const fetchUnreadCount = async () => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token) return;
+        try {
+            const items = await notificationApi.getAll(token, true);
+            setUnreadCount(items.length);
+        } catch {}
+    };
+
+    useEffect(() => {
+        fetchUnreadCount();
+        const interval = setInterval(fetchUnreadCount, 30_000);
+        return () => clearInterval(interval);
+    }, []);
+
+    useEffect(() => {
+        if (prevPath.current === '/notifications') fetchUnreadCount();
+        prevPath.current = pathname;
+    }, [pathname]);
 
     const openSwitcher = () => {
         setSwitcherOpen(true);
@@ -76,23 +100,25 @@ export default function TabLayout() {
                     tabBarStyle: [
                         styles.tabBar,
                         {
-                            height: 65 + tabBarBottomInset,
+                            height: 55 + tabBarBottomInset,
                             paddingBottom: tabBarBottomInset || 6,
                         },
                     ],
                     tabBarItemStyle: styles.tabBarItem,
                     tabBarLabelStyle: styles.tabBarLabel,
                     tabBarBackground: () => (
-                        <View style={StyleSheet.absoluteFill}>
-                            <BlurView tint="light" intensity={80} style={StyleSheet.absoluteFill} />
-                            <View style={styles.tabBarOverlay} />
-                        </View>
+                        <BlurView
+                            tint="light"
+                            intensity={60}
+                            experimentalBlurMethod="dimezisBlurView"
+                            style={StyleSheet.absoluteFill}
+                        />
                     ),
                     headerTransparent: false,
                     headerTintColor: Colors.tint,
                     headerStyle: [
                         styles.header,
-                        { height: HEADER_HEIGHT + headerTopInset },
+                        { height: HEADER_HEIGHT },
                     ],
                     headerStatusBarHeight: headerTopInset,
                     headerLeft: () => (
@@ -108,10 +134,17 @@ export default function TabLayout() {
                         <View style={styles.headerRightContainer}>
                             <TouchableOpacity
                                 style={styles.headerRightButton}
-                                onPress={() => console.log('Notifications button pressed!')}
+                                onPress={() => router.push('/notifications')}
                                 activeOpacity={0.7}
                             >
                                 <Ionicons name="notifications" size={26} color={Colors.background_light} />
+                                {unreadCount > 0 && (
+                                    <View style={styles.badge}>
+                                        <Text style={styles.badgeText}>
+                                            {unreadCount > 99 ? '99+' : String(unreadCount)}
+                                        </Text>
+                                    </View>
+                                )}
                             </TouchableOpacity>
                             <TouchableOpacity
                                 style={styles.headerRightButton}
@@ -256,25 +289,19 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         backgroundColor: 'transparent',
-        borderTopWidth: 0,
-        paddingTop: 6,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 10,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: 'rgba(0,0,0,0.12)',
+        paddingTop: 0,
+        elevation: 0,
     },
     tabBarItem: {
-        paddingTop: 2,
+        justifyContent: 'center',
+        paddingTop: 0,
+        backgroundColor: 'transparent',
     },
     tabBarLabel: {
         fontSize: 11,
         marginTop: 2,
-    },
-    tabBarOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: Colors.background_light,
-        opacity: 0.8,
     },
     tabIcon: {
         width: 24,
@@ -287,15 +314,34 @@ const styles = StyleSheet.create({
     },
     headerLeftButton: {
         marginLeft: 16,
+        marginTop: -4,
     },
     headerRightContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         marginRight: 16,
+        marginTop: -4,
     },
     headerRightButton: {
         padding: 4,
         marginLeft: 2,
+    },
+    badge: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        minWidth: 16,
+        height: 16,
+        borderRadius: 8,
+        backgroundColor: Colors.error,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 3,
+    },
+    badgeText: {
+        fontSize: 9,
+        fontWeight: '700',
+        color: '#fff',
     },
     headerTitleButton: {
         flexDirection: 'row',
@@ -303,6 +349,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         paddingVertical: 6,
         paddingHorizontal: 12,
+        marginTop: -4,
     },
     headerTitleText: {
         fontFamily: Fonts.sifonn,

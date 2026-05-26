@@ -143,6 +143,14 @@ message JoinHouseholdByCodeResponse {
   Household household = 1;
 }
 
+message DeleteAccountRequest {
+  int64 user_id = 1;
+}
+
+message DeleteAccountResponse {
+  bool success = 1;
+}
+
 service HouseholdService {
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
@@ -157,4 +165,5 @@ service HouseholdService {
   rpc GetUserHouseholds(GetUserHouseholdsRequest) returns (GetUserHouseholdsResponse);
   rpc GenerateInviteCode(GenerateInviteCodeRequest) returns (GenerateInviteCodeResponse);
   rpc JoinHouseholdByCode(JoinHouseholdByCodeRequest) returns (JoinHouseholdByCodeResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
 }

@@ -48,6 +48,15 @@ export const api = {
     return data.user;
   },
 
+  async deleteAccount(token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.DELETE_ACCOUNT}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to delete account');
+  },
+
   async login(email: string, password: string): Promise<AuthResponse> {
     const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.LOGIN}`, {
       method: 'POST',

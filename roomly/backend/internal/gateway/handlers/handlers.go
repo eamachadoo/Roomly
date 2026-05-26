@@ -210,6 +210,18 @@ func (h *GatewayHandler) GenerateInviteCode(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": res.Code, "expires_at": res.ExpiresAt})
 }
 
+func (h *GatewayHandler) DeleteAccount(c *gin.Context) {
+	userID, _ := c.Get("userID")
+	_, err := h.householdClient.DeleteAccount(c.Request.Context(), &pbHousehold.DeleteAccountRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Account deleted successfully"})
+}
+
 func (h *GatewayHandler) JoinHouseholdByCode(c *gin.Context) {
 	var body struct {
 		Code string `json:"code"`

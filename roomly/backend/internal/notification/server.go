@@ -81,3 +81,14 @@ func (s *Server) MarkAllAsRead(ctx context.Context, req *pb.MarkAllAsReadRequest
 	}
 	return &pb.MarkAllAsReadResponse{Success: true}, nil
 }
+
+func (s *Server) DeleteNotifications(ctx context.Context, req *pb.DeleteNotificationsRequest) (*pb.DeleteNotificationsResponse, error) {
+	ids := make([]uint, len(req.NotificationIds))
+	for i, id := range req.NotificationIds {
+		ids[i] = uint(id)
+	}
+	if err := s.repo.Delete(ids, uint(req.UserId)); err != nil {
+		return nil, fmt.Errorf("failed to delete notifications: %w", err)
+	}
+	return &pb.DeleteNotificationsResponse{Success: true}, nil
+}

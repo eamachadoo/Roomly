@@ -145,6 +145,17 @@ func (r *Repository) GetUserHouseholds(userID uint) ([]*Household, error) {
 	return result, nil
 }
 
+func (r *Repository) DeleteUser(id uint) error {
+	user := &User{}
+	if err := r.db.First(user, id).Error; err != nil {
+		return err
+	}
+	if err := r.db.Model(user).Association("Households").Clear(); err != nil {
+		return err
+	}
+	return r.db.Unscoped().Delete(user).Error
+}
+
 func (r *Repository) IsUserInHousehold(householdID uint, userID uint) (bool, error) {
 	var count int64
 	err := r.db.Table("household_users").Where("household_id = ? AND user_id = ?", householdID, userID).Count(&count).Error

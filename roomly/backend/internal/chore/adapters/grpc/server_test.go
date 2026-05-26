@@ -37,7 +37,7 @@ func (m *mockAPIPort) GetSchedule(householdID int64, week string) ([]domain.Chor
 func (m *mockAPIPort) GenerateSchedule(householdID int64, week string, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
 	return nil, nil
 }
-func (m *mockAPIPort) UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error) {
+func (m *mockAPIPort) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
 	return nil, nil
 }
 func (m *mockAPIPort) DeleteChore(id int64, householdID int64) error { return nil }
@@ -48,12 +48,11 @@ func (m *mockAPIPort) UncompleteChore(assignmentID int64, userID int64) error { 
 func (m *mockAPIPort) GenerateMonthlySchedule(householdID int64, year int, month int, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
 	return nil, nil
 }
-func (m *mockAPIPort) SetUserChoreDifficulty(ucd *domain.UserChoreDifficulty) error { return nil }
-func (m *mockAPIPort) GetUserChoresDifficulty(userID, householdID int64) ([]domain.UserChoreDifficulty, error) {
-	return nil, nil
-}
 func (m *mockAPIPort) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
 	return nil, nil
+}
+func (m *mockAPIPort) SubmitFeedback(choreID int64, userID int64, rating int32, durationMinutes int32) error {
+	return nil
 }
 
 func TestCreateChore(t *testing.T) {
@@ -140,8 +139,7 @@ func TestSetUserAvailability(t *testing.T) {
 		Schedule: &pb.UserSchedule{
 			UserId:        101,
 			HouseholdId:   1,
-			AvailableDays: []string{"Monday", "Wednesday"},
-			IsUnavailable: false,
+			FreeSlotsJson: `{"mon":[9,10],"wed":[14,15]}`,
 		},
 	}
 
