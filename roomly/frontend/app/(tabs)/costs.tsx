@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
@@ -25,6 +26,7 @@ function avatarColor(id: number) { return AVATAR_COLORS[id % AVATAR_COLORS.lengt
 // ─── main screen ─────────────────────────────────────────────────────────────
 
 export default function CostsScreen() {
+    const tabBarHeight = useBottomTabBarHeight();
     const { focusedHousehold } = useHousehold();
 
     const [loading, setLoading] = useState(true);
@@ -111,7 +113,7 @@ export default function CostsScreen() {
             </View>
 
             {/* ── Scrollable content ── */}
-            <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+            <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 16 }]}>
 
                 {/* Debts card */}
                 <View style={styles.card}>

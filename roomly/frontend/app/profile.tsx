@@ -216,6 +216,14 @@ export default function ProfileScreen() {
                             <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
                         </TouchableOpacity>
                         <View style={styles.divider} />
+                        <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={() => router.push('/schedule-edit')}>
+                            <View style={styles.menuIconWrap}>
+                                <Ionicons name="calendar-outline" size={20} color={Colors.tint_dark} />
+                            </View>
+                            <Text style={styles.menuText}>My Schedule</Text>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
+                        </TouchableOpacity>
+                        <View style={styles.divider} />
                         <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={handleLogout}>
                             <View style={styles.menuIconWrap}>
                                 <Ionicons name="log-out-outline" size={20} color={Colors.tint_dark} />

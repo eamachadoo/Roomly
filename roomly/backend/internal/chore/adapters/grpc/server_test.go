@@ -36,7 +36,7 @@ func (m *mockAPIPort) GetSchedule(householdID int64, week string) ([]domain.Chor
 func (m *mockAPIPort) GenerateSchedule(householdID int64, week string, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error) {
 	return nil, nil
 }
-func (m *mockAPIPort) UpdateChore(id int64, householdID int64, name, description string, difficulty int32) (*domain.Chore, error) {
+func (m *mockAPIPort) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
 	return nil, nil
 }
 func (m *mockAPIPort) DeleteChore(id int64, householdID int64) error { return nil }
@@ -132,8 +132,7 @@ func TestSetUserAvailability(t *testing.T) {
 		Schedule: &pb.UserSchedule{
 			UserId:        101,
 			HouseholdId:   1,
-			AvailableDays: []string{"Monday", "Wednesday"},
-			IsUnavailable: false,
+			FreeSlotsJson: `{"mon":[9,10],"wed":[14,15]}`,
 		},
 	}
 

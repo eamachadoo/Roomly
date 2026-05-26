@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, AppState,
@@ -33,6 +34,7 @@ function MemberCard({ member, isHead }: { member: HouseholdMember; isHead: boole
 // ─── main screen ─────────────────────────────────────────────────────────────
 
 export default function HouseScreen() {
+    const tabBarHeight = useBottomTabBarHeight();
     const router = useRouter();
     const { focusedHousehold } = useHousehold();
     const [household, setHousehold] = useState<Household | null>(null);
@@ -114,7 +116,7 @@ export default function HouseScreen() {
 
     return (
         <>
-            <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+            <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 16 }]}>
 
                 {/* ── Household header ── */}
                 <View style={styles.householdHeader}>

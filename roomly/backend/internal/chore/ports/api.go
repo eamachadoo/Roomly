@@ -13,4 +13,5 @@ type APIPort interface {
 	UncompleteChore(assignmentID int64, userID int64) error
 	UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error)
 	DeleteChore(id int64, householdID int64) error
+	SubmitFeedback(choreID int64, userID int64, rating int32, durationMinutes int32) error
 }

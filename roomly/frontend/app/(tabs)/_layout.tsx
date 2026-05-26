@@ -107,10 +107,12 @@ export default function TabLayout() {
                     tabBarItemStyle: styles.tabBarItem,
                     tabBarLabelStyle: styles.tabBarLabel,
                     tabBarBackground: () => (
-                        <View style={StyleSheet.absoluteFill}>
-                            <BlurView tint="light" intensity={80} style={StyleSheet.absoluteFill} />
-                            <View style={styles.tabBarOverlay} />
-                        </View>
+                        <BlurView
+                            tint="light"
+                            intensity={60}
+                            experimentalBlurMethod="dimezisBlurView"
+                            style={StyleSheet.absoluteFill}
+                        />
                     ),
                     headerTransparent: false,
                     headerTintColor: Colors.tint,
@@ -287,26 +289,19 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         backgroundColor: 'transparent',
-        borderTopWidth: 0,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: 'rgba(0,0,0,0.12)',
         paddingTop: 0,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 10,
+        elevation: 0,
     },
     tabBarItem: {
         justifyContent: 'center',
         paddingTop: 0,
+        backgroundColor: 'transparent',
     },
     tabBarLabel: {
         fontSize: 11,
         marginTop: 2,
-    },
-    tabBarOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: Colors.background_light,
-        opacity: 0.8,
     },
     tabIcon: {
         width: 24,

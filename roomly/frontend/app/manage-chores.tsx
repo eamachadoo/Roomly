@@ -12,6 +12,16 @@ import { choreApi, Chore } from '../src/api/chore';
 import { useHousehold } from '../src/context/HouseholdContext';
 import AlertModal from '../src/components/AlertModal';
 
+function getCurrentWeek(): string {
+    const now = new Date();
+    const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const day = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
 
 export default function ManageChoresScreen() {
     const router = useRouter();
@@ -67,6 +77,7 @@ export default function ManageChoresScreen() {
                     focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod
                 );
                 setChores(prev => [...prev, created]);
+                choreApi.generateSchedule(focusedHousehold.id, getCurrentWeek(), token).catch(() => {});
             } else {
                 const updated = await choreApi.updateChore(
                     focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod
@@ -91,6 +102,7 @@ export default function ManageChoresScreen() {
             await choreApi.deleteChore(focusedHousehold.id, choreModal.editId, token);
             setChores(prev => prev.filter(c => c.id !== choreModal.editId));
             setChoreModal(m => ({ ...m, visible: false }));
+            choreApi.generateSchedule(focusedHousehold.id, getCurrentWeek(), token).catch(() => {});
         } catch (err: any) {
             setAlert({ visible: true, title: 'Error', message: err.message });
         } finally {
@@ -138,11 +150,20 @@ export default function ManageChoresScreen() {
                                 {!!chore.description && (
                                     <Text style={styles.choreDesc} numberOfLines={1}>{chore.description}</Text>
                                 )}
-                                <Text style={styles.choreFreq}>
-                                    {chore.frequency === 'DAILY' ? 'Daily' :
-                                     chore.frequency === 'MONTHLY' ? 'Monthly' :
-                                     chore.times_per_period === 1 ? 'Weekly' : `${chore.times_per_period}× per week`}
-                                </Text>
+                                <View style={styles.choreMetaRow}>
+                                    <Text style={styles.choreFreq}>
+                                        {chore.frequency === 'DAILY' ? 'Daily' :
+                                         chore.frequency === 'MONTHLY' ? 'Monthly' :
+                                         chore.times_per_period === 1 ? 'Weekly' : `${chore.times_per_period}× per week`}
+                                    </Text>
+                                    {chore.duration_minutes > 0 && (
+                                        <Text style={styles.choreDuration}>
+                                            {chore.duration_minutes < 60
+                                                ? `~${chore.duration_minutes}m`
+                                                : `~${Math.round(chore.duration_minutes / 60)}h`}
+                                        </Text>
+                                    )}
+                                </View>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={Colors.tabIconDefault} />
                         </TouchableOpacity>
@@ -335,7 +356,9 @@ const styles = StyleSheet.create({
     choreInfo: { flex: 1, gap: 4 },
     choreName: { fontSize: 14, fontWeight: '600', color: Colors.text },
     choreDesc: { fontSize: 12, color: Colors.tabIconDefault },
+    choreMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     choreFreq: { fontSize: 11, color: Colors.tint_dark, fontWeight: '500' },
+    choreDuration: { fontSize: 11, color: Colors.tabIconDefault, fontWeight: '500' },
     modalOverlay: {
         flex: 1,
         backgroundColor: 'rgba(0,0,0,0.5)',

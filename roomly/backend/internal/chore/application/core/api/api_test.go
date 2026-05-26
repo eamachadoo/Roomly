@@ -16,7 +16,7 @@ type mockDBPort struct {
 }
 
 func (m *mockDBPort) SaveUserSchedule(schedule *domain.UserSchedule) error { return nil }
-func (m *mockDBPort) GetUserSchedules(householdID int64) ([]domain.UserSchedule, error) {
+func (m *mockDBPort) GetUserSchedules(householdID int64, memberIDs []int64) ([]domain.UserSchedule, error) {
 	return m.schedules, nil
 }
 func (m *mockDBPort) CreateChore(chore *domain.Chore) (*domain.Chore, error) { return chore, nil }
@@ -48,7 +48,7 @@ func (m *mockDBPort) DeleteUncompletedMonthlyAssignments(householdID int64, year
 }
 func (m *mockDBPort) CompleteChore(assignmentID int64, userID int64) error { return nil }
 func (m *mockDBPort) UncompleteChore(assignmentID int64, userID int64) error { return nil }
-func (m *mockDBPort) UpdateChore(id int64, name, description string, difficulty int32) (*domain.Chore, error) {
+func (m *mockDBPort) UpdateChore(id int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
 	return nil, nil
 }
 func (m *mockDBPort) DeleteChore(id int64) error { return nil }
@@ -62,8 +62,8 @@ func TestGenerateSchedule(t *testing.T) {
 			{ID: 4, Difficulty: 1, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
-			{UserID: 102, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
+			{UserID: 102, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -108,7 +108,7 @@ func TestGenerateSchedule_NoChores(t *testing.T) {
 	db := &mockDBPort{
 		chores: []domain.Chore{},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -123,22 +123,19 @@ func TestGenerateSchedule_NoChores(t *testing.T) {
 	}
 }
 
-func TestGenerateSchedule_AllUsersUnavailable(t *testing.T) {
+func TestGenerateSchedule_NoSchedulesAndNoFallback(t *testing.T) {
 	db := &mockDBPort{
 		chores: []domain.Chore{
 			{ID: 1, Difficulty: 2, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
 		},
-		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: true},
-			{UserID: 102, IsUnavailable: true},
-		},
+		schedules: []domain.UserSchedule{}, // no schedules, no fallback IDs
 	}
 
 	app := api.NewApplication(db)
 
 	_, err := app.GenerateSchedule(1, "2026-W15", nil)
 	if err == nil {
-		t.Fatal("expected error when all users are unavailable, got nil")
+		t.Fatal("expected error when no users are available and no fallback IDs, got nil")
 	}
 }
 
@@ -149,7 +146,7 @@ func TestGenerateSchedule_SingleUser(t *testing.T) {
 			{ID: 2, Difficulty: 3, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -174,7 +171,7 @@ func TestGenerateSchedule_WeeklyOnceHasDayInThatWeek(t *testing.T) {
 			{ID: 1, Difficulty: 2, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -201,7 +198,7 @@ func TestGenerateSchedule_WeeklyThreeTimesSpreadsDays(t *testing.T) {
 			{ID: 1, Difficulty: 1, Frequency: domain.FrequencyWeekly, TimesPerPeriod: 3},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -249,8 +246,8 @@ func TestGenerateSchedule_DailyCoversAllSevenDays(t *testing.T) {
 			{ID: 1, Difficulty: 1, Frequency: domain.FrequencyDaily, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
-			{UserID: 102, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
+			{UserID: 102, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -286,7 +283,7 @@ func TestGenerateSchedule_MonthlyIgnoredByWeeklyGeneration(t *testing.T) {
 			{ID: 2, Difficulty: 5, Frequency: domain.FrequencyMonthly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -309,8 +306,8 @@ func TestGenerateSchedule_PrefersUserAvailableOnThatDay(t *testing.T) {
 			{ID: 1, Difficulty: 1, Frequency: domain.FrequencyDaily, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false, AvailableDays: []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"}},
-			{UserID: 102, IsUnavailable: false, AvailableDays: []string{"Saturday", "Sunday"}},
+			{UserID: 101, FreeSlots: map[string][]int{"mon": {9}, "tue": {9}, "wed": {9}, "thu": {9}, "fri": {9}}},
+			{UserID: 102, FreeSlots: map[string][]int{"sat": {10}, "sun": {10}}},
 		},
 	}
 
@@ -338,15 +335,14 @@ func TestGenerateSchedule_PrefersUserAvailableOnThatDay(t *testing.T) {
 	}
 }
 
-func TestGenerateSchedule_FallsBackWhenNobodyAvailableOnDay(t *testing.T) {
-	// User 101 only available on Mondays, but a DAILY chore needs all 7 days.
-	// The other 6 days must still be assigned (soft constraint → fallback).
+func TestGenerateSchedule_RespectsUnavailableDays(t *testing.T) {
+	// User 101 only available on Monday — DAILY chore should only be assigned on that day.
 	db := &mockDBPort{
 		chores: []domain.Chore{
 			{ID: 1, Difficulty: 1, Frequency: domain.FrequencyDaily, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false, AvailableDays: []string{"Monday"}},
+			{UserID: 101, FreeSlots: map[string][]int{"mon": {9, 10}}},
 		},
 	}
 
@@ -355,13 +351,15 @@ func TestGenerateSchedule_FallsBackWhenNobodyAvailableOnDay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(assignments) != 7 {
-		t.Fatalf("expected 7 assignments (fallback should still cover the week), got %d", len(assignments))
+	// Only 1 assignment (Monday) — unavailable days must not receive chores.
+	if len(assignments) != 1 {
+		t.Fatalf("expected 1 assignment (availability only on Monday), got %d", len(assignments))
 	}
-	for _, a := range assignments {
-		if a.AssignedToUserID != 101 {
-			t.Errorf("only user 101 is available — every assignment should fall back to them, got %d", a.AssignedToUserID)
-		}
+	if assignments[0].Day.Weekday() != time.Monday {
+		t.Errorf("expected assignment on Monday, got %v", assignments[0].Day.Weekday())
+	}
+	if assignments[0].AssignedToUserID != 101 {
+		t.Errorf("expected user 101, got %d", assignments[0].AssignedToUserID)
 	}
 }
 
@@ -373,7 +371,7 @@ func TestGenerateMonthlySchedule_MonthlyChoreGetsOneAssignment(t *testing.T) {
 			{ID: 1, Difficulty: 2, Frequency: domain.FrequencyMonthly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -403,7 +401,7 @@ func TestGenerateMonthlySchedule_IdempotentWithinSameMonth(t *testing.T) {
 			{ID: 1, Difficulty: 2, Frequency: domain.FrequencyMonthly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 
@@ -431,7 +429,7 @@ func TestGenerateMonthlySchedule_IgnoresWeeklyAndDailyChores(t *testing.T) {
 			{ID: 3, Difficulty: 1, Frequency: domain.FrequencyMonthly, TimesPerPeriod: 1},
 		},
 		schedules: []domain.UserSchedule{
-			{UserID: 101, IsUnavailable: false},
+			{UserID: 101, FreeSlots: map[string][]int{}},
 		},
 	}
 

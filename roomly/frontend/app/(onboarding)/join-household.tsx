@@ -7,8 +7,24 @@ import { AuthStyles } from '../../src/styles/AuthStyles';
 import { Ionicons } from '@expo/vector-icons';
 import AlertModal from '../../src/components/AlertModal';
 import { householdApi } from '../../src/api/household';
+import { choreApi } from '../../src/api/chore';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
+
+function getToday(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getCurrentWeek(): string {
+    const now = new Date();
+    const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const day = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
 
 export default function JoinHousehold() {
     const router = useRouter();
@@ -29,8 +45,10 @@ export default function JoinHousehold() {
             if (!token) throw new Error('Not authenticated');
             const { household } = await householdApi.joinByCode(code.trim().toUpperCase(), token);
             await AsyncStorage.setItem('focused_household_id', String(household.id));
+            await AsyncStorage.setItem(`household_access_date_${household.id}`, getToday());
             setFocusedHousehold(household);
             setAuthState({ hasHousehold: true });
+            choreApi.generateSchedule(household.id, getCurrentWeek(), token).catch(() => {});
             router.replace('/(tabs)/home');
         } catch (err: any) {
             setAlert({ visible: true, title: 'Failed to join', message: err.message });

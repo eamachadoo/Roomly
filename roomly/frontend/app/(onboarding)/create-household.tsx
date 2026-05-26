@@ -13,27 +13,20 @@ import { householdApi } from '../../src/api/household';
 import { choreApi } from '../../src/api/chore';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
+import { COMMON_CHORES, CommonChoreName } from '../../src/constants/chores';
 
-const COMMON_CHORES = [
-    { name: 'Vacuum the Floors', icon: 'sparkles-outline',   difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 1 },
-    { name: 'Do the Dishes',     icon: 'restaurant-outline', difficulty: 1, frequency: 'DAILY',   timesPerPeriod: 1 },
-    { name: 'Do the Laundry',    icon: 'shirt-outline',      difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 1 },
-    { name: 'Take Out Trash',    icon: 'trash-outline',      difficulty: 1, frequency: 'WEEKLY',  timesPerPeriod: 2 },
-    { name: 'Buy Groceries',     icon: 'cart-outline',       difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 1 },
-    { name: 'Clean Bathroom',    icon: 'water-outline',      difficulty: 3, frequency: 'WEEKLY',  timesPerPeriod: 1 },
-    { name: 'Clean Kitchen',     icon: 'flame-outline',      difficulty: 2, frequency: 'WEEKLY',  timesPerPeriod: 2 },
-    { name: 'Sweep the Floors',  icon: 'leaf-outline',       difficulty: 1, frequency: 'WEEKLY',  timesPerPeriod: 2 },
-    { name: 'Clean Windows',     icon: 'scan-outline',       difficulty: 2, frequency: 'MONTHLY', timesPerPeriod: 1 },
-    { name: 'Cook a Meal',       icon: 'pizza-outline',      difficulty: 2, frequency: 'DAILY',   timesPerPeriod: 1 },
-] as const;
-
-type PresetKey = typeof COMMON_CHORES[number]['name'];
+type PresetKey = CommonChoreName;
 type EditTarget =
     | { type: 'preset'; key: PresetKey }
     | { type: 'custom'; index: number };
 type ChoreOverride = { displayName: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number };
 type CustomChore   = { name: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number };
 
+
+function getToday(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
 export default function CreateHousehold() {
     const router = useRouter();
@@ -138,6 +131,7 @@ export default function CreateHousehold() {
         try {
             const { household } = await householdApi.createHousehold(name, houseType, groceries, choresEnabled, debts, token);
             await AsyncStorage.setItem('focused_household_id', String(household.id));
+            await AsyncStorage.setItem(`household_access_date_${household.id}`, getToday());
             setFocusedHousehold(household);
 
             const allChores = [
@@ -457,7 +451,8 @@ const styles = StyleSheet.create({
     },
     choreScrollContent: {
         gap: 0,
-        paddingBottom: 8,
+        paddingHorizontal: 4,
+        paddingVertical: 4,
     },
     choreList: {
         gap: 8,

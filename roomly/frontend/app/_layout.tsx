@@ -105,7 +105,7 @@ function RootLayoutInner() {
           // STATE 2: Logged in but no name -> Personalize
           <Stack.Screen name="(onboarding)/personalize" />
         ) : !hasPreferences ? (
-          // STATE 3: Has name but hasn't done preferences -> Preferences
+          // STATE 3: Has name but hasn't done preferences -> Preferences flow
           <Stack.Screen name="(onboarding)/preferences" />
         ) : !hasHousehold ? (
           // STATE 4: Has preferences but no household -> Household selector

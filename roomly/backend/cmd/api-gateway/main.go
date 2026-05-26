@@ -89,6 +89,7 @@ func main() {
 			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
 			protected.DELETE("/account", h.DeleteAccount)
+			protected.PUT("/me/schedule", h.SetMySchedule)
 			protected.GET("/households", h.GetUserHouseholds)
 			protected.POST("/households", h.CreateHousehold)
 			protected.POST("/households/join", h.JoinHouseholdByCode)
@@ -118,6 +119,7 @@ func main() {
 				householdScope.POST("/chores/assignments/:assignment_id/uncomplete", h.UncompleteChore)
 				householdScope.PUT("/chores/:chore_id", h.UpdateChore)
 				householdScope.DELETE("/chores/:chore_id", h.DeleteChore)
+				householdScope.POST("/chores/:chore_id/feedback", h.SubmitChoreFeedback)
 
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)

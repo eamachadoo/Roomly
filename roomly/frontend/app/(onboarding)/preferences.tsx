@@ -19,7 +19,7 @@ export default function PreferencesScreen() {
     }, []);
 
     const markDone = () => {
-        setAuthState({ hasPreferences: true });
+        router.push('/(onboarding)/preferences-tasks');
     };
 
     const handleSkip = async () => {

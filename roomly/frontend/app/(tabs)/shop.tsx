@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from 'expo-router';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
@@ -51,6 +52,7 @@ function MemberAvatar({ member, size = 28 }: { member: HouseholdMember; size?: n
 // ─── main screen ─────────────────────────────────────────────────────────────
 
 export default function ShopScreen() {
+    const tabBarHeight = useBottomTabBarHeight();
     const { focusedHousehold } = useHousehold();
     const [items, setItems] = useState<ShoppingItem[]>([]);
     const [members, setMembers] = useState<HouseholdMember[]>([]);
@@ -182,7 +184,7 @@ export default function ShopScreen() {
 
     return (
         <>
-            <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+            <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 16 }]}>
 
                 {/* ── Header ── */}
                 <View style={styles.header}>

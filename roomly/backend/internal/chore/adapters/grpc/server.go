@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/ports"
@@ -11,13 +12,14 @@ import (
 // domainChoreToPb converts a domain Chore to its proto representation.
 func domainChoreToPb(c domain.Chore) *pb.Chore {
 	return &pb.Chore{
-		Id:             c.ID,
-		HouseholdId:    c.HouseholdID,
-		Name:           c.Name,
-		Description:    c.Description,
-		Difficulty:     c.Difficulty,
-		Frequency:      c.Frequency,
-		TimesPerPeriod: c.TimesPerPeriod,
+		Id:              c.ID,
+		HouseholdId:     c.HouseholdID,
+		Name:            c.Name,
+		Description:     c.Description,
+		Difficulty:      c.Difficulty,
+		Frequency:       c.Frequency,
+		TimesPerPeriod:  c.TimesPerPeriod,
+		DurationMinutes: c.DurationMinutes,
 	}
 }
 
@@ -47,17 +49,20 @@ func NewAdapter(api ports.APIPort) *Adapter {
 }
 
 func (a *Adapter) SetUserAvailability(ctx context.Context, req *pb.SetUserAvailabilityRequest) (*pb.SetUserAvailabilityResponse, error) {
+	slots := map[string][]int{}
+	if req.Schedule.FreeSlotsJson != "" {
+		if err := json.Unmarshal([]byte(req.Schedule.FreeSlotsJson), &slots); err != nil {
+			return nil, err
+		}
+	}
 	err := a.api.SetUserAvailability(&domain.UserSchedule{
-		UserID:        req.Schedule.UserId,
-		HouseholdID:   req.Schedule.HouseholdId,
-		AvailableDays: req.Schedule.AvailableDays,
-		IsUnavailable: req.Schedule.IsUnavailable,
+		UserID:      req.Schedule.UserId,
+		HouseholdID: req.Schedule.HouseholdId,
+		FreeSlots:   slots,
 	})
-
 	if err != nil {
 		return nil, err
 	}
-
 	return &pb.SetUserAvailabilityResponse{Success: true}, nil
 }
 
@@ -164,4 +169,11 @@ func (a *Adapter) DeleteChore(ctx context.Context, req *pb.DeleteChoreRequest) (
 		return nil, err
 	}
 	return &pb.DeleteChoreResponse{Success: true}, nil
+}
+
+func (a *Adapter) SubmitFeedback(ctx context.Context, req *pb.SubmitFeedbackRequest) (*pb.SubmitFeedbackResponse, error) {
+	if err := a.api.SubmitFeedback(req.ChoreId, req.UserId, req.Rating, req.DurationMinutes); err != nil {
+		return nil, err
+	}
+	return &pb.SubmitFeedbackResponse{Success: true}, nil
 }

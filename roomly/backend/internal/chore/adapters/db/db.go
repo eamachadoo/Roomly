@@ -1,7 +1,7 @@
 package db
 
 import (
-	"strings"
+	"encoding/json"
 	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/chore/application/core/domain"
@@ -20,12 +20,21 @@ type Adapter struct {
 
 type Chore struct {
 	gorm.Model
-	HouseholdID    int64
-	Name           string
-	Description    string
-	Difficulty     int32
-	Frequency      string
-	TimesPerPeriod int32
+	HouseholdID     int64
+	Name            string
+	Description     string
+	Difficulty      int32
+	Frequency       string
+	TimesPerPeriod  int32
+	DurationMinutes int32 // 0 = unknown
+}
+
+type ChoreFeedback struct {
+	gorm.Model
+	ChoreID         int64 `gorm:"index"`
+	UserID          int64
+	Rating          int32 // -1 or 1
+	DurationMinutes int32
 }
 
 type ChoreAssignment struct {
@@ -41,12 +50,11 @@ type UserSchedule struct {
 	gorm.Model
 	UserID        int64  `gorm:"uniqueIndex:idx_user_household"`
 	HouseholdID   int64  `gorm:"uniqueIndex:idx_user_household"`
-	AvailableDays string // comma separated
-	IsUnavailable bool
+	FreeSlotsJSON string // JSON: {"mon":[8,9,14],"tue":[10,11]}
 }
 
 func NewAdapter(db *gorm.DB) (*Adapter, error) {
-	err := db.AutoMigrate(&Chore{}, &ChoreAssignment{}, &UserSchedule{})
+	err := db.AutoMigrate(&Chore{}, &ChoreAssignment{}, &UserSchedule{}, &ChoreFeedback{})
 	if err != nil {
 		return nil, err
 	}
@@ -54,14 +62,16 @@ func NewAdapter(db *gorm.DB) (*Adapter, error) {
 }
 
 func (a *Adapter) SaveUserSchedule(schedule *domain.UserSchedule) error {
+	raw, err := json.Marshal(schedule.FreeSlots)
+	if err != nil {
+		return err
+	}
 	s := &UserSchedule{
 		UserID:        schedule.UserID,
 		HouseholdID:   schedule.HouseholdID,
-		AvailableDays: strings.Join(schedule.AvailableDays, ","),
-		IsUnavailable: schedule.IsUnavailable,
+		FreeSlotsJSON: string(raw),
 	}
 
-	// Create or update based on user_id and household_id
 	var existing UserSchedule
 	if err := a.db.Where("user_id = ? AND household_id = ?", s.UserID, s.HouseholdID).First(&existing).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -70,28 +80,48 @@ func (a *Adapter) SaveUserSchedule(schedule *domain.UserSchedule) error {
 		return err
 	}
 
-	existing.AvailableDays = s.AvailableDays
-	existing.IsUnavailable = s.IsUnavailable
+	existing.FreeSlotsJSON = s.FreeSlotsJSON
 	return a.db.Save(&existing).Error
 }
 
-func (a *Adapter) GetUserSchedules(householdID int64) ([]domain.UserSchedule, error) {
+func (a *Adapter) GetUserSchedules(householdID int64, memberIDs []int64) ([]domain.UserSchedule, error) {
 	var schedules []UserSchedule
 	if err := a.db.Where("household_id = ?", householdID).Find(&schedules).Error; err != nil {
 		return nil, err
 	}
 
+	// For members who don't have a household-specific schedule, fall back to their
+	// global schedule (household_id = 0) saved during onboarding.
+	if len(memberIDs) > 0 {
+		hasSchedule := make(map[int64]bool)
+		for _, s := range schedules {
+			hasSchedule[s.UserID] = true
+		}
+		var missing []int64
+		for _, id := range memberIDs {
+			if !hasSchedule[id] {
+				missing = append(missing, id)
+			}
+		}
+		if len(missing) > 0 {
+			var global []UserSchedule
+			if err := a.db.Where("household_id = 0 AND user_id IN ?", missing).Find(&global).Error; err != nil {
+				return nil, err
+			}
+			schedules = append(schedules, global...)
+		}
+	}
+
 	var res []domain.UserSchedule
 	for _, s := range schedules {
-		days := []string{}
-		if s.AvailableDays != "" {
-			days = strings.Split(s.AvailableDays, ",")
+		slots := map[string][]int{}
+		if s.FreeSlotsJSON != "" {
+			_ = json.Unmarshal([]byte(s.FreeSlotsJSON), &slots)
 		}
 		res = append(res, domain.UserSchedule{
-			UserID:        s.UserID,
-			HouseholdID:   s.HouseholdID,
-			AvailableDays: days,
-			IsUnavailable: s.IsUnavailable,
+			UserID:      s.UserID,
+			HouseholdID: s.HouseholdID,
+			FreeSlots:   slots,
 		})
 	}
 	return res, nil
@@ -99,12 +129,13 @@ func (a *Adapter) GetUserSchedules(householdID int64) ([]domain.UserSchedule, er
 
 func (a *Adapter) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
 	c := &Chore{
-		HouseholdID:    chore.HouseholdID,
-		Name:           chore.Name,
-		Description:    chore.Description,
-		Difficulty:     chore.Difficulty,
-		Frequency:      chore.Frequency,
-		TimesPerPeriod: chore.TimesPerPeriod,
+		HouseholdID:     chore.HouseholdID,
+		Name:            chore.Name,
+		Description:     chore.Description,
+		Difficulty:      chore.Difficulty,
+		Frequency:       chore.Frequency,
+		TimesPerPeriod:  chore.TimesPerPeriod,
+		DurationMinutes: chore.DurationMinutes,
 	}
 
 	if err := a.db.Create(c).Error; err != nil {
@@ -125,14 +156,15 @@ func (a *Adapter) GetHouseholdChores(householdID int64) ([]domain.Chore, error) 
 	var res []domain.Chore
 	for _, c := range chores {
 		res = append(res, domain.Chore{
-			ID:             int64(c.ID),
-			HouseholdID:    c.HouseholdID,
-			Name:           c.Name,
-			Description:    c.Description,
-			Difficulty:     c.Difficulty,
-			Frequency:      c.Frequency,
-			TimesPerPeriod: c.TimesPerPeriod,
-			CreatedAt:      c.CreatedAt,
+			ID:              int64(c.ID),
+			HouseholdID:     c.HouseholdID,
+			Name:            c.Name,
+			Description:     c.Description,
+			Difficulty:      c.Difficulty,
+			Frequency:       c.Frequency,
+			TimesPerPeriod:  c.TimesPerPeriod,
+			DurationMinutes: c.DurationMinutes,
+			CreatedAt:       c.CreatedAt,
 		})
 	}
 	return res, nil
@@ -346,15 +378,60 @@ func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int
 		return nil, err
 	}
 	return &domain.Chore{
-		ID:             int64(c.ID),
-		HouseholdID:    c.HouseholdID,
-		Name:           c.Name,
-		Description:    c.Description,
-		Difficulty:     c.Difficulty,
-		Frequency:      c.Frequency,
-		TimesPerPeriod: c.TimesPerPeriod,
-		CreatedAt:      c.CreatedAt,
+		ID:              int64(c.ID),
+		HouseholdID:     c.HouseholdID,
+		Name:            c.Name,
+		Description:     c.Description,
+		Difficulty:      c.Difficulty,
+		Frequency:       c.Frequency,
+		TimesPerPeriod:  c.TimesPerPeriod,
+		DurationMinutes: c.DurationMinutes,
+		CreatedAt:       c.CreatedAt,
 	}, nil
+}
+
+func (a *Adapter) SaveFeedback(feedback *domain.ChoreFeedback) error {
+	f := &ChoreFeedback{
+		ChoreID:         feedback.ChoreID,
+		UserID:          feedback.UserID,
+		Rating:          feedback.Rating,
+		DurationMinutes: feedback.DurationMinutes,
+	}
+	if err := a.db.Create(f).Error; err != nil {
+		return err
+	}
+	// If a duration was provided and the chore doesn't have one yet, set it.
+	if feedback.DurationMinutes > 0 {
+		a.db.Model(&Chore{}).Where("id = ? AND duration_minutes = 0", feedback.ChoreID).
+			Update("duration_minutes", feedback.DurationMinutes)
+	}
+	return nil
+}
+
+func (a *Adapter) GetFeedbackByHousehold(householdID int64) ([]domain.ChoreFeedback, error) {
+	var choreIDs []int64
+	if err := a.db.Model(&Chore{}).Where("household_id = ?", householdID).Pluck("id", &choreIDs).Error; err != nil {
+		return nil, err
+	}
+	if len(choreIDs) == 0 {
+		return nil, nil
+	}
+	var rows []ChoreFeedback
+	if err := a.db.Where("chore_id IN ?", choreIDs).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	res := make([]domain.ChoreFeedback, len(rows))
+	for i, r := range rows {
+		res[i] = domain.ChoreFeedback{
+			ID:              int64(r.ID),
+			ChoreID:         r.ChoreID,
+			UserID:          r.UserID,
+			Rating:          r.Rating,
+			DurationMinutes: r.DurationMinutes,
+			CreatedAt:       r.CreatedAt,
+		}
+	}
+	return res, nil
 }
 
 func (a *Adapter) DeleteChore(id int64) error {

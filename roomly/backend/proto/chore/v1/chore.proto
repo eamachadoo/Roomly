@@ -12,6 +12,7 @@ message Chore {
   int32 difficulty = 5; // 1-5
   string frequency = 6; // DAILY | WEEKLY | MONTHLY
   int32 times_per_period = 7; // occurrences per period (DAILY always 1)
+  int32 duration_minutes = 8; // 0 = unknown, populated on first completion feedback
 }
 
 message ChoreAssignment {
@@ -26,8 +27,7 @@ message ChoreAssignment {
 message UserSchedule {
   int64 user_id = 1;
   int64 household_id = 2;
-  repeated string available_days = 3; // e.g. "Monday", "Wednesday"
-  bool is_unavailable = 4;
+  string free_slots_json = 3; // JSON: {"mon":[8,9,14],"tue":[10,11]} — hours 0-23
 }
 
 message SetUserAvailabilityRequest {
@@ -119,6 +119,17 @@ message DeleteChoreResponse {
   bool success = 1;
 }
 
+message SubmitFeedbackRequest {
+  int64 chore_id = 1;
+  int64 user_id = 2;
+  int32 rating = 3;           // -1 = thumbs down, 1 = thumbs up
+  int32 duration_minutes = 4; // 0 = user skipped the time input
+}
+
+message SubmitFeedbackResponse {
+  bool success = 1;
+}
+
 message GenerateMonthlyScheduleRequest {
   int64 household_id = 1;
   int32 year = 2;
@@ -141,4 +152,5 @@ service ChoreService {
   rpc UncompleteChore(UncompleteChoreRequest) returns (UncompleteChoreResponse);
   rpc UpdateChore(UpdateChoreRequest) returns (UpdateChoreResponse);
   rpc DeleteChore(DeleteChoreRequest) returns (DeleteChoreResponse);
+  rpc SubmitFeedback(SubmitFeedbackRequest) returns (SubmitFeedbackResponse);
 }
