@@ -56,11 +56,14 @@ export const financeApi = {
   },
 
   async getDebts(householdId: number, token: string): Promise<Debt[]> {
-    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/debts`, {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/balances/pair-wise`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to fetch debts');
-    return data.debts ?? [];
+    const balances: { other_user_id: number; amount: number }[] = data.balances ?? [];
+    return balances
+      .filter(b => b.amount < -0.001)
+      .map(b => ({ from_user_id: 0, to_user_id: b.other_user_id, amount: Math.abs(b.amount) }));
   },
 };

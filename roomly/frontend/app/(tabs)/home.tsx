@@ -53,12 +53,16 @@ interface TodayTask {
     isOverdue: boolean;
 }
 
-function HomeTaskCard({ task, completing, onToggle }: {
+function HomeTaskCard({ task, today, completing, onToggle }: {
     task: TodayTask;
+    today: string;
     completing: number | null;
     onToggle: (task: TodayTask) => void;
 }) {
     const done = task.completed;
+    const isPastDay = !!task.day && task.day < today;
+    // Lock completed tasks from past days — can't uncheck yesterday's done work.
+    const locked = isPastDay && done;
     const isCompleting = completing === task.assignmentId && !done;
     const isUncompleting = completing === task.assignmentId && done;
     const btnScale = useRef(new Animated.Value(1)).current;
@@ -66,6 +70,7 @@ function HomeTaskCard({ task, completing, onToggle }: {
     const showOverdue = task.isOverdue && !done;
 
     const handlePress = () => {
+        if (locked) return;
         if (!done) {
             Animated.sequence([
                 Animated.spring(btnScale, { toValue: 1.4, useNativeDriver: true, speed: 60, bounciness: 0 }),
@@ -87,15 +92,16 @@ function HomeTaskCard({ task, completing, onToggle }: {
                 )}
                 {showOverdue && <Text style={styles.overdueLabel}>Overdue</Text>}
             </View>
-            <TouchableOpacity onPress={handlePress} disabled={completing === task.assignmentId} activeOpacity={0.8}>
+            <TouchableOpacity onPress={handlePress} disabled={locked || completing === task.assignmentId} activeOpacity={locked ? 1 : 0.8}>
                 <Animated.View style={[
                     showDone ? styles.completeBtnDone : showOverdue ? styles.completeBtnOverdue : styles.completeBtn,
+                    locked && styles.completeBtnLocked,
                     { transform: [{ scale: btnScale }] },
                 ]}>
                     {isUncompleting
                         ? <ActivityIndicator size="small" color={Colors.success} />
                         : showDone
-                        ? <Ionicons name="checkmark-sharp" size={22} color={Colors.success} />
+                        ? <Ionicons name="checkmark-sharp" size={22} color={locked ? Colors.tabIconDefault : Colors.success} />
                         : null}
                 </Animated.View>
             </TouchableOpacity>
@@ -132,10 +138,15 @@ export default function HomeScreen() {
 
         try {
             const week = getCurrentWeek();
-            const [chores, assignments] = await Promise.all([
-                choreApi.getHouseholdChores(focusedHousehold.id, token),
-                choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => []),
-            ]);
+            const chores = await choreApi.getHouseholdChores(focusedHousehold.id, token);
+            let assignments = chores.length > 0
+                ? await choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => [])
+                : [];
+            if (chores.length > 0 && assignments.length === 0) {
+                try {
+                    assignments = await choreApi.generateSchedule(focusedHousehold.id, week, token);
+                } catch { }
+            }
             const choreMap = new Map<number, Chore>(chores.map(c => [c.id, c]));
 
             const tasks: TodayTask[] = assignments
@@ -241,7 +252,7 @@ export default function HomeScreen() {
                 ) : (
                     <View style={styles.taskList}>
                         {todayTasks.map(task => (
-                            <HomeTaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} />
+                            <HomeTaskCard key={task.assignmentId} task={task} today={getToday()} completing={completing} onToggle={handleToggle} />
                         ))}
                     </View>
                 )}
@@ -412,6 +423,10 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
+    },
+    completeBtnLocked: {
+        backgroundColor: Colors.background_dark,
+        opacity: 0.6,
     },
     // ── States ──
     centeredState: {

@@ -236,6 +236,11 @@ export default function TasksScreen() {
     const handleToggle = async (task: TaskItem) => {
         const token = await AsyncStorage.getItem('token');
         if (!token || !focusedHousehold) return;
+        const today = getToday();
+        // Block all interaction with days before the household access date
+        if (!!task.day && task.day < householdAccessDate) return;
+        // Block unchecking completed tasks from past days
+        if (task.completed && !!task.day && task.day < today) return;
         setCompleting(task.assignmentId);
         try {
             if (task.completed) {
@@ -290,7 +295,15 @@ export default function TasksScreen() {
     const completedTasks = visibleTasks.filter(t => t.completed);
 
     const sortedDays = [...new Set(visibleTasks.map(t => t.day))]
-        .sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b));
+        .sort((a, b) => {
+            if (!a) return 1;
+            if (!b) return -1;
+            // Days before the household access date are shown last
+            const aBeforeAccess = a < householdAccessDate;
+            const bBeforeAccess = b < householdAccessDate;
+            if (aBeforeAccess !== bBeforeAccess) return aBeforeAccess ? 1 : -1;
+            return a.localeCompare(b);
+        });
     const tasksByDay = sortedDays.reduce<Record<string, TaskItem[]>>((acc, day) => {
         acc[day] = visibleTasks.filter(t => t.day === day);
         return acc;
@@ -353,13 +366,14 @@ export default function TasksScreen() {
                                 const dayTasks = tasksByDay[day];
                                 const dayIncomplete = dayTasks.filter(t => !t.completed);
                                 const dayCompleted = dayTasks.filter(t => t.completed);
+                                const isBeforeAccess = !!day && day < householdAccessDate;
                                 const isPast = !!day && day < today && day >= householdAccessDate;
                                 const isFuture = !!day && day > today;
                                 return (
                                     <View key={day || 'unscheduled'} style={styles.dayGroup}>
                                         <Text style={[styles.dayLabel, isPast && styles.dayLabelPast]}>{getDayLabel(day, today)}</Text>
                                         {dayIncomplete.map(task => (
-                                            <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} disabled={isFuture} overdue={isPast} />
+                                            <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} disabled={isFuture || isBeforeAccess} overdue={isPast} />
                                         ))}
                                         {dayCompleted.length > 0 && (
                                             <>
@@ -369,7 +383,7 @@ export default function TasksScreen() {
                                                     <View style={styles.separatorLine} />
                                                 </View>
                                                 {dayCompleted.map(task => (
-                                                    <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} disabled={isFuture} overdue={false} />
+                                                    <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} disabled={isFuture || isPast || isBeforeAccess} overdue={false} />
                                                 ))}
                                             </>
                                         )}
