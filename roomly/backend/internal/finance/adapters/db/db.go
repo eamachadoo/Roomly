@@ -204,3 +204,21 @@ func (a *Adapter) GetSettlements(householdID int64) ([]domain.Split, error) {
 
 	return results, nil
 }
+
+// GetHouseholdSettlements returns settlements with from/to direction preserved,
+// used by the pair-wise balance computations.
+func (a *Adapter) GetHouseholdSettlements(householdID int64) ([]domain.Settlement, error) {
+	var dbSettlements []Settlement
+	if err := a.db.Where("household_id = ?", householdID).Order("created_at asc").Find(&dbSettlements).Error; err != nil {
+		return nil, err
+	}
+	res := make([]domain.Settlement, 0, len(dbSettlements))
+	for _, s := range dbSettlements {
+		res = append(res, domain.Settlement{
+			FromUserID: s.FromUserID,
+			ToUserID:   s.ToUserID,
+			Amount:     s.Amount,
+		})
+	}
+	return res, nil
+}

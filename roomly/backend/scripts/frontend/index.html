@@ -328,12 +328,21 @@
                     <pre id="balOutput" class="output hidden"></pre>
                 </div>
 
-                <!-- 12. Get User Debts -->
+                <!-- 12a. Pair-wise Balances -->
                 <div class="section">
-                    <h2>[GET /households/:id/expenses/debts] *</h2>
-                    <div class="form-row"><label>household_id:</label><input type="number" id="debtsHouseId" value=""></div>
-                    <button onclick="getUserDebts()">EXECUTE</button>
-                    <pre id="debtsOutput" class="output hidden"></pre>
+                    <h2>[GET /households/:id/expenses/balances/pair-wise] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="pairHouseId" value=""></div>
+                    <button onclick="getPairwiseBalances()">EXECUTE</button>
+                    <pre id="pairOutput" class="output hidden"></pre>
+                </div>
+
+                <!-- 12b. Pair-wise Drill-down -->
+                <div class="section">
+                    <h2>[GET /households/:id/expenses/balances/with/:other_user_id] *</h2>
+                    <div class="form-row"><label>household_id:</label><input type="number" id="drillHouseId" value=""></div>
+                    <div class="form-row"><label>other_user_id:</label><input type="number" id="drillOtherId" value=""></div>
+                    <button onclick="getPairwiseBreakdown()">EXECUTE</button>
+                    <pre id="drillOutput" class="output hidden"></pre>
                 </div>
 
                 <!-- 13. Settle Debt -->
@@ -366,7 +375,8 @@
             document.getElementById('compHouseId').value = val;
             document.getElementById('expHouseId').value = val;
             document.getElementById('balHouseId').value = val;
-            document.getElementById('debtsHouseId').value = val;
+            document.getElementById('pairHouseId').value = val;
+            document.getElementById('drillHouseId').value = val;
             document.getElementById('settleHouseId').value = val;
         };
 
@@ -521,9 +531,15 @@
             await fetchAPI(`/households/${hid}/chores/assignments/${aid}/complete`, 'POST', null, 'compOutput', true);
         }
 
-        async function getUserDebts() {
-            const hid = parseInt(document.getElementById('debtsHouseId').value) || 0;
-            await fetchAPI(`/households/${hid}/expenses/debts`, 'GET', null, 'debtsOutput', true);
+        async function getPairwiseBalances() {
+            const hid = parseInt(document.getElementById('pairHouseId').value) || 0;
+            await fetchAPI(`/households/${hid}/expenses/balances/pair-wise`, 'GET', null, 'pairOutput', true);
+        }
+
+        async function getPairwiseBreakdown() {
+            const hid = parseInt(document.getElementById('drillHouseId').value) || 0;
+            const oid = parseInt(document.getElementById('drillOtherId').value) || 0;
+            await fetchAPI(`/households/${hid}/expenses/balances/with/${oid}`, 'GET', null, 'drillOutput', true);
         }
 
         async function settleDebt() {

@@ -12,9 +12,10 @@ type mockDBPort struct {
 	loggedSplits  []domain.Split
 
 	// Configurable return values for balance/debt tests
-	expenses    []domain.Expense
-	splits      []domain.Split
-	settlements []domain.Split
+	expenses             []domain.Expense
+	splits               []domain.Split
+	settlements          []domain.Split        // legacy aplained form (signed)
+	householdSettlements []domain.Settlement   // directed form
 }
 
 func (m *mockDBPort) LogExpense(expense *domain.Expense, splits []domain.Split) (*domain.Expense, error) {
@@ -36,6 +37,9 @@ func (m *mockDBPort) RecordSettlement(householdID int64, fromUserID int64, toUse
 }
 func (m *mockDBPort) GetSettlements(householdID int64) ([]domain.Split, error) {
 	return m.settlements, nil
+}
+func (m *mockDBPort) GetHouseholdSettlements(householdID int64) ([]domain.Settlement, error) {
+	return m.householdSettlements, nil
 }
 
 // === LogExpense Tests ===
@@ -272,10 +276,10 @@ func TestGetHouseholdBalance_NoExpenses(t *testing.T) {
 	}
 }
 
-// === GetUserDebts Tests ===
+// === GetPairwiseBalances Tests ===
 
-func TestGetUserDebts_Simple(t *testing.T) {
-	// 101 paid 100, split with 102
+func TestGetPairwiseBalances_OneOtherUserOwesMe(t *testing.T) {
+	// I (101) paid 100, split 50/50 with 102. → 102 owes me 50.
 	db := &mockDBPort{
 		expenses: []domain.Expense{
 			{ID: 1, HouseholdID: 1, PaidByUserID: 101, Amount: 100.0},
@@ -284,48 +288,125 @@ func TestGetUserDebts_Simple(t *testing.T) {
 			{ExpenseID: 1, UserID: 101, Amount: 50.0},
 			{ExpenseID: 1, UserID: 102, Amount: 50.0},
 		},
-		settlements: []domain.Split{},
 	}
-
 	app := api.NewApplication(db)
 
-	// User 102 should owe 101
-	debts, err := app.GetUserDebts(1, 102)
+	balances, err := app.GetPairwiseBalances(1, 101)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(debts) != 1 {
-		t.Fatalf("expected 1 debt, got %d", len(debts))
+	if len(balances) != 1 {
+		t.Fatalf("expected 1 pair balance, got %d", len(balances))
 	}
-	if debts[0].FromUserID != 102 || debts[0].ToUserID != 101 {
-		t.Errorf("expected debt from 102 to 101, got from %d to %d", debts[0].FromUserID, debts[0].ToUserID)
+	if balances[0].OtherUserID != 102 {
+		t.Errorf("expected other user 102, got %d", balances[0].OtherUserID)
 	}
-	if debts[0].Amount != 50.0 {
-		t.Errorf("expected debt amount 50.0, got %f", debts[0].Amount)
+	if balances[0].Amount != 50.0 {
+		t.Errorf("expected 102 to owe me 50, got %f", balances[0].Amount)
 	}
 }
 
-func TestGetUserDebts_NoDebts(t *testing.T) {
-	// Balanced household — no one owes anything
+func TestGetPairwiseBalances_IOweTheOther(t *testing.T) {
+	// 102 paid 80, split 40/40 with me (101). → I owe 102 40.
 	db := &mockDBPort{
-		expenses:    []domain.Expense{},
-		splits:      []domain.Split{},
-		settlements: []domain.Split{},
+		expenses: []domain.Expense{
+			{ID: 1, HouseholdID: 1, PaidByUserID: 102, Amount: 80.0},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 1, UserID: 101, Amount: 40.0},
+			{ExpenseID: 1, UserID: 102, Amount: 40.0},
+		},
 	}
-
 	app := api.NewApplication(db)
 
-	debts, err := app.GetUserDebts(1, 101)
+	balances, err := app.GetPairwiseBalances(1, 101)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(debts) != 0 {
-		t.Errorf("expected 0 debts, got %d", len(debts))
+	if len(balances) != 1 || balances[0].OtherUserID != 102 || balances[0].Amount != -40.0 {
+		t.Errorf("expected one balance of -40 to user 102, got %+v", balances)
 	}
 }
 
-func TestGetUserDebts_ThreeUsers(t *testing.T) {
-	// 101 paid 90, split among 101, 102, 103
+func TestGetPairwiseBalances_MutualOffset(t *testing.T) {
+	// I (101) paid 60, split 30/30 with 102.  → 102 owes me 30.
+	// 102 paid 50, split 25/25 with me.       → I owe 102 25.
+	// Net: 102 owes me 5.
+	db := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 1, HouseholdID: 1, PaidByUserID: 101, Amount: 60.0},
+			{ID: 2, HouseholdID: 1, PaidByUserID: 102, Amount: 50.0},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 1, UserID: 101, Amount: 30.0},
+			{ExpenseID: 1, UserID: 102, Amount: 30.0},
+			{ExpenseID: 2, UserID: 101, Amount: 25.0},
+			{ExpenseID: 2, UserID: 102, Amount: 25.0},
+		},
+	}
+	app := api.NewApplication(db)
+
+	balances, err := app.GetPairwiseBalances(1, 101)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(balances) != 1 || balances[0].OtherUserID != 102 || balances[0].Amount != 5.0 {
+		t.Errorf("expected net 5 owed by 102, got %+v", balances)
+	}
+}
+
+func TestGetPairwiseBalances_IgnoresExpensesIamNotPartOf(t *testing.T) {
+	// 102 paid 90, split 30/30/30 among 102, 103, 104. I (101) am not part of it.
+	// I should see no balance with anyone.
+	db := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 1, HouseholdID: 1, PaidByUserID: 102, Amount: 90.0},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 1, UserID: 102, Amount: 30.0},
+			{ExpenseID: 1, UserID: 103, Amount: 30.0},
+			{ExpenseID: 1, UserID: 104, Amount: 30.0},
+		},
+	}
+	app := api.NewApplication(db)
+
+	balances, err := app.GetPairwiseBalances(1, 101)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(balances) != 0 {
+		t.Errorf("expected 0 balances (not part of any expense), got %+v", balances)
+	}
+}
+
+func TestGetPairwiseBalances_SettlementZerosOut(t *testing.T) {
+	// I (101) paid 100, split 50/50 with 102. → 102 owes me 50.
+	// 102 settled 50 to me.                   → balance is 0 → omitted from result.
+	db := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 1, HouseholdID: 1, PaidByUserID: 101, Amount: 100.0},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 1, UserID: 101, Amount: 50.0},
+			{ExpenseID: 1, UserID: 102, Amount: 50.0},
+		},
+		householdSettlements: []domain.Settlement{
+			{FromUserID: 102, ToUserID: 101, Amount: 50.0},
+		},
+	}
+	app := api.NewApplication(db)
+
+	balances, err := app.GetPairwiseBalances(1, 101)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(balances) != 0 {
+		t.Errorf("expected 0 balances after settlement, got %+v", balances)
+	}
+}
+
+func TestGetPairwiseBalances_MultipleOthers(t *testing.T) {
+	// I (101) paid 90, split among 101/102/103 → 102 and 103 each owe me 30.
 	db := &mockDBPort{
 		expenses: []domain.Expense{
 			{ID: 1, HouseholdID: 1, PaidByUserID: 101, Amount: 90.0},
@@ -335,21 +416,110 @@ func TestGetUserDebts_ThreeUsers(t *testing.T) {
 			{ExpenseID: 1, UserID: 102, Amount: 30.0},
 			{ExpenseID: 1, UserID: 103, Amount: 30.0},
 		},
-		settlements: []domain.Split{},
 	}
-
 	app := api.NewApplication(db)
 
-	// User 102 owes
-	debts, err := app.GetUserDebts(1, 102)
+	balances, err := app.GetPairwiseBalances(1, 101)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(debts) != 1 {
-		t.Fatalf("expected 1 debt for user 102, got %d", len(debts))
+	if len(balances) != 2 {
+		t.Fatalf("expected 2 pair balances, got %d", len(balances))
 	}
-	if debts[0].Amount != 30.0 {
-		t.Errorf("expected debt 30.0, got %f", debts[0].Amount)
+	byUser := map[int64]float64{}
+	for _, b := range balances {
+		byUser[b.OtherUserID] = b.Amount
+	}
+	if byUser[102] != 30.0 || byUser[103] != 30.0 {
+		t.Errorf("expected 102=30 and 103=30, got %+v", byUser)
+	}
+}
+
+// === GetPairwiseBreakdown Tests ===
+
+func TestGetPairwiseBreakdown_OnlyExpensesInvolvingBoth(t *testing.T) {
+	// E1: I paid, both involved — included as I_PAID_FOR_THEM
+	// E2: other paid, both involved — included as THEY_PAID_FOR_ME
+	// E3: someone else paid, neither I nor other present — excluded
+	// E4: I paid, only third user split — excluded (other not involved)
+	db := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 1, HouseholdID: 1, PaidByUserID: 101, Amount: 100, Description: "Groceries", Date: "2026-05-01"},
+			{ID: 2, HouseholdID: 1, PaidByUserID: 102, Amount: 60, Description: "Beer", Date: "2026-05-02"},
+			{ID: 3, HouseholdID: 1, PaidByUserID: 103, Amount: 40, Description: "Bread (no me)", Date: "2026-05-03"},
+			{ID: 4, HouseholdID: 1, PaidByUserID: 101, Amount: 20, Description: "Stuff for 103", Date: "2026-05-04"},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 1, UserID: 101, Amount: 50}, {ExpenseID: 1, UserID: 102, Amount: 50},
+			{ExpenseID: 2, UserID: 101, Amount: 30}, {ExpenseID: 2, UserID: 102, Amount: 30},
+			{ExpenseID: 3, UserID: 103, Amount: 20}, {ExpenseID: 3, UserID: 104, Amount: 20},
+			{ExpenseID: 4, UserID: 101, Amount: 10}, {ExpenseID: 4, UserID: 103, Amount: 10},
+		},
+	}
+	app := api.NewApplication(db)
+
+	details, err := app.GetPairwiseBreakdown(1, 101, 102)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(details) != 2 {
+		t.Fatalf("expected 2 detail rows (E1 + E2), got %d: %+v", len(details), details)
+	}
+
+	byID := map[int64]domain.PairExpenseDetail{}
+	for _, d := range details {
+		byID[d.ExpenseID] = d
+	}
+
+	if byID[1].Direction != domain.PairDirectionIPaidForThem {
+		t.Errorf("E1 should be I_PAID_FOR_THEM, got %s", byID[1].Direction)
+	}
+	if byID[1].Amount != 50.0 {
+		t.Errorf("E1 amount should be 50 (their share), got %f", byID[1].Amount)
+	}
+	if byID[2].Direction != domain.PairDirectionTheyPaidForMe {
+		t.Errorf("E2 should be THEY_PAID_FOR_ME, got %s", byID[2].Direction)
+	}
+	if byID[2].Amount != 30.0 {
+		t.Errorf("E2 amount should be 30 (my share), got %f", byID[2].Amount)
+	}
+	if byID[2].Description != "Beer" {
+		t.Errorf("E2 description lost: %q", byID[2].Description)
+	}
+}
+
+func TestGetPairwiseBreakdown_IncludesSettlements(t *testing.T) {
+	db := &mockDBPort{
+		householdSettlements: []domain.Settlement{
+			{FromUserID: 101, ToUserID: 102, Amount: 20.0},
+			{FromUserID: 102, ToUserID: 101, Amount: 5.0},
+			{FromUserID: 103, ToUserID: 102, Amount: 99.0}, // unrelated, must be filtered
+		},
+	}
+	app := api.NewApplication(db)
+
+	details, err := app.GetPairwiseBreakdown(1, 101, 102)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(details) != 2 {
+		t.Fatalf("expected 2 settlement rows, got %d", len(details))
+	}
+
+	var iSettled, theySettled bool
+	for _, d := range details {
+		if d.Direction == domain.PairDirectionISettled && d.Amount == 20.0 {
+			iSettled = true
+		}
+		if d.Direction == domain.PairDirectionTheySettled && d.Amount == 5.0 {
+			theySettled = true
+		}
+		if d.ExpenseID != 0 {
+			t.Errorf("settlement rows should have ExpenseID=0, got %d", d.ExpenseID)
+		}
+	}
+	if !iSettled || !theySettled {
+		t.Errorf("expected both I_SETTLED and THEY_SETTLED rows, got %+v", details)
 	}
 }
 

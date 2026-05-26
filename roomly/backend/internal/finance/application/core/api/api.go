@@ -114,63 +114,161 @@ func (a *Application) GetHouseholdBalance(householdID int64) ([]domain.Balance, 
 	return result, nil
 }
 
-func (a *Application) GetUserDebts(householdID int64, userID int64) ([]domain.Debt, error) {
-	// Simplified debt algorithm (US20)
-	balances, err := a.GetHouseholdBalance(householdID)
+// GetPairwiseBalances returns, for each other household member, the net the
+// viewer is owed (positive) or owes (negative). Only expenses where both users
+// share a split count, plus settlements between the two.
+func (a *Application) GetPairwiseBalances(householdID int64, userID int64) ([]domain.PairBalance, error) {
+	expenses, err := a.db.GetHouseholdExpenses(householdID)
+	if err != nil {
+		return nil, err
+	}
+	splits, err := a.db.GetHouseholdSplits(householdID)
+	if err != nil {
+		return nil, err
+	}
+	settlements, err := a.db.GetHouseholdSettlements(householdID)
 	if err != nil {
 		return nil, err
 	}
 
-	var debtors []domain.Balance
-	var creditors []domain.Balance
+	// Index splits by expense for fast lookup.
+	splitsByExpense := make(map[int64][]domain.Split)
+	for _, s := range splits {
+		splitsByExpense[s.ExpenseID] = append(splitsByExpense[s.ExpenseID], s)
+	}
 
-	// Separate into who owes (debtors, negative balance) and who is owed (creditors, positive balance)
-	for _, b := range balances {
-		if b.Amount < -0.01 { // negative
-			debtors = append(debtors, b)
-		} else if b.Amount > 0.01 { // positive
-			creditors = append(creditors, b)
+	// pair_net[other] = positive => other owes me; negative => I owe other
+	pairNet := make(map[int64]float64)
+
+	for _, exp := range expenses {
+		expenseSplits := splitsByExpense[exp.ID]
+
+		if exp.PaidByUserID == userID {
+			// I paid; every other split is a debt owed to me.
+			for _, s := range expenseSplits {
+				if s.UserID != userID {
+					pairNet[s.UserID] += s.Amount
+				}
+			}
+			continue
+		}
+
+		// Someone else paid; if I have a split, I owe them.
+		for _, s := range expenseSplits {
+			if s.UserID == userID {
+				pairNet[exp.PaidByUserID] -= s.Amount
+				break
+			}
 		}
 	}
 
-	// Calculate debts from `userID`'s perspective if they are a debtor
-	var debts []domain.Debt
+	// Settlements: I paid X to other -> reduces what I owe (or increases what other owes me).
+	for _, st := range settlements {
+		switch {
+		case st.FromUserID == userID:
+			pairNet[st.ToUserID] += st.Amount
+		case st.ToUserID == userID:
+			pairNet[st.FromUserID] -= st.Amount
+		}
+	}
 
-	// Simple greedy settlement algorithm
-	i, j := 0, 0
-	for i < len(debtors) && j < len(creditors) {
-		debtor := &debtors[i]
-		creditor := &creditors[j]
+	res := make([]domain.PairBalance, 0, len(pairNet))
+	for other, amount := range pairNet {
+		// Skip near-zero noise from float rounding.
+		if amount > -0.01 && amount < 0.01 {
+			continue
+		}
+		res = append(res, domain.PairBalance{
+			OtherUserID: other,
+			Amount:      math.Round(amount*100) / 100,
+		})
+	}
+	return res, nil
+}
 
-		debtAmount := -debtor.Amount
-		creditAmount := creditor.Amount
+// GetPairwiseBreakdown returns the chronological list of expenses and
+// settlements that compose the pair-wise balance between userA (the viewer)
+// and userB. Each row is tagged with Direction from userA's perspective.
+func (a *Application) GetPairwiseBreakdown(householdID int64, userA int64, userB int64) ([]domain.PairExpenseDetail, error) {
+	if userA == userB {
+		return nil, errors.New("userA and userB must differ")
+	}
 
-		settleAmount := math.Min(debtAmount, creditAmount)
+	expenses, err := a.db.GetHouseholdExpenses(householdID)
+	if err != nil {
+		return nil, err
+	}
+	splits, err := a.db.GetHouseholdSplits(householdID)
+	if err != nil {
+		return nil, err
+	}
+	settlements, err := a.db.GetHouseholdSettlements(householdID)
+	if err != nil {
+		return nil, err
+	}
 
-		// Record the debt
-		if debtor.UserID == userID {
-			debts = append(debts, domain.Debt{
-				FromUserID: debtor.UserID,
-				ToUserID:   creditor.UserID,
-				Amount:     math.Round(settleAmount*100) / 100,
+	splitsByExpense := make(map[int64][]domain.Split)
+	for _, s := range splits {
+		splitsByExpense[s.ExpenseID] = append(splitsByExpense[s.ExpenseID], s)
+	}
+
+	var details []domain.PairExpenseDetail
+	for _, exp := range expenses {
+		if exp.PaidByUserID != userA && exp.PaidByUserID != userB {
+			continue
+		}
+		expenseSplits := splitsByExpense[exp.ID]
+
+		var aShare, bShare float64
+		var aHas, bHas bool
+		for _, s := range expenseSplits {
+			if s.UserID == userA {
+				aShare, aHas = s.Amount, true
+			} else if s.UserID == userB {
+				bShare, bHas = s.Amount, true
+			}
+		}
+		if !aHas || !bHas {
+			continue
+		}
+
+		if exp.PaidByUserID == userA {
+			details = append(details, domain.PairExpenseDetail{
+				ExpenseID:   exp.ID,
+				Description: exp.Description,
+				Date:        exp.Date,
+				Amount:      math.Round(bShare*100) / 100,
+				Direction:   domain.PairDirectionIPaidForThem,
 			})
-		} else if creditor.UserID == userID {
-			// If we want to show debts *owed to* the user, we can include those too
-			// But usually GetUserDebts implies what they owe. We'll return what they owe.
-		}
-
-		debtor.Amount += settleAmount
-		creditor.Amount -= settleAmount
-
-		if debtor.Amount >= -0.01 {
-			i++
-		}
-		if creditor.Amount <= 0.01 {
-			j++
+		} else {
+			details = append(details, domain.PairExpenseDetail{
+				ExpenseID:   exp.ID,
+				Description: exp.Description,
+				Date:        exp.Date,
+				Amount:      math.Round(aShare*100) / 100,
+				Direction:   domain.PairDirectionTheyPaidForMe,
+			})
 		}
 	}
 
-	return debts, nil
+	for _, st := range settlements {
+		switch {
+		case st.FromUserID == userA && st.ToUserID == userB:
+			details = append(details, domain.PairExpenseDetail{
+				Description: "Settlement",
+				Amount:      math.Round(st.Amount*100) / 100,
+				Direction:   domain.PairDirectionISettled,
+			})
+		case st.FromUserID == userB && st.ToUserID == userA:
+			details = append(details, domain.PairExpenseDetail{
+				Description: "Settlement",
+				Amount:      math.Round(st.Amount*100) / 100,
+				Direction:   domain.PairDirectionTheySettled,
+			})
+		}
+	}
+
+	return details, nil
 }
 
 func (a *Application) AddPaymentMethod(profile *domain.PaymentProfile) error {

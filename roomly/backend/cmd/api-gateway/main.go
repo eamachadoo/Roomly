@@ -114,6 +114,7 @@ func main() {
 				householdScope.GET("/chores", h.GetHouseholdChores)
 				householdScope.GET("/chores/schedule", h.GetSchedule)
 				householdScope.POST("/chores/schedule/generate", h.GenerateSchedule)
+				householdScope.POST("/chores/check-overdue", h.CheckOverdueChores)
 				householdScope.POST("/chores/availability", h.SetUserAvailability)
 				householdScope.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
 				householdScope.POST("/chores/assignments/:assignment_id/uncomplete", h.UncompleteChore)
@@ -124,7 +125,8 @@ func main() {
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)
 				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
-				householdScope.GET("/expenses/debts", h.GetUserDebts)
+				householdScope.GET("/expenses/balances/pair-wise", h.GetPairwiseBalances)
+				householdScope.GET("/expenses/balances/with/:other_user_id", h.GetPairwiseBreakdown)
 				householdScope.POST("/expenses/settle", h.SettleDebt)
 
 				// Shopping

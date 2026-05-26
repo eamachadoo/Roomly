@@ -7,18 +7,31 @@ option go_package = "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notifica
 message Notification {
   int64  id         = 1;
   int64  user_id    = 2;
-  string type       = 3; // "chore_assigned", "chore_completed", "expense_added", "household_invite"
+  string type       = 3; // "chore_assigned", "chore_completed", "chore_overdue", "expense_added", "household_invite"
   string title      = 4;
   string body       = 5;
   bool   read       = 6;
   string created_at = 7;
+  int64  entity_id  = 8; // 0 = not linked to a specific entity
 }
 
 message CreateNotificationRequest {
-  int64  user_id = 1;
-  string type    = 2;
-  string title   = 3;
-  string body    = 4;
+  int64  user_id   = 1;
+  string type      = 2;
+  string title     = 3;
+  string body      = 4;
+  int64  entity_id = 5; // optional, defaults to 0
+}
+
+message GetByTypeAndEntityRequest {
+  int64  user_id   = 1;
+  string type      = 2;
+  int64  entity_id = 3;
+  string since     = 4; // RFC3339 timestamp; notifications created at/after this time
+}
+
+message GetByTypeAndEntityResponse {
+  repeated Notification notifications = 1;
 }
 
 message CreateNotificationResponse {
@@ -63,6 +76,7 @@ message DeleteNotificationsResponse {
 service NotificationService {
   rpc CreateNotification(CreateNotificationRequest) returns (CreateNotificationResponse);
   rpc GetUserNotifications(GetUserNotificationsRequest) returns (GetUserNotificationsResponse);
+  rpc GetByTypeAndEntity(GetByTypeAndEntityRequest) returns (GetByTypeAndEntityResponse);
   rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse);
   rpc MarkAllAsRead(MarkAllAsReadRequest) returns (MarkAllAsReadResponse);
   rpc DeleteNotifications(DeleteNotificationsRequest) returns (DeleteNotificationsResponse);

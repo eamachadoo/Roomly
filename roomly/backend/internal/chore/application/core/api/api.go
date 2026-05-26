@@ -434,6 +434,17 @@ func (a *Application) DeleteChore(id int64, householdID int64) error {
 	return a.db.DeleteChore(id)
 }
 
+// choreEffort returns the difficulty a specific user perceives for a chore,
+// falling back to the global Chore.Difficulty when no personal override exists.
+func choreEffort(userID int64, chore domain.Chore, userChoreDiff map[int64]map[int64]int32) int32 {
+	if byChore, ok := userChoreDiff[userID]; ok {
+		if d, ok := byChore[chore.ID]; ok {
+			return d
+		}
+	}
+	return chore.Difficulty
+}
+
 // occurrencesPerWeek returns how many assignments a chore generates in a single
 // weekly cycle. DAILY chores always occur 7 times; WEEKLY honors TimesPerPeriod.
 func occurrencesPerWeek(chore domain.Chore) int {
@@ -472,6 +483,13 @@ func mondayOfISOWeek(week string) (time.Time, error) {
 	}
 	mondayWeek1 := jan4.AddDate(0, 0, -(weekday - 1))
 	return mondayWeek1.AddDate(0, 0, (weekNum-1)*7), nil
+}
+
+// GetOverdueAssignments returns assignments in the given household whose Day
+// is strictly before `before` and that have not yet been marked complete.
+// Caller is responsible for any further filtering (e.g. "only yesterday").
+func (a *Application) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
+	return a.db.GetOverdueAssignments(householdID, before)
 }
 
 func validateFrequency(frequency string, timesPerPeriod int32) error {

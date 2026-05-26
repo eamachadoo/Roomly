@@ -105,29 +105,28 @@ func (x *Expense) GetDate() string {
 	return ""
 }
 
-type Debt struct {
+type PairBalance struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	FromUserId    int64                  `protobuf:"varint,1,opt,name=from_user_id,json=fromUserId,proto3" json:"from_user_id,omitempty"`
-	ToUserId      int64                  `protobuf:"varint,2,opt,name=to_user_id,json=toUserId,proto3" json:"to_user_id,omitempty"`
-	Amount        float64                `protobuf:"fixed64,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	OtherUserId   int64                  `protobuf:"varint,1,opt,name=other_user_id,json=otherUserId,proto3" json:"other_user_id,omitempty"`
+	Amount        float64                `protobuf:"fixed64,2,opt,name=amount,proto3" json:"amount,omitempty"` // Positive: other owes me. Negative: I owe other.
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Debt) Reset() {
-	*x = Debt{}
+func (x *PairBalance) Reset() {
+	*x = PairBalance{}
 	mi := &file_proto_finance_v1_finance_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Debt) String() string {
+func (x *PairBalance) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Debt) ProtoMessage() {}
+func (*PairBalance) ProtoMessage() {}
 
-func (x *Debt) ProtoReflect() protoreflect.Message {
+func (x *PairBalance) ProtoReflect() protoreflect.Message {
 	mi := &file_proto_finance_v1_finance_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -139,30 +138,99 @@ func (x *Debt) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Debt.ProtoReflect.Descriptor instead.
-func (*Debt) Descriptor() ([]byte, []int) {
+// Deprecated: Use PairBalance.ProtoReflect.Descriptor instead.
+func (*PairBalance) Descriptor() ([]byte, []int) {
 	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *Debt) GetFromUserId() int64 {
+func (x *PairBalance) GetOtherUserId() int64 {
 	if x != nil {
-		return x.FromUserId
+		return x.OtherUserId
 	}
 	return 0
 }
 
-func (x *Debt) GetToUserId() int64 {
-	if x != nil {
-		return x.ToUserId
-	}
-	return 0
-}
-
-func (x *Debt) GetAmount() float64 {
+func (x *PairBalance) GetAmount() float64 {
 	if x != nil {
 		return x.Amount
 	}
 	return 0
+}
+
+type PairExpenseDetail struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExpenseId     int64                  `protobuf:"varint,1,opt,name=expense_id,json=expenseId,proto3" json:"expense_id,omitempty"` // 0 when row is a settlement
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	Date          string                 `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	Amount        float64                `protobuf:"fixed64,4,opt,name=amount,proto3" json:"amount,omitempty"`
+	Direction     string                 `protobuf:"bytes,5,opt,name=direction,proto3" json:"direction,omitempty"` // I_PAID_FOR_THEM | THEY_PAID_FOR_ME | I_SETTLED | THEY_SETTLED
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PairExpenseDetail) Reset() {
+	*x = PairExpenseDetail{}
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PairExpenseDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PairExpenseDetail) ProtoMessage() {}
+
+func (x *PairExpenseDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PairExpenseDetail.ProtoReflect.Descriptor instead.
+func (*PairExpenseDetail) Descriptor() ([]byte, []int) {
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PairExpenseDetail) GetExpenseId() int64 {
+	if x != nil {
+		return x.ExpenseId
+	}
+	return 0
+}
+
+func (x *PairExpenseDetail) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *PairExpenseDetail) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *PairExpenseDetail) GetAmount() float64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *PairExpenseDetail) GetDirection() string {
+	if x != nil {
+		return x.Direction
+	}
+	return ""
 }
 
 type Balance struct {
@@ -175,7 +243,7 @@ type Balance struct {
 
 func (x *Balance) Reset() {
 	*x = Balance{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[2]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -187,7 +255,7 @@ func (x *Balance) String() string {
 func (*Balance) ProtoMessage() {}
 
 func (x *Balance) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[2]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -200,7 +268,7 @@ func (x *Balance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Balance.ProtoReflect.Descriptor instead.
 func (*Balance) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{2}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Balance) GetUserId() int64 {
@@ -228,7 +296,7 @@ type PaymentProfile struct {
 
 func (x *PaymentProfile) Reset() {
 	*x = PaymentProfile{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[3]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -240,7 +308,7 @@ func (x *PaymentProfile) String() string {
 func (*PaymentProfile) ProtoMessage() {}
 
 func (x *PaymentProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[3]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -253,7 +321,7 @@ func (x *PaymentProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentProfile.ProtoReflect.Descriptor instead.
 func (*PaymentProfile) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{3}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PaymentProfile) GetUserId() int64 {
@@ -291,7 +359,7 @@ type LogExpenseRequest struct {
 
 func (x *LogExpenseRequest) Reset() {
 	*x = LogExpenseRequest{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[4]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -303,7 +371,7 @@ func (x *LogExpenseRequest) String() string {
 func (*LogExpenseRequest) ProtoMessage() {}
 
 func (x *LogExpenseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[4]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -316,7 +384,7 @@ func (x *LogExpenseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogExpenseRequest.ProtoReflect.Descriptor instead.
 func (*LogExpenseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{4}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *LogExpenseRequest) GetHouseholdId() int64 {
@@ -370,7 +438,7 @@ type LogExpenseResponse struct {
 
 func (x *LogExpenseResponse) Reset() {
 	*x = LogExpenseResponse{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[5]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +450,7 @@ func (x *LogExpenseResponse) String() string {
 func (*LogExpenseResponse) ProtoMessage() {}
 
 func (x *LogExpenseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[5]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +463,7 @@ func (x *LogExpenseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogExpenseResponse.ProtoReflect.Descriptor instead.
 func (*LogExpenseResponse) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{5}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *LogExpenseResponse) GetExpense() *Expense {
@@ -414,7 +482,7 @@ type GetHouseholdBalanceRequest struct {
 
 func (x *GetHouseholdBalanceRequest) Reset() {
 	*x = GetHouseholdBalanceRequest{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[6]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -426,7 +494,7 @@ func (x *GetHouseholdBalanceRequest) String() string {
 func (*GetHouseholdBalanceRequest) ProtoMessage() {}
 
 func (x *GetHouseholdBalanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[6]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -439,7 +507,7 @@ func (x *GetHouseholdBalanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHouseholdBalanceRequest.ProtoReflect.Descriptor instead.
 func (*GetHouseholdBalanceRequest) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{6}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetHouseholdBalanceRequest) GetHouseholdId() int64 {
@@ -458,7 +526,7 @@ type GetHouseholdBalanceResponse struct {
 
 func (x *GetHouseholdBalanceResponse) Reset() {
 	*x = GetHouseholdBalanceResponse{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[7]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -470,7 +538,7 @@ func (x *GetHouseholdBalanceResponse) String() string {
 func (*GetHouseholdBalanceResponse) ProtoMessage() {}
 
 func (x *GetHouseholdBalanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[7]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -483,7 +551,7 @@ func (x *GetHouseholdBalanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHouseholdBalanceResponse.ProtoReflect.Descriptor instead.
 func (*GetHouseholdBalanceResponse) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{7}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetHouseholdBalanceResponse) GetBalances() []*Balance {
@@ -493,7 +561,7 @@ func (x *GetHouseholdBalanceResponse) GetBalances() []*Balance {
 	return nil
 }
 
-type GetUserDebtsRequest struct {
+type GetPairwiseBalancesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
 	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -501,21 +569,21 @@ type GetUserDebtsRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetUserDebtsRequest) Reset() {
-	*x = GetUserDebtsRequest{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[8]
+func (x *GetPairwiseBalancesRequest) Reset() {
+	*x = GetPairwiseBalancesRequest{}
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetUserDebtsRequest) String() string {
+func (x *GetPairwiseBalancesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetUserDebtsRequest) ProtoMessage() {}
+func (*GetPairwiseBalancesRequest) ProtoMessage() {}
 
-func (x *GetUserDebtsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[8]
+func (x *GetPairwiseBalancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -526,47 +594,47 @@ func (x *GetUserDebtsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetUserDebtsRequest.ProtoReflect.Descriptor instead.
-func (*GetUserDebtsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{8}
+// Deprecated: Use GetPairwiseBalancesRequest.ProtoReflect.Descriptor instead.
+func (*GetPairwiseBalancesRequest) Descriptor() ([]byte, []int) {
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *GetUserDebtsRequest) GetHouseholdId() int64 {
+func (x *GetPairwiseBalancesRequest) GetHouseholdId() int64 {
 	if x != nil {
 		return x.HouseholdId
 	}
 	return 0
 }
 
-func (x *GetUserDebtsRequest) GetUserId() int64 {
+func (x *GetPairwiseBalancesRequest) GetUserId() int64 {
 	if x != nil {
 		return x.UserId
 	}
 	return 0
 }
 
-type GetUserDebtsResponse struct {
+type GetPairwiseBalancesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Debts         []*Debt                `protobuf:"bytes,1,rep,name=debts,proto3" json:"debts,omitempty"`
+	Balances      []*PairBalance         `protobuf:"bytes,1,rep,name=balances,proto3" json:"balances,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetUserDebtsResponse) Reset() {
-	*x = GetUserDebtsResponse{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[9]
+func (x *GetPairwiseBalancesResponse) Reset() {
+	*x = GetPairwiseBalancesResponse{}
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetUserDebtsResponse) String() string {
+func (x *GetPairwiseBalancesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetUserDebtsResponse) ProtoMessage() {}
+func (*GetPairwiseBalancesResponse) ProtoMessage() {}
 
-func (x *GetUserDebtsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[9]
+func (x *GetPairwiseBalancesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -577,14 +645,118 @@ func (x *GetUserDebtsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetUserDebtsResponse.ProtoReflect.Descriptor instead.
-func (*GetUserDebtsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{9}
+// Deprecated: Use GetPairwiseBalancesResponse.ProtoReflect.Descriptor instead.
+func (*GetPairwiseBalancesResponse) Descriptor() ([]byte, []int) {
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *GetUserDebtsResponse) GetDebts() []*Debt {
+func (x *GetPairwiseBalancesResponse) GetBalances() []*PairBalance {
 	if x != nil {
-		return x.Debts
+		return x.Balances
+	}
+	return nil
+}
+
+type GetPairwiseBreakdownRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	UserA         int64                  `protobuf:"varint,2,opt,name=user_a,json=userA,proto3" json:"user_a,omitempty"`
+	UserB         int64                  `protobuf:"varint,3,opt,name=user_b,json=userB,proto3" json:"user_b,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPairwiseBreakdownRequest) Reset() {
+	*x = GetPairwiseBreakdownRequest{}
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPairwiseBreakdownRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPairwiseBreakdownRequest) ProtoMessage() {}
+
+func (x *GetPairwiseBreakdownRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPairwiseBreakdownRequest.ProtoReflect.Descriptor instead.
+func (*GetPairwiseBreakdownRequest) Descriptor() ([]byte, []int) {
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetPairwiseBreakdownRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+func (x *GetPairwiseBreakdownRequest) GetUserA() int64 {
+	if x != nil {
+		return x.UserA
+	}
+	return 0
+}
+
+func (x *GetPairwiseBreakdownRequest) GetUserB() int64 {
+	if x != nil {
+		return x.UserB
+	}
+	return 0
+}
+
+type GetPairwiseBreakdownResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*PairExpenseDetail   `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPairwiseBreakdownResponse) Reset() {
+	*x = GetPairwiseBreakdownResponse{}
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPairwiseBreakdownResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPairwiseBreakdownResponse) ProtoMessage() {}
+
+func (x *GetPairwiseBreakdownResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPairwiseBreakdownResponse.ProtoReflect.Descriptor instead.
+func (*GetPairwiseBreakdownResponse) Descriptor() ([]byte, []int) {
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetPairwiseBreakdownResponse) GetItems() []*PairExpenseDetail {
+	if x != nil {
+		return x.Items
 	}
 	return nil
 }
@@ -598,7 +770,7 @@ type AddPaymentMethodRequest struct {
 
 func (x *AddPaymentMethodRequest) Reset() {
 	*x = AddPaymentMethodRequest{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[10]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -610,7 +782,7 @@ func (x *AddPaymentMethodRequest) String() string {
 func (*AddPaymentMethodRequest) ProtoMessage() {}
 
 func (x *AddPaymentMethodRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[10]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -623,7 +795,7 @@ func (x *AddPaymentMethodRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPaymentMethodRequest.ProtoReflect.Descriptor instead.
 func (*AddPaymentMethodRequest) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{10}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AddPaymentMethodRequest) GetProfile() *PaymentProfile {
@@ -642,7 +814,7 @@ type AddPaymentMethodResponse struct {
 
 func (x *AddPaymentMethodResponse) Reset() {
 	*x = AddPaymentMethodResponse{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[11]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -654,7 +826,7 @@ func (x *AddPaymentMethodResponse) String() string {
 func (*AddPaymentMethodResponse) ProtoMessage() {}
 
 func (x *AddPaymentMethodResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[11]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -667,7 +839,7 @@ func (x *AddPaymentMethodResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPaymentMethodResponse.ProtoReflect.Descriptor instead.
 func (*AddPaymentMethodResponse) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{11}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AddPaymentMethodResponse) GetSuccess() bool {
@@ -689,7 +861,7 @@ type SettleDebtRequest struct {
 
 func (x *SettleDebtRequest) Reset() {
 	*x = SettleDebtRequest{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[12]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -701,7 +873,7 @@ func (x *SettleDebtRequest) String() string {
 func (*SettleDebtRequest) ProtoMessage() {}
 
 func (x *SettleDebtRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[12]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -714,7 +886,7 @@ func (x *SettleDebtRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettleDebtRequest.ProtoReflect.Descriptor instead.
 func (*SettleDebtRequest) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{12}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SettleDebtRequest) GetHouseholdId() int64 {
@@ -754,7 +926,7 @@ type SettleDebtResponse struct {
 
 func (x *SettleDebtResponse) Reset() {
 	*x = SettleDebtResponse{}
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[13]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -766,7 +938,7 @@ func (x *SettleDebtResponse) String() string {
 func (*SettleDebtResponse) ProtoMessage() {}
 
 func (x *SettleDebtResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_finance_v1_finance_proto_msgTypes[13]
+	mi := &file_proto_finance_v1_finance_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -779,7 +951,7 @@ func (x *SettleDebtResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettleDebtResponse.ProtoReflect.Descriptor instead.
 func (*SettleDebtResponse) Descriptor() ([]byte, []int) {
-	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{13}
+	return file_proto_finance_v1_finance_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SettleDebtResponse) GetSuccess() bool {
@@ -801,13 +973,17 @@ const file_proto_finance_v1_finance_proto_rawDesc = "" +
 	"\x0fpaid_by_user_id\x18\x03 \x01(\x03R\fpaidByUserId\x12\x16\n" +
 	"\x06amount\x18\x04 \x01(\x01R\x06amount\x12 \n" +
 	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x12\n" +
-	"\x04date\x18\x06 \x01(\tR\x04date\"^\n" +
-	"\x04Debt\x12 \n" +
-	"\ffrom_user_id\x18\x01 \x01(\x03R\n" +
-	"fromUserId\x12\x1c\n" +
+	"\x04date\x18\x06 \x01(\tR\x04date\"I\n" +
+	"\vPairBalance\x12\"\n" +
+	"\rother_user_id\x18\x01 \x01(\x03R\votherUserId\x12\x16\n" +
+	"\x06amount\x18\x02 \x01(\x01R\x06amount\"\x9e\x01\n" +
+	"\x11PairExpenseDetail\x12\x1d\n" +
 	"\n" +
-	"to_user_id\x18\x02 \x01(\x03R\btoUserId\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\x01R\x06amount\":\n" +
+	"expense_id\x18\x01 \x01(\x03R\texpenseId\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04date\x18\x03 \x01(\tR\x04date\x12\x16\n" +
+	"\x06amount\x18\x04 \x01(\x01R\x06amount\x12\x1c\n" +
+	"\tdirection\x18\x05 \x01(\tR\tdirection\":\n" +
 	"\aBalance\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
 	"\x06amount\x18\x02 \x01(\x01R\x06amount\"\x7f\n" +
@@ -827,12 +1003,18 @@ const file_proto_finance_v1_finance_proto_rawDesc = "" +
 	"\x1aGetHouseholdBalanceRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\"N\n" +
 	"\x1bGetHouseholdBalanceResponse\x12/\n" +
-	"\bbalances\x18\x01 \x03(\v2\x13.finance.v1.BalanceR\bbalances\"Q\n" +
-	"\x13GetUserDebtsRequest\x12!\n" +
+	"\bbalances\x18\x01 \x03(\v2\x13.finance.v1.BalanceR\bbalances\"X\n" +
+	"\x1aGetPairwiseBalancesRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\">\n" +
-	"\x14GetUserDebtsResponse\x12&\n" +
-	"\x05debts\x18\x01 \x03(\v2\x10.finance.v1.DebtR\x05debts\"O\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"R\n" +
+	"\x1bGetPairwiseBalancesResponse\x123\n" +
+	"\bbalances\x18\x01 \x03(\v2\x17.finance.v1.PairBalanceR\bbalances\"n\n" +
+	"\x1bGetPairwiseBreakdownRequest\x12!\n" +
+	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x15\n" +
+	"\x06user_a\x18\x02 \x01(\x03R\x05userA\x12\x15\n" +
+	"\x06user_b\x18\x03 \x01(\x03R\x05userB\"S\n" +
+	"\x1cGetPairwiseBreakdownResponse\x123\n" +
+	"\x05items\x18\x01 \x03(\v2\x1d.finance.v1.PairExpenseDetailR\x05items\"O\n" +
 	"\x17AddPaymentMethodRequest\x124\n" +
 	"\aprofile\x18\x01 \x01(\v2\x1a.finance.v1.PaymentProfileR\aprofile\"4\n" +
 	"\x18AddPaymentMethodResponse\x12\x18\n" +
@@ -845,12 +1027,13 @@ const file_proto_finance_v1_finance_proto_rawDesc = "" +
 	"to_user_id\x18\x03 \x01(\x03R\btoUserId\x12\x16\n" +
 	"\x06amount\x18\x04 \x01(\x01R\x06amount\".\n" +
 	"\x12SettleDebtResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xc4\x03\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xc4\x04\n" +
 	"\x0eFinanceService\x12K\n" +
 	"\n" +
 	"LogExpense\x12\x1d.finance.v1.LogExpenseRequest\x1a\x1e.finance.v1.LogExpenseResponse\x12f\n" +
-	"\x13GetHouseholdBalance\x12&.finance.v1.GetHouseholdBalanceRequest\x1a'.finance.v1.GetHouseholdBalanceResponse\x12Q\n" +
-	"\fGetUserDebts\x12\x1f.finance.v1.GetUserDebtsRequest\x1a .finance.v1.GetUserDebtsResponse\x12]\n" +
+	"\x13GetHouseholdBalance\x12&.finance.v1.GetHouseholdBalanceRequest\x1a'.finance.v1.GetHouseholdBalanceResponse\x12f\n" +
+	"\x13GetPairwiseBalances\x12&.finance.v1.GetPairwiseBalancesRequest\x1a'.finance.v1.GetPairwiseBalancesResponse\x12i\n" +
+	"\x14GetPairwiseBreakdown\x12'.finance.v1.GetPairwiseBreakdownRequest\x1a(.finance.v1.GetPairwiseBreakdownResponse\x12]\n" +
 	"\x10AddPaymentMethod\x12#.finance.v1.AddPaymentMethodRequest\x1a$.finance.v1.AddPaymentMethodResponse\x12K\n" +
 	"\n" +
 	"SettleDebt\x12\x1d.finance.v1.SettleDebtRequest\x1a\x1e.finance.v1.SettleDebtResponseBIZGgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1;financev1b\x06proto3"
@@ -867,43 +1050,49 @@ func file_proto_finance_v1_finance_proto_rawDescGZIP() []byte {
 	return file_proto_finance_v1_finance_proto_rawDescData
 }
 
-var file_proto_finance_v1_finance_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_proto_finance_v1_finance_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_proto_finance_v1_finance_proto_goTypes = []any{
-	(*Expense)(nil),                     // 0: finance.v1.Expense
-	(*Debt)(nil),                        // 1: finance.v1.Debt
-	(*Balance)(nil),                     // 2: finance.v1.Balance
-	(*PaymentProfile)(nil),              // 3: finance.v1.PaymentProfile
-	(*LogExpenseRequest)(nil),           // 4: finance.v1.LogExpenseRequest
-	(*LogExpenseResponse)(nil),          // 5: finance.v1.LogExpenseResponse
-	(*GetHouseholdBalanceRequest)(nil),  // 6: finance.v1.GetHouseholdBalanceRequest
-	(*GetHouseholdBalanceResponse)(nil), // 7: finance.v1.GetHouseholdBalanceResponse
-	(*GetUserDebtsRequest)(nil),         // 8: finance.v1.GetUserDebtsRequest
-	(*GetUserDebtsResponse)(nil),        // 9: finance.v1.GetUserDebtsResponse
-	(*AddPaymentMethodRequest)(nil),     // 10: finance.v1.AddPaymentMethodRequest
-	(*AddPaymentMethodResponse)(nil),    // 11: finance.v1.AddPaymentMethodResponse
-	(*SettleDebtRequest)(nil),           // 12: finance.v1.SettleDebtRequest
-	(*SettleDebtResponse)(nil),          // 13: finance.v1.SettleDebtResponse
+	(*Expense)(nil),                      // 0: finance.v1.Expense
+	(*PairBalance)(nil),                  // 1: finance.v1.PairBalance
+	(*PairExpenseDetail)(nil),            // 2: finance.v1.PairExpenseDetail
+	(*Balance)(nil),                      // 3: finance.v1.Balance
+	(*PaymentProfile)(nil),               // 4: finance.v1.PaymentProfile
+	(*LogExpenseRequest)(nil),            // 5: finance.v1.LogExpenseRequest
+	(*LogExpenseResponse)(nil),           // 6: finance.v1.LogExpenseResponse
+	(*GetHouseholdBalanceRequest)(nil),   // 7: finance.v1.GetHouseholdBalanceRequest
+	(*GetHouseholdBalanceResponse)(nil),  // 8: finance.v1.GetHouseholdBalanceResponse
+	(*GetPairwiseBalancesRequest)(nil),   // 9: finance.v1.GetPairwiseBalancesRequest
+	(*GetPairwiseBalancesResponse)(nil),  // 10: finance.v1.GetPairwiseBalancesResponse
+	(*GetPairwiseBreakdownRequest)(nil),  // 11: finance.v1.GetPairwiseBreakdownRequest
+	(*GetPairwiseBreakdownResponse)(nil), // 12: finance.v1.GetPairwiseBreakdownResponse
+	(*AddPaymentMethodRequest)(nil),      // 13: finance.v1.AddPaymentMethodRequest
+	(*AddPaymentMethodResponse)(nil),     // 14: finance.v1.AddPaymentMethodResponse
+	(*SettleDebtRequest)(nil),            // 15: finance.v1.SettleDebtRequest
+	(*SettleDebtResponse)(nil),           // 16: finance.v1.SettleDebtResponse
 }
 var file_proto_finance_v1_finance_proto_depIdxs = []int32{
 	0,  // 0: finance.v1.LogExpenseResponse.expense:type_name -> finance.v1.Expense
-	2,  // 1: finance.v1.GetHouseholdBalanceResponse.balances:type_name -> finance.v1.Balance
-	1,  // 2: finance.v1.GetUserDebtsResponse.debts:type_name -> finance.v1.Debt
-	3,  // 3: finance.v1.AddPaymentMethodRequest.profile:type_name -> finance.v1.PaymentProfile
-	4,  // 4: finance.v1.FinanceService.LogExpense:input_type -> finance.v1.LogExpenseRequest
-	6,  // 5: finance.v1.FinanceService.GetHouseholdBalance:input_type -> finance.v1.GetHouseholdBalanceRequest
-	8,  // 6: finance.v1.FinanceService.GetUserDebts:input_type -> finance.v1.GetUserDebtsRequest
-	10, // 7: finance.v1.FinanceService.AddPaymentMethod:input_type -> finance.v1.AddPaymentMethodRequest
-	12, // 8: finance.v1.FinanceService.SettleDebt:input_type -> finance.v1.SettleDebtRequest
-	5,  // 9: finance.v1.FinanceService.LogExpense:output_type -> finance.v1.LogExpenseResponse
-	7,  // 10: finance.v1.FinanceService.GetHouseholdBalance:output_type -> finance.v1.GetHouseholdBalanceResponse
-	9,  // 11: finance.v1.FinanceService.GetUserDebts:output_type -> finance.v1.GetUserDebtsResponse
-	11, // 12: finance.v1.FinanceService.AddPaymentMethod:output_type -> finance.v1.AddPaymentMethodResponse
-	13, // 13: finance.v1.FinanceService.SettleDebt:output_type -> finance.v1.SettleDebtResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	3,  // 1: finance.v1.GetHouseholdBalanceResponse.balances:type_name -> finance.v1.Balance
+	1,  // 2: finance.v1.GetPairwiseBalancesResponse.balances:type_name -> finance.v1.PairBalance
+	2,  // 3: finance.v1.GetPairwiseBreakdownResponse.items:type_name -> finance.v1.PairExpenseDetail
+	4,  // 4: finance.v1.AddPaymentMethodRequest.profile:type_name -> finance.v1.PaymentProfile
+	5,  // 5: finance.v1.FinanceService.LogExpense:input_type -> finance.v1.LogExpenseRequest
+	7,  // 6: finance.v1.FinanceService.GetHouseholdBalance:input_type -> finance.v1.GetHouseholdBalanceRequest
+	9,  // 7: finance.v1.FinanceService.GetPairwiseBalances:input_type -> finance.v1.GetPairwiseBalancesRequest
+	11, // 8: finance.v1.FinanceService.GetPairwiseBreakdown:input_type -> finance.v1.GetPairwiseBreakdownRequest
+	13, // 9: finance.v1.FinanceService.AddPaymentMethod:input_type -> finance.v1.AddPaymentMethodRequest
+	15, // 10: finance.v1.FinanceService.SettleDebt:input_type -> finance.v1.SettleDebtRequest
+	6,  // 11: finance.v1.FinanceService.LogExpense:output_type -> finance.v1.LogExpenseResponse
+	8,  // 12: finance.v1.FinanceService.GetHouseholdBalance:output_type -> finance.v1.GetHouseholdBalanceResponse
+	10, // 13: finance.v1.FinanceService.GetPairwiseBalances:output_type -> finance.v1.GetPairwiseBalancesResponse
+	12, // 14: finance.v1.FinanceService.GetPairwiseBreakdown:output_type -> finance.v1.GetPairwiseBreakdownResponse
+	14, // 15: finance.v1.FinanceService.AddPaymentMethod:output_type -> finance.v1.AddPaymentMethodResponse
+	16, // 16: finance.v1.FinanceService.SettleDebt:output_type -> finance.v1.SettleDebtResponse
+	11, // [11:17] is the sub-list for method output_type
+	5,  // [5:11] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_proto_finance_v1_finance_proto_init() }
@@ -917,7 +1106,7 @@ func file_proto_finance_v1_finance_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_finance_v1_finance_proto_rawDesc), len(file_proto_finance_v1_finance_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
