@@ -14,6 +14,8 @@ type mockDBPort struct {
 	savedAsgns         []domain.ChoreAssignment
 	existingMonthly    []domain.ChoreAssignment
 	overdueAssignments []domain.OverdueAssignment
+	completedDiff      map[int64]int32
+	completedCount     map[int64]int32
 }
 
 func (m *mockDBPort) SaveUserSchedule(schedule *domain.UserSchedule) error { return nil }
@@ -59,6 +61,12 @@ func (m *mockDBPort) GetOverdueAssignments(householdID int64, before time.Time) 
 func (m *mockDBPort) SaveFeedback(feedback *domain.ChoreFeedback) error { return nil }
 func (m *mockDBPort) GetFeedbackByHousehold(householdID int64) ([]domain.ChoreFeedback, error) {
 	return nil, nil
+}
+func (m *mockDBPort) GetCompletedDifficultyByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error) {
+	if m.completedDiff == nil {
+		return map[int64]int32{}, map[int64]int32{}, nil
+	}
+	return m.completedDiff, m.completedCount, nil
 }
 
 func TestGenerateSchedule(t *testing.T) {
@@ -567,6 +575,108 @@ func TestCreateChore_Validation(t *testing.T) {
 			_, err := app.CreateChore(&tt.chore)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("CreateChore() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestGetFairnessScores(t *testing.T) {
+	tests := []struct {
+		name           string
+		memberIDs      []int64
+		completedDiff  map[int64]int32
+		completedCount map[int64]int32
+		wantTotal      int32
+		// expected per user, in same order as memberIDs
+		wantDifficulty []int32
+		wantShare      []float64
+		wantRatio      []float64
+	}{
+		{
+			name:           "empty member list returns nil",
+			memberIDs:      nil,
+			completedDiff:  nil,
+			completedCount: nil,
+			wantTotal:      0,
+		},
+		{
+			name:           "no completions: all zeros, ratio 0",
+			memberIDs:      []int64{1, 2, 3},
+			completedDiff:  map[int64]int32{},
+			completedCount: map[int64]int32{},
+			wantTotal:      0,
+			wantDifficulty: []int32{0, 0, 0},
+			wantShare:      []float64{0, 0, 0},
+			wantRatio:      []float64{0, 0, 0},
+		},
+		{
+			name:           "perfectly fair: 2 members, equal contribution",
+			memberIDs:      []int64{1, 2},
+			completedDiff:  map[int64]int32{1: 10, 2: 10},
+			completedCount: map[int64]int32{1: 3, 2: 3},
+			wantTotal:      20,
+			wantDifficulty: []int32{10, 10},
+			wantShare:      []float64{0.5, 0.5},
+			wantRatio:      []float64{1.0, 1.0},
+		},
+		{
+			name:           "one member doing more: ratio > 1 for them, < 1 for slacker",
+			memberIDs:      []int64{1, 2, 3, 4},
+			completedDiff:  map[int64]int32{1: 30, 2: 10, 3: 8, 4: 2},
+			completedCount: map[int64]int32{1: 6, 2: 2, 3: 2, 4: 1},
+			wantTotal:      50,
+			wantDifficulty: []int32{30, 10, 8, 2},
+			wantShare:      []float64{0.6, 0.2, 0.16, 0.04},
+			wantRatio:      []float64{2.4, 0.8, 0.64, 0.16},
+		},
+		{
+			name:           "member with zero contributions still included",
+			memberIDs:      []int64{1, 2, 3},
+			completedDiff:  map[int64]int32{1: 6, 2: 4},
+			completedCount: map[int64]int32{1: 2, 2: 1},
+			wantTotal:      10,
+			wantDifficulty: []int32{6, 4, 0},
+			wantShare:      []float64{0.6, 0.4, 0.0},
+			wantRatio:      []float64{1.8, 1.2, 0.0},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := &mockDBPort{
+				completedDiff:  tt.completedDiff,
+				completedCount: tt.completedCount,
+			}
+			app := api.NewApplication(db)
+			scores, total, err := app.GetFairnessScores(1, tt.memberIDs, time.Now().AddDate(0, 0, -28))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if total != tt.wantTotal {
+				t.Errorf("total: got %d, want %d", total, tt.wantTotal)
+			}
+			if tt.memberIDs == nil {
+				if scores != nil {
+					t.Errorf("scores should be nil for empty memberIDs, got %v", scores)
+				}
+				return
+			}
+			if len(scores) != len(tt.memberIDs) {
+				t.Fatalf("expected %d scores, got %d", len(tt.memberIDs), len(scores))
+			}
+			for i, s := range scores {
+				if s.UserID != tt.memberIDs[i] {
+					t.Errorf("score[%d].UserID: got %d, want %d", i, s.UserID, tt.memberIDs[i])
+				}
+				if s.CompletedDifficulty != tt.wantDifficulty[i] {
+					t.Errorf("score[%d].CompletedDifficulty: got %d, want %d", i, s.CompletedDifficulty, tt.wantDifficulty[i])
+				}
+				if diff := s.Share - tt.wantShare[i]; diff > 1e-9 || diff < -1e-9 {
+					t.Errorf("score[%d].Share: got %f, want %f", i, s.Share, tt.wantShare[i])
+				}
+				if diff := s.Ratio - tt.wantRatio[i]; diff > 1e-9 || diff < -1e-9 {
+					t.Errorf("score[%d].Ratio: got %f, want %f", i, s.Ratio, tt.wantRatio[i])
+				}
 			}
 		})
 	}

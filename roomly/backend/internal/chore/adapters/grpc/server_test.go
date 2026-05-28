@@ -54,6 +54,9 @@ func (m *mockAPIPort) GetOverdueAssignments(householdID int64, before time.Time)
 func (m *mockAPIPort) SubmitFeedback(choreID int64, userID int64, rating int32, durationMinutes int32) error {
 	return nil
 }
+func (m *mockAPIPort) GetFairnessScores(householdID int64, memberIDs []int64, since time.Time) ([]domain.MemberFairness, int32, error) {
+	return nil, 0, nil
+}
 
 func TestCreateChore(t *testing.T) {
 	mockAPI := &mockAPIPort{

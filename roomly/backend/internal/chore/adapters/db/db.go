@@ -439,6 +439,46 @@ func (a *Adapter) DeleteChore(id int64) error {
 	return a.db.Delete(&Chore{}, id).Error
 }
 
+// GetCompletedDifficultyByUser sums the difficulty of completed chore
+// assignments per user for `householdID` since `since` (inclusive).
+// Returns (difficultyByUser, countByUser).
+func (a *Adapter) GetCompletedDifficultyByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error) {
+	var chores []Chore
+	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {
+		return nil, nil, err
+	}
+	if len(chores) == 0 {
+		return map[int64]int32{}, map[int64]int32{}, nil
+	}
+
+	choreDifficulty := make(map[int64]int32, len(chores))
+	choreIDs := make([]int64, 0, len(chores))
+	for _, c := range chores {
+		choreDifficulty[int64(c.ID)] = c.Difficulty
+		choreIDs = append(choreIDs, int64(c.ID))
+	}
+
+	var assignments []ChoreAssignment
+	if err := a.db.Where(
+		"chore_id IN ? AND completed = ? AND day >= ?",
+		choreIDs, true, since,
+	).Find(&assignments).Error; err != nil {
+		return nil, nil, err
+	}
+
+	difficultyByUser := make(map[int64]int32)
+	countByUser := make(map[int64]int32)
+	for _, asgn := range assignments {
+		d, ok := choreDifficulty[asgn.ChoreID]
+		if !ok {
+			continue
+		}
+		difficultyByUser[asgn.AssignedToUserID] += d
+		countByUser[asgn.AssignedToUserID]++
+	}
+	return difficultyByUser, countByUser, nil
+}
+
 func (a *Adapter) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {
 	var chores []Chore
 	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {

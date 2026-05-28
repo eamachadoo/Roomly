@@ -92,3 +92,17 @@ func WeekOf(day time.Time) string {
 	y, w := day.ISOWeek()
 	return fmt.Sprintf("%d-W%02d", y, w)
 }
+
+// MemberFairness summarises one member's chore contribution over a window.
+// Ratio = Share / FairShare, where FairShare = 1/N (equal distribution).
+//   Ratio == 1.0 → doing exactly their fair share
+//   Ratio  > 1.0 → doing more than their fair share
+//   Ratio  < 1.0 → doing less than their fair share
+type MemberFairness struct {
+	UserID              int64
+	CompletedDifficulty int32
+	CompletedCount      int32
+	Share               float64
+	FairShare           float64
+	Ratio               float64
+}
