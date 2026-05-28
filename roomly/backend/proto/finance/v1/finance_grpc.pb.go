@@ -25,6 +25,7 @@ const (
 	FinanceService_GetPairwiseBreakdown_FullMethodName = "/finance.v1.FinanceService/GetPairwiseBreakdown"
 	FinanceService_AddPaymentMethod_FullMethodName     = "/finance.v1.FinanceService/AddPaymentMethod"
 	FinanceService_SettleDebt_FullMethodName           = "/finance.v1.FinanceService/SettleDebt"
+	FinanceService_GetAgingDebts_FullMethodName        = "/finance.v1.FinanceService/GetAgingDebts"
 )
 
 // FinanceServiceClient is the client API for FinanceService service.
@@ -37,6 +38,7 @@ type FinanceServiceClient interface {
 	GetPairwiseBreakdown(ctx context.Context, in *GetPairwiseBreakdownRequest, opts ...grpc.CallOption) (*GetPairwiseBreakdownResponse, error)
 	AddPaymentMethod(ctx context.Context, in *AddPaymentMethodRequest, opts ...grpc.CallOption) (*AddPaymentMethodResponse, error)
 	SettleDebt(ctx context.Context, in *SettleDebtRequest, opts ...grpc.CallOption) (*SettleDebtResponse, error)
+	GetAgingDebts(ctx context.Context, in *GetAgingDebtsRequest, opts ...grpc.CallOption) (*GetAgingDebtsResponse, error)
 }
 
 type financeServiceClient struct {
@@ -107,6 +109,16 @@ func (c *financeServiceClient) SettleDebt(ctx context.Context, in *SettleDebtReq
 	return out, nil
 }
 
+func (c *financeServiceClient) GetAgingDebts(ctx context.Context, in *GetAgingDebtsRequest, opts ...grpc.CallOption) (*GetAgingDebtsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAgingDebtsResponse)
+	err := c.cc.Invoke(ctx, FinanceService_GetAgingDebts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FinanceServiceServer is the server API for FinanceService service.
 // All implementations must embed UnimplementedFinanceServiceServer
 // for forward compatibility.
@@ -117,6 +129,7 @@ type FinanceServiceServer interface {
 	GetPairwiseBreakdown(context.Context, *GetPairwiseBreakdownRequest) (*GetPairwiseBreakdownResponse, error)
 	AddPaymentMethod(context.Context, *AddPaymentMethodRequest) (*AddPaymentMethodResponse, error)
 	SettleDebt(context.Context, *SettleDebtRequest) (*SettleDebtResponse, error)
+	GetAgingDebts(context.Context, *GetAgingDebtsRequest) (*GetAgingDebtsResponse, error)
 	mustEmbedUnimplementedFinanceServiceServer()
 }
 
@@ -144,6 +157,9 @@ func (UnimplementedFinanceServiceServer) AddPaymentMethod(context.Context, *AddP
 }
 func (UnimplementedFinanceServiceServer) SettleDebt(context.Context, *SettleDebtRequest) (*SettleDebtResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SettleDebt not implemented")
+}
+func (UnimplementedFinanceServiceServer) GetAgingDebts(context.Context, *GetAgingDebtsRequest) (*GetAgingDebtsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAgingDebts not implemented")
 }
 func (UnimplementedFinanceServiceServer) mustEmbedUnimplementedFinanceServiceServer() {}
 func (UnimplementedFinanceServiceServer) testEmbeddedByValue()                        {}
@@ -274,6 +290,24 @@ func _FinanceService_SettleDebt_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FinanceService_GetAgingDebts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAgingDebtsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FinanceServiceServer).GetAgingDebts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FinanceService_GetAgingDebts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FinanceServiceServer).GetAgingDebts(ctx, req.(*GetAgingDebtsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FinanceService_ServiceDesc is the grpc.ServiceDesc for FinanceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -304,6 +338,10 @@ var FinanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SettleDebt",
 			Handler:    _FinanceService_SettleDebt_Handler,
+		},
+		{
+			MethodName: "GetAgingDebts",
+			Handler:    _FinanceService_GetAgingDebts_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

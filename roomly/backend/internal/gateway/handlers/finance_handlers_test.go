@@ -46,6 +46,8 @@ type mockFinanceClient struct {
 	getBreakdownErr    error
 	settleDebtRes      *pbFinance.SettleDebtResponse
 	settleDebtErr      error
+	getAgingDebtsRes   *pbFinance.GetAgingDebtsResponse
+	getAgingDebtsErr   error
 }
 
 func (m *mockFinanceClient) LogExpense(ctx context.Context, in *pbFinance.LogExpenseRequest, opts ...grpc.CallOption) (*pbFinance.LogExpenseResponse, error) {
@@ -62,6 +64,9 @@ func (m *mockFinanceClient) GetPairwiseBreakdown(ctx context.Context, in *pbFina
 }
 func (m *mockFinanceClient) SettleDebt(ctx context.Context, in *pbFinance.SettleDebtRequest, opts ...grpc.CallOption) (*pbFinance.SettleDebtResponse, error) {
 	return m.settleDebtRes, m.settleDebtErr
+}
+func (m *mockFinanceClient) GetAgingDebts(ctx context.Context, in *pbFinance.GetAgingDebtsRequest, opts ...grpc.CallOption) (*pbFinance.GetAgingDebtsResponse, error) {
+	return m.getAgingDebtsRes, m.getAgingDebtsErr
 }
 
 func setupFinanceRouter(h *handlers.GatewayHandler) *gin.Engine {

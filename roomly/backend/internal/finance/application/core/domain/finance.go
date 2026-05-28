@@ -67,3 +67,13 @@ type PaymentProfile struct {
 	PaymentMethod     string
 	AccountIdentifier string
 }
+
+// AgingDebt represents an outstanding pair-wise debt whose oldest underlying
+// expense has not been settled within the configured threshold.
+// Amount is always positive: DebtorUserID owes this much to CreditorUserID.
+type AgingDebt struct {
+	DebtorUserID    int64
+	CreditorUserID  int64
+	Amount          float64
+	OldestExpenseAt time.Time
+}
