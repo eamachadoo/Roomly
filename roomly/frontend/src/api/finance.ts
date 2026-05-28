@@ -66,4 +66,24 @@ export const financeApi = {
       .filter(b => b.amount < -0.001)
       .map(b => ({ from_user_id: 0, to_user_id: b.other_user_id, amount: Math.abs(b.amount) }));
   },
+
+  async settleDebt(
+    householdId: number,
+    toUserId: number,
+    amount: number,
+    token: string,
+  ): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/settle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        to_user_id: toUserId,
+        amount: Math.round(amount * 100) / 100,
+      }),
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || `Failed to settle debt (HTTP ${res.status})`);
+    }
+  },
 };

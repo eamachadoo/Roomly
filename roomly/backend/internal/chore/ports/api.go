@@ -19,4 +19,9 @@ type APIPort interface {
 	DeleteChore(id int64, householdID int64) error
 	GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error)
 	SubmitFeedback(choreID int64, userID int64, rating int32, durationMinutes int32) error
+	// GetFairnessScores returns one MemberFairness per memberID for the
+	// chores completed since `since` in `householdID`. Members with zero
+	// completions are included with zero values. Also returns the total
+	// summed difficulty across all members.
+	GetFairnessScores(householdID int64, memberIDs []int64, since time.Time) ([]domain.MemberFairness, int32, error)
 }

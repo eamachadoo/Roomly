@@ -121,6 +121,7 @@ func main() {
 				householdScope.PUT("/chores/:chore_id", h.UpdateChore)
 				householdScope.DELETE("/chores/:chore_id", h.DeleteChore)
 				householdScope.POST("/chores/:chore_id/feedback", h.SubmitChoreFeedback)
+				householdScope.GET("/fairness", h.GetFairnessScores)
 
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)

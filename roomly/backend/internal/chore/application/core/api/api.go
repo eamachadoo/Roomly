@@ -492,6 +492,54 @@ func (a *Application) GetOverdueAssignments(householdID int64, before time.Time)
 	return a.db.GetOverdueAssignments(householdID, before)
 }
 
+// GetFairnessScores returns one MemberFairness per memberID, plus the total
+// summed difficulty across all members, for completed chores since `since`.
+//
+// Share        = member completed difficulty / total household completed difficulty
+// FairShare    = 1 / N   (equal-distribution baseline)
+// Ratio        = Share / FairShare. 1.0 = exactly fair share.
+//
+// If the household has no completions in the window, every member is returned
+// with zeros and Ratio = 0; the frontend should display "no data" in that case.
+func (a *Application) GetFairnessScores(householdID int64, memberIDs []int64, since time.Time) ([]domain.MemberFairness, int32, error) {
+	if len(memberIDs) == 0 {
+		return nil, 0, nil
+	}
+
+	diffByUser, countByUser, err := a.db.GetCompletedDifficultyByUser(householdID, since)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	var total int32
+	for _, d := range diffByUser {
+		total += d
+	}
+
+	n := float64(len(memberIDs))
+	fairShare := 1.0 / n
+
+	result := make([]domain.MemberFairness, 0, len(memberIDs))
+	for _, uid := range memberIDs {
+		d := diffByUser[uid]
+		c := countByUser[uid]
+		var share, ratio float64
+		if total > 0 {
+			share = float64(d) / float64(total)
+			ratio = share / fairShare
+		}
+		result = append(result, domain.MemberFairness{
+			UserID:              uid,
+			CompletedDifficulty: d,
+			CompletedCount:      c,
+			Share:               share,
+			FairShare:           fairShare,
+			Ratio:               ratio,
+		})
+	}
+	return result, total, nil
+}
+
 func validateFrequency(frequency string, timesPerPeriod int32) error {
 	switch frequency {
 	case domain.FrequencyDaily:

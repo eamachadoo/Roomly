@@ -19,6 +19,24 @@ export interface ChoreAssignment {
   day?: string;
 }
 
+export interface FairnessScore {
+  user_id: number;
+  name: string;
+  completed_difficulty: number;
+  completed_count: number;
+  share: number;       // member's share of total completed difficulty (0..1)
+  fair_share: number;  // 1/N
+  ratio: number;       // share / fair_share; 1.0 = exactly fair
+}
+
+export interface FairnessReport {
+  household_id: number;
+  since_day: string;
+  days: number;
+  total_difficulty: number;
+  scores: FairnessScore[];
+}
+
 // Safely parse a response: reads text first so a plain-text error body (e.g.
 // Gin's "404 page not found") never crashes the JSON parser.
 async function safeJson(res: Response): Promise<any> {
@@ -138,5 +156,21 @@ export const choreApi = {
       const data = await safeJson(res).catch(() => ({}));
       throw new Error(data.error || 'Failed to save schedule');
     }
+  },
+
+  async getFairnessScores(householdId: number, token: string, days = 28): Promise<FairnessReport> {
+    const res = await fetch(
+      `${API_CONFIG.BASE_URL}/households/${householdId}/fairness?days=${days}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch fairness scores');
+    return {
+      household_id: data.household_id,
+      since_day: data.since_day,
+      days: data.days,
+      total_difficulty: data.total_difficulty ?? 0,
+      scores: data.scores ?? [],
+    };
   },
 };
