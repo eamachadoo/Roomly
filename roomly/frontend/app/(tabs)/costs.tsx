@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,6 +9,7 @@ import { financeApi, Debt } from '../../src/api/finance';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { api } from '../../src/api/auth';
 import { useHousehold } from '../../src/context/HouseholdContext';
+import AlertModal from '../../src/components/AlertModal';
 
 // ── stubs ─────────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,9 @@ export default function CostsScreen() {
     const [myBalance, setMyBalance] = useState(0);
     const [debts, setDebts] = useState<Debt[]>([]);
     const [members, setMembers] = useState<HouseholdMember[]>([]);
+    const [settleTarget, setSettleTarget] = useState<Debt | null>(null);
+    const [settling, setSettling] = useState<number | null>(null);
+    const [errorAlert, setErrorAlert] = useState<{ visible: boolean; title: string; message: string }>({ visible: false, title: '', message: '' });
 
     const load = useCallback(async () => {
         const token = await AsyncStorage.getItem('token');
@@ -54,6 +58,20 @@ export default function CostsScreen() {
     }, [focusedHousehold]);
 
     useFocusEffect(useCallback(() => { load(); }, [load]));
+
+    const handleSettle = useCallback(async (debt: Debt) => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setSettling(debt.to_user_id);
+        try {
+            await financeApi.settleDebt(focusedHousehold.id, debt.to_user_id, debt.amount, token);
+            await load();
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not settle debt', message: e?.message || 'Please try again.' });
+        } finally {
+            setSettling(null);
+        }
+    }, [focusedHousehold, load]);
 
     const memberById = (id: number) => members.find(m => m.id === id);
     const dueLabel = `${STUB_RENT.dueDay}${ordinal(STUB_RENT.dueDay)} of each month`;
@@ -123,6 +141,7 @@ export default function CostsScreen() {
                             {debts.map((debt, i) => {
                                 const member = memberById(debt.to_user_id);
                                 const name = member?.name || member?.email || `User #${debt.to_user_id}`;
+                                const isSettling = settling === debt.to_user_id;
                                 return (
                                     <View key={i} style={styles.debtRow}>
                                         <View style={[
@@ -131,8 +150,24 @@ export default function CostsScreen() {
                                         ]}>
                                             <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
                                         </View>
-                                        <Text style={styles.debtName}>{name}</Text>
-                                        <Text style={styles.debtAmount}>€{debt.amount.toFixed(2)}</Text>
+                                        <View style={styles.debtMiddle}>
+                                            <Text style={styles.debtName}>{name}</Text>
+                                            <Text style={styles.debtAmount}>€{debt.amount.toFixed(2)}</Text>
+                                        </View>
+                                        <TouchableOpacity
+                                            style={[styles.settleBtn, isSettling && styles.settleBtnDisabled]}
+                                            onPress={() => setSettleTarget(debt)}
+                                            disabled={isSettling}
+                                        >
+                                            {isSettling ? (
+                                                <ActivityIndicator size="small" color="#fff" />
+                                            ) : (
+                                                <>
+                                                    <Ionicons name="checkmark-circle" size={14} color="#fff" />
+                                                    <Text style={styles.settleBtnText}>Mark paid</Text>
+                                                </>
+                                            )}
+                                        </TouchableOpacity>
                                     </View>
                                 );
                             })}
@@ -194,6 +229,32 @@ export default function CostsScreen() {
                 </View>
 
             </ScrollView>
+
+            <AlertModal
+                visible={settleTarget !== null}
+                title="Mark debt as paid?"
+                message={
+                    settleTarget
+                        ? `Confirm you paid €${settleTarget.amount.toFixed(2)} to ${
+                              memberById(settleTarget.to_user_id)?.name
+                              || memberById(settleTarget.to_user_id)?.email
+                              || `User #${settleTarget.to_user_id}`
+                          }. They will be notified.`
+                        : ''
+                }
+                confirmLabel="Mark paid"
+                onClose={() => setSettleTarget(null)}
+                onConfirm={() => {
+                    if (settleTarget) handleSettle(settleTarget);
+                }}
+            />
+
+            <AlertModal
+                visible={errorAlert.visible}
+                title={errorAlert.title}
+                message={errorAlert.message}
+                onClose={() => setErrorAlert({ visible: false, title: '', message: '' })}
+            />
         </View>
     );
 }
@@ -357,16 +418,42 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         color: '#fff',
     },
-    debtName: {
+    debtMiddle: {
         flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+    },
+    debtName: {
         fontSize: 14,
         fontWeight: '500',
         color: Colors.text,
+        flexShrink: 1,
     },
     debtAmount: {
         fontSize: 14,
         fontWeight: '700',
         color: Colors.error,
+    },
+    settleBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: Colors.success,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 14,
+        minWidth: 86,
+        justifyContent: 'center',
+    },
+    settleBtnDisabled: {
+        opacity: 0.6,
+    },
+    settleBtnText: {
+        color: '#fff',
+        fontSize: 12,
+        fontWeight: '700',
     },
     // Empty state
     emptyRow: {
