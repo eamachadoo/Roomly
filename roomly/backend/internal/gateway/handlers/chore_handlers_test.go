@@ -10,6 +10,7 @@ import (
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/gateway/handlers"
 	pbChore "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
+	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -18,16 +19,19 @@ import (
 
 type mockChoreClient struct {
 	pbChore.ChoreServiceClient
-	createChoreRes     *pbChore.CreateChoreResponse
-	createChoreErr     error
-	getChoresRes       *pbChore.GetHouseholdChoresResponse
-	getChoresErr       error
-	getScheduleRes     *pbChore.GetScheduleResponse
-	getScheduleErr     error
-	setAvailabilityRes *pbChore.SetUserAvailabilityResponse
-	setAvailabilityErr error
-	completeChoreRes   *pbChore.CompleteChoreResponse
-	completeChoreErr   error
+	createChoreRes      *pbChore.CreateChoreResponse
+	createChoreErr      error
+	getChoresRes        *pbChore.GetHouseholdChoresResponse
+	getChoresErr        error
+	getScheduleRes      *pbChore.GetScheduleResponse
+	getScheduleErr      error
+	setAvailabilityRes  *pbChore.SetUserAvailabilityResponse
+	setAvailabilityErr  error
+	completeChoreRes    *pbChore.CompleteChoreResponse
+	completeChoreErr    error
+	getFairnessRes      *pbChore.GetFairnessScoresResponse
+	getFairnessErr      error
+	getFairnessLastReq  *pbChore.GetFairnessScoresRequest
 }
 
 func (m *mockChoreClient) CreateChore(ctx context.Context, in *pbChore.CreateChoreRequest, opts ...grpc.CallOption) (*pbChore.CreateChoreResponse, error) {
@@ -44,6 +48,10 @@ func (m *mockChoreClient) SetUserAvailability(ctx context.Context, in *pbChore.S
 }
 func (m *mockChoreClient) CompleteChore(ctx context.Context, in *pbChore.CompleteChoreRequest, opts ...grpc.CallOption) (*pbChore.CompleteChoreResponse, error) {
 	return m.completeChoreRes, m.completeChoreErr
+}
+func (m *mockChoreClient) GetFairnessScores(ctx context.Context, in *pbChore.GetFairnessScoresRequest, opts ...grpc.CallOption) (*pbChore.GetFairnessScoresResponse, error) {
+	m.getFairnessLastReq = in
+	return m.getFairnessRes, m.getFairnessErr
 }
 
 func setupChoreRouter(h *handlers.GatewayHandler) *gin.Engine {
@@ -63,6 +71,7 @@ func setupChoreRouter(h *handlers.GatewayHandler) *gin.Engine {
 		protected.GET("/households/:household_id/schedule", h.GetSchedule)
 		protected.POST("/households/:household_id/availability", h.SetUserAvailability)
 		protected.POST("/chores/assignments/:assignment_id/complete", h.CompleteChore)
+		protected.GET("/households/:household_id/fairness", h.GetFairnessScores)
 	}
 
 	return r
@@ -249,5 +258,165 @@ func TestCompleteChore(t *testing.T) {
 	r.ServeHTTP(w2, req)
 	if w2.Code != http.StatusInternalServerError {
 		t.Errorf("expected 500, got %d", w2.Code)
+	}
+}
+
+// setupFairnessRouter wires household + chore clients into the gateway so
+// /households/:id/fairness can be exercised end-to-end (handler + JSON shape).
+func setupFairnessRouter(choreClient pbChore.ChoreServiceClient, householdClient pbHousehold.HouseholdServiceClient) *gin.Engine {
+	h := handlers.NewGatewayHandler(householdClient, choreClient, nil, nil, nil)
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	mockAuth := func(c *gin.Context) {
+		c.Set("userID", uint(1))
+		c.Next()
+	}
+	protected := r.Group("/")
+	protected.Use(mockAuth)
+	protected.GET("/households/:household_id/fairness", h.GetFairnessScores)
+	return r
+}
+
+func TestGetFairnessScores_SuccessEnrichesWithMemberNames(t *testing.T) {
+	chore := &mockChoreClient{
+		getFairnessRes: &pbChore.GetFairnessScoresResponse{
+			Scores: []*pbChore.MemberFairness{
+				{UserId: 10, CompletedDifficulty: 30, CompletedCount: 6, Share: 0.6, FairShare: 0.5, Ratio: 1.2},
+				{UserId: 11, CompletedDifficulty: 20, CompletedCount: 4, Share: 0.4, FairShare: 0.5, Ratio: 0.8},
+			},
+			TotalDifficulty: 50,
+			SinceDay:        "2026-04-30",
+		},
+	}
+	household := &mockHouseholdClient{
+		getHouseholdRes: &pbHousehold.GetHouseholdResponse{
+			Household: &pbHousehold.Household{
+				Id: 1,
+				Members: []*pbHousehold.User{
+					{Id: 10, Name: "Alice", Email: "alice@test.app"},
+					{Id: 11, Name: "", Email: "bob@test.app"}, // empty name → falls back to email
+				},
+			},
+		},
+	}
+	r := setupFairnessRouter(chore, household)
+
+	req, _ := http.NewRequest(http.MethodGet, "/households/1/fairness", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d (body=%s)", w.Code, w.Body.String())
+	}
+
+	var out struct {
+		HouseholdID     int64   `json:"household_id"`
+		Days            int     `json:"days"`
+		TotalDifficulty int32   `json:"total_difficulty"`
+		Scores          []struct {
+			UserID              int64   `json:"user_id"`
+			Name                string  `json:"name"`
+			CompletedDifficulty int32   `json:"completed_difficulty"`
+			Ratio               float64 `json:"ratio"`
+		} `json:"scores"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatalf("response not valid JSON: %v\nbody=%s", err, w.Body.String())
+	}
+	if out.HouseholdID != 1 {
+		t.Errorf("household_id: got %d, want 1", out.HouseholdID)
+	}
+	if out.Days != 28 {
+		t.Errorf("days should default to 28, got %d", out.Days)
+	}
+	if out.TotalDifficulty != 50 {
+		t.Errorf("total_difficulty: got %d, want 50", out.TotalDifficulty)
+	}
+	if len(out.Scores) != 2 {
+		t.Fatalf("expected 2 scores, got %d", len(out.Scores))
+	}
+	if out.Scores[0].Name != "Alice" {
+		t.Errorf("scores[0].name: got %q, want \"Alice\" (enriched from household)", out.Scores[0].Name)
+	}
+	if out.Scores[1].Name != "bob@test.app" {
+		t.Errorf("scores[1].name: got %q, want email fallback \"bob@test.app\"", out.Scores[1].Name)
+	}
+	if out.Scores[0].Ratio != 1.2 {
+		t.Errorf("scores[0].ratio: got %f, want 1.2", out.Scores[0].Ratio)
+	}
+}
+
+func TestGetFairnessScores_DaysQueryParamIsPassedThrough(t *testing.T) {
+	chore := &mockChoreClient{
+		getFairnessRes: &pbChore.GetFairnessScoresResponse{
+			Scores: []*pbChore.MemberFairness{}, TotalDifficulty: 0, SinceDay: "2025-01-01",
+		},
+	}
+	household := &mockHouseholdClient{
+		getHouseholdRes: &pbHousehold.GetHouseholdResponse{
+			Household: &pbHousehold.Household{Id: 1, Members: []*pbHousehold.User{{Id: 10}}},
+		},
+	}
+	r := setupFairnessRouter(chore, household)
+
+	req, _ := http.NewRequest(http.MethodGet, "/households/1/fairness?days=14", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if chore.getFairnessLastReq == nil {
+		t.Fatal("chore client was not called")
+	}
+	if chore.getFairnessLastReq.SinceDay == "" {
+		t.Error("SinceDay should be a non-empty ISO date derived from days=14")
+	}
+	// Verify days propagated to the JSON response so the frontend can display it.
+	var out struct {
+		Days int `json:"days"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	if out.Days != 14 {
+		t.Errorf("days in response: got %d, want 14", out.Days)
+	}
+}
+
+func TestGetFairnessScores_HouseholdClientErrorReturns500(t *testing.T) {
+	chore := &mockChoreClient{}
+	household := &mockHouseholdClient{
+		getHouseholdErr: status.Error(codes.Internal, "household service down"),
+	}
+	r := setupFairnessRouter(chore, household)
+
+	req, _ := http.NewRequest(http.MethodGet, "/households/1/fairness", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Errorf("expected 500 when household lookup fails, got %d", w.Code)
+	}
+	if chore.getFairnessLastReq != nil {
+		t.Error("chore client should NOT be called when household lookup fails")
+	}
+}
+
+func TestGetFairnessScores_ChoreClientErrorReturns500(t *testing.T) {
+	chore := &mockChoreClient{
+		getFairnessErr: status.Error(codes.Internal, "chore service down"),
+	}
+	household := &mockHouseholdClient{
+		getHouseholdRes: &pbHousehold.GetHouseholdResponse{
+			Household: &pbHousehold.Household{Id: 1, Members: []*pbHousehold.User{{Id: 10}}},
+		},
+	}
+	r := setupFairnessRouter(chore, household)
+
+	req, _ := http.NewRequest(http.MethodGet, "/households/1/fairness", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Errorf("expected 500 when chore fairness call fails, got %d", w.Code)
 	}
 }
