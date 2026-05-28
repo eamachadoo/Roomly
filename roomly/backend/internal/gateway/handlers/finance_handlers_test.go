@@ -6,15 +6,33 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/gateway/handlers"
 	pbFinance "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
+	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+// mockNotificationClient captures CreateNotification calls so tests can assert
+// what notifications were dispatched.
+type mockNotificationClient struct {
+	pbNotification.NotificationServiceClient
+	createdCalls []*pbNotification.CreateNotificationRequest
+	createErr    error
+}
+
+func (m *mockNotificationClient) CreateNotification(ctx context.Context, in *pbNotification.CreateNotificationRequest, opts ...grpc.CallOption) (*pbNotification.CreateNotificationResponse, error) {
+	m.createdCalls = append(m.createdCalls, in)
+	if m.createErr != nil {
+		return nil, m.createErr
+	}
+	return &pbNotification.CreateNotificationResponse{}, nil
+}
 
 type mockFinanceClient struct {
 	pbFinance.FinanceServiceClient
@@ -183,6 +201,105 @@ func TestSettleDebt(t *testing.T) {
 				t.Errorf("expected status %d, got %d", tc.expectedStatus, w.Code)
 			}
 		})
+	}
+}
+
+// setupFinanceRouterWithNotifications wires both a finance and a notification
+// client into the handler so debt_settled assertions can run.
+func setupFinanceRouterWithNotifications(financeClient pbFinance.FinanceServiceClient, notifClient pbNotification.NotificationServiceClient) *gin.Engine {
+	h := handlers.NewGatewayHandler(nil, nil, financeClient, notifClient, nil)
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	mockAuth := func(c *gin.Context) {
+		c.Set("userID", uint(1))
+		c.Next()
+	}
+	protected := r.Group("/")
+	protected.Use(mockAuth)
+	protected.POST("/households/:household_id/settle", h.SettleDebt)
+	return r
+}
+
+func TestSettleDebt_FiresDebtSettledNotification(t *testing.T) {
+	finance := &mockFinanceClient{
+		settleDebtRes: &pbFinance.SettleDebtResponse{Success: true},
+	}
+	notif := &mockNotificationClient{}
+	r := setupFinanceRouterWithNotifications(finance, notif)
+
+	body, _ := json.Marshal(map[string]interface{}{
+		"to_user_id": 2,
+		"amount":     25.50,
+	})
+	req, _ := http.NewRequest(http.MethodPost, "/households/1/settle", bytes.NewBuffer(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d (body=%s)", w.Code, w.Body.String())
+	}
+	if len(notif.createdCalls) != 1 {
+		t.Fatalf("expected 1 notification, got %d", len(notif.createdCalls))
+	}
+	call := notif.createdCalls[0]
+	if call.UserId != 2 {
+		t.Errorf("notification.UserId: got %d, want 2 (the recipient)", call.UserId)
+	}
+	if call.Type != "debt_settled" {
+		t.Errorf("notification.Type: got %q, want \"debt_settled\"", call.Type)
+	}
+	if !strings.Contains(call.Body, "25.50") {
+		t.Errorf("notification.Body should mention the amount 25.50, got %q", call.Body)
+	}
+	if !strings.Contains(call.Body, "#1") {
+		t.Errorf("notification.Body should reference the settling user #1, got %q", call.Body)
+	}
+}
+
+func TestSettleDebt_NoNotificationOnGRPCError(t *testing.T) {
+	finance := &mockFinanceClient{
+		settleDebtErr: status.Error(codes.Internal, "db down"),
+	}
+	notif := &mockNotificationClient{}
+	r := setupFinanceRouterWithNotifications(finance, notif)
+
+	body, _ := json.Marshal(map[string]interface{}{
+		"to_user_id": 2,
+		"amount":     10.0,
+	})
+	req, _ := http.NewRequest(http.MethodPost, "/households/1/settle", bytes.NewBuffer(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", w.Code)
+	}
+	if len(notif.createdCalls) != 0 {
+		t.Errorf("expected 0 notifications when settle fails, got %d", len(notif.createdCalls))
+	}
+}
+
+func TestSettleDebt_NoNotificationOnSelfSettle(t *testing.T) {
+	finance := &mockFinanceClient{
+		settleDebtRes: &pbFinance.SettleDebtResponse{Success: true},
+	}
+	notif := &mockNotificationClient{}
+	r := setupFinanceRouterWithNotifications(finance, notif)
+
+	// to_user_id == authenticated user (1): nonsense payment to oneself.
+	body, _ := json.Marshal(map[string]interface{}{
+		"to_user_id": 1,
+		"amount":     10.0,
+	})
+	req, _ := http.NewRequest(http.MethodPost, "/households/1/settle", bytes.NewBuffer(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if len(notif.createdCalls) != 0 {
+		t.Errorf("expected 0 notifications for self-settle, got %d", len(notif.createdCalls))
 	}
 }
 

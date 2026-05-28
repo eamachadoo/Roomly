@@ -133,5 +133,11 @@ func (h *GatewayHandler) SettleDebt(c *gin.Context) {
 		return
 	}
 
+	// Notify the recipient that a debt was settled in their favour.
+	if req.ToUserId > 0 && req.ToUserId != req.FromUserId {
+		body := fmt.Sprintf("%.2f € was settled by user #%d", req.Amount, req.FromUserId)
+		h.notify(c.Request.Context(), req.ToUserId, "debt_settled", "A debt was settled with you", body)
+	}
+
 	c.JSON(http.StatusOK, res)
 }
