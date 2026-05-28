@@ -199,3 +199,30 @@ func (a *Adapter) SubmitFeedback(ctx context.Context, req *pb.SubmitFeedbackRequ
 	}
 	return &pb.SubmitFeedbackResponse{Success: true}, nil
 }
+
+func (a *Adapter) GetFairnessScores(ctx context.Context, req *pb.GetFairnessScoresRequest) (*pb.GetFairnessScoresResponse, error) {
+	since, err := time.Parse("2006-01-02", req.SinceDay)
+	if err != nil {
+		return nil, fmt.Errorf("invalid since_day %q: %w", req.SinceDay, err)
+	}
+	scores, total, err := a.api.GetFairnessScores(req.HouseholdId, req.MemberIds, since)
+	if err != nil {
+		return nil, err
+	}
+	pbScores := make([]*pb.MemberFairness, 0, len(scores))
+	for _, s := range scores {
+		pbScores = append(pbScores, &pb.MemberFairness{
+			UserId:              s.UserID,
+			CompletedDifficulty: s.CompletedDifficulty,
+			CompletedCount:      s.CompletedCount,
+			Share:               s.Share,
+			FairShare:           s.FairShare,
+			Ratio:               s.Ratio,
+		})
+	}
+	return &pb.GetFairnessScoresResponse{
+		Scores:          pbScores,
+		TotalDifficulty: total,
+		SinceDay:        req.SinceDay,
+	}, nil
+}

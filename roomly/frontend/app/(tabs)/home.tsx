@@ -8,8 +8,11 @@ import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts } from '../../src/constants/theme';
-import { choreApi, Chore } from '../../src/api/chore';
+import { choreApi, Chore, FairnessReport } from '../../src/api/chore';
 import { useHousehold } from '../../src/context/HouseholdContext';
+
+const AVATAR_COLORS = ['#3ec7b9', '#008080', '#d2b48c', '#83d593', '#5a4343', '#7c9408'];
+function avatarColor(id: number) { return AVATAR_COLORS[id % AVATAR_COLORS.length]; }
 
 const OVERDUE = '#e8954a';
 
@@ -109,6 +112,61 @@ function HomeTaskCard({ task, today, completing, onToggle }: {
     );
 }
 
+// Sorts members by share descending so the top contributor sits at the top.
+// Renders a horizontal bar normalised against the most-contributing member,
+// plus a ratio badge ("1.4×") indicating how their share compares to fair.
+function FairnessRow({
+    name,
+    userId,
+    share,
+    ratio,
+    completedCount,
+    completedDifficulty,
+    maxShare,
+    noData,
+}: {
+    name: string;
+    userId: number;
+    share: number;
+    ratio: number;
+    completedCount: number;
+    completedDifficulty: number;
+    maxShare: number;
+    noData: boolean;
+}) {
+    const initial = (name || '?')[0]?.toUpperCase() ?? '?';
+    const barWidth = maxShare > 0 ? (share / maxShare) * 100 : 0;
+    // Tier: > 1.1 above fair, [0.9, 1.1] fair, < 0.9 below fair.
+    const barColor = noData
+        ? Colors.background_dark
+        : ratio >= 1.1
+            ? Colors.success
+            : ratio >= 0.9
+                ? Colors.tint_dark
+                : '#e8954a';
+    return (
+        <View style={styles.fairnessRow}>
+            <View style={[styles.fairnessAvatar, { backgroundColor: avatarColor(userId) }]}>
+                <Text style={styles.fairnessAvatarText}>{initial}</Text>
+            </View>
+            <View style={styles.fairnessBody}>
+                <View style={styles.fairnessTopLine}>
+                    <Text style={styles.fairnessName} numberOfLines={1}>{name || `User #${userId}`}</Text>
+                    <Text style={[styles.fairnessRatio, { color: barColor }]}>
+                        {noData ? '—' : `${ratio.toFixed(2)}×`}
+                    </Text>
+                </View>
+                <View style={styles.fairnessBarTrack}>
+                    <View style={[styles.fairnessBarFill, { width: `${barWidth}%` as any, backgroundColor: barColor }]} />
+                </View>
+                <Text style={styles.fairnessSub}>
+                    {completedCount} task{completedCount === 1 ? '' : 's'} • {completedDifficulty} pts • {(share * 100).toFixed(0)}% of work
+                </Text>
+            </View>
+        </View>
+    );
+}
+
 export default function HomeScreen() {
     const router = useRouter();
     const { focusedHousehold } = useHousehold();
@@ -117,6 +175,8 @@ export default function HomeScreen() {
     const [todayTasks, setTodayTasks] = useState<TodayTask[]>([]);
     const [loading, setLoading] = useState(true);
     const [completing, setCompleting] = useState<number | null>(null);
+    const [fairness, setFairness] = useState<FairnessReport | null>(null);
+    const [fairnessLoading, setFairnessLoading] = useState(true);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -177,6 +237,19 @@ export default function HomeScreen() {
             console.error('Home load error:', err);
         } finally {
             setLoading(false);
+        }
+
+        // Fairness scores load independently — failure here shouldn't block the
+        // task list from rendering.
+        setFairnessLoading(true);
+        try {
+            const report = await choreApi.getFairnessScores(focusedHousehold.id, token);
+            setFairness(report);
+        } catch (err) {
+            console.warn('Fairness load failed:', err);
+            setFairness(null);
+        } finally {
+            setFairnessLoading(false);
         }
     }, [focusedHousehold]);
 
@@ -265,6 +338,53 @@ export default function HomeScreen() {
                     <Text style={styles.seeAllText}>See all tasks</Text>
                     <Ionicons name="chevron-forward" size={14} color={Colors.tint_dark} />
                 </TouchableOpacity>
+            </View>
+
+            {/* Fairness card */}
+            <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                    <Text style={styles.cardTitle}>Fairness</Text>
+                    <Text style={styles.cardCount}>last {fairness?.days ?? 28} days</Text>
+                </View>
+
+                {fairnessLoading ? (
+                    <ActivityIndicator color={Colors.tint_dark} style={{ marginVertical: 24 }} />
+                ) : !fairness || fairness.scores.length === 0 ? (
+                    <View style={styles.centeredState}>
+                        <Ionicons name="people-outline" size={32} color={Colors.background_dark} />
+                        <Text style={styles.centeredStateText}>No household members yet</Text>
+                    </View>
+                ) : fairness.total_difficulty === 0 ? (
+                    <View style={styles.centeredState}>
+                        <Ionicons name="stats-chart-outline" size={32} color={Colors.background_dark} />
+                        <Text style={styles.centeredStateText}>No tasks completed in this period</Text>
+                    </View>
+                ) : (
+                    (() => {
+                        const sorted = [...fairness.scores].sort((a, b) => b.share - a.share);
+                        const maxShare = sorted[0]?.share ?? 0;
+                        return (
+                            <View style={styles.fairnessList}>
+                                {sorted.map(s => (
+                                    <FairnessRow
+                                        key={s.user_id}
+                                        name={s.name}
+                                        userId={s.user_id}
+                                        share={s.share}
+                                        ratio={s.ratio}
+                                        completedCount={s.completed_count}
+                                        completedDifficulty={s.completed_difficulty}
+                                        maxShare={maxShare}
+                                        noData={fairness.total_difficulty === 0}
+                                    />
+                                ))}
+                                <Text style={styles.fairnessLegend}>
+                                    1.00× means doing exactly your fair share.
+                                </Text>
+                            </View>
+                        );
+                    })()
+                )}
             </View>
         </ScrollView>
     );
@@ -453,5 +573,67 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '600',
         color: Colors.tint_dark,
+    },
+    // Fairness widget
+    fairnessList: {
+        gap: 12,
+    },
+    fairnessRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    fairnessAvatar: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    fairnessAvatarText: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: '#fff',
+    },
+    fairnessBody: {
+        flex: 1,
+        gap: 4,
+    },
+    fairnessTopLine: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+    },
+    fairnessName: {
+        flex: 1,
+        fontSize: 14,
+        fontWeight: '600',
+        color: Colors.text,
+    },
+    fairnessRatio: {
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    fairnessBarTrack: {
+        height: 6,
+        backgroundColor: Colors.background_light,
+        borderRadius: 3,
+        overflow: 'hidden',
+    },
+    fairnessBarFill: {
+        height: '100%',
+        borderRadius: 3,
+    },
+    fairnessSub: {
+        fontSize: 11,
+        color: Colors.tabIconDefault,
+    },
+    fairnessLegend: {
+        fontSize: 11,
+        color: Colors.tabIconDefault,
+        textAlign: 'center',
+        marginTop: 4,
+        fontStyle: 'italic',
     },
 });

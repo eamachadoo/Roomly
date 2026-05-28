@@ -310,3 +310,84 @@ func (h *GatewayHandler) UncompleteChore(c *gin.Context) {
 
 	c.JSON(http.StatusOK, res)
 }
+
+// GetFairnessScores returns per-member fairness scores over the last N days
+// (default 28). N can be overridden via ?days=42.
+//
+// Response includes both raw share + ratio and member names so the frontend
+// can render the widget without a follow-up household call.
+func (h *GatewayHandler) GetFairnessScores(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+
+	days := 28
+	if q := c.Query("days"); q != "" {
+		if parsed, err := strconv.Atoi(q); err == nil && parsed > 0 && parsed <= 365 {
+			days = parsed
+		}
+	}
+
+	// Fetch household members so we know the denominator (everyone counts, even
+	// members who completed nothing this period).
+	if h.householdClient == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "household client unavailable"})
+		return
+	}
+	householdRes, err := h.householdClient.GetHousehold(c.Request.Context(), &pbHousehold.GetHouseholdRequest{
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	memberIDs := make([]int64, 0, len(householdRes.Household.Members))
+	memberName := make(map[int64]string, len(householdRes.Household.Members))
+	for _, m := range householdRes.Household.Members {
+		memberIDs = append(memberIDs, m.Id)
+		name := m.Name
+		if name == "" {
+			name = m.Email
+		}
+		memberName[m.Id] = name
+	}
+
+	since := time.Now().AddDate(0, 0, -days)
+	res, err := h.choreClient.GetFairnessScores(c.Request.Context(), &pb.GetFairnessScoresRequest{
+		HouseholdId: householdID,
+		MemberIds:   memberIDs,
+		SinceDay:    since.Format("2006-01-02"),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	type scoreOut struct {
+		UserID              int64   `json:"user_id"`
+		Name                string  `json:"name"`
+		CompletedDifficulty int32   `json:"completed_difficulty"`
+		CompletedCount      int32   `json:"completed_count"`
+		Share               float64 `json:"share"`
+		FairShare           float64 `json:"fair_share"`
+		Ratio               float64 `json:"ratio"`
+	}
+	out := make([]scoreOut, 0, len(res.Scores))
+	for _, s := range res.Scores {
+		out = append(out, scoreOut{
+			UserID:              s.UserId,
+			Name:                memberName[s.UserId],
+			CompletedDifficulty: s.CompletedDifficulty,
+			CompletedCount:      s.CompletedCount,
+			Share:               s.Share,
+			FairShare:           s.FairShare,
+			Ratio:               s.Ratio,
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"household_id":     householdID,
+		"since_day":        res.SinceDay,
+		"days":             days,
+		"total_difficulty": res.TotalDifficulty,
+		"scores":           out,
+	})
+}

@@ -157,6 +157,28 @@ message GenerateMonthlyScheduleResponse {
   repeated ChoreAssignment assignments = 1;
 }
 
+// MemberFairness summarises one member's contribution over the period.
+message MemberFairness {
+  int64 user_id = 1;
+  int32 completed_difficulty = 2; // sum of difficulty of completed chores
+  int32 completed_count = 3;      // number of completed assignments
+  double share = 4;               // completed_difficulty / total (0..1)
+  double fair_share = 5;          // 1 / num_members (0..1)
+  double ratio = 6;               // share / fair_share; 1.0 = exactly fair
+}
+
+message GetFairnessScoresRequest {
+  int64 household_id = 1;
+  repeated int64 member_ids = 2; // members to score (denominator)
+  string since_day = 3;          // ISO date e.g. "2026-04-30"
+}
+
+message GetFairnessScoresResponse {
+  repeated MemberFairness scores = 1;
+  int32 total_difficulty = 2;
+  string since_day = 3;
+}
+
 service ChoreService {
   rpc SetUserAvailability(SetUserAvailabilityRequest) returns (SetUserAvailabilityResponse);
   rpc CreateChore(CreateChoreRequest) returns (CreateChoreResponse);
@@ -170,4 +192,5 @@ service ChoreService {
   rpc UpdateChore(UpdateChoreRequest) returns (UpdateChoreResponse);
   rpc DeleteChore(DeleteChoreRequest) returns (DeleteChoreResponse);
   rpc SubmitFeedback(SubmitFeedbackRequest) returns (SubmitFeedbackResponse);
+  rpc GetFairnessScores(GetFairnessScoresRequest) returns (GetFairnessScoresResponse);
 }
