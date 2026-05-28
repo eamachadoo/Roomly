@@ -246,6 +246,42 @@ func (s *Server) DeleteAccount(ctx context.Context, req *pb.DeleteAccountRequest
 	return &pb.DeleteAccountResponse{Success: true}, nil
 }
 
+// LeaveHousehold removes the user from the household. The owner cannot leave
+// their own household — they must transfer ownership or delete the household
+// first (out of scope for the MVP).
+func (s *Server) LeaveHousehold(ctx context.Context, req *pb.LeaveHouseholdRequest) (*pb.LeaveHouseholdResponse, error) {
+	h, err := s.repo.GetHousehold(uint(req.HouseholdId))
+	if err != nil {
+		return nil, fmt.Errorf("household not found: %w", err)
+	}
+	if h.OwnerUserID == uint(req.UserId) {
+		return nil, fmt.Errorf("owner cannot leave the household")
+	}
+	if err := s.repo.RemoveUserFromHousehold(uint(req.HouseholdId), uint(req.UserId)); err != nil {
+		return nil, fmt.Errorf("failed to remove user from household: %w", err)
+	}
+	return &pb.LeaveHouseholdResponse{Success: true}, nil
+}
+
+// RemoveMember lets the owner remove another member from the household. The
+// owner cannot remove themselves through this path.
+func (s *Server) RemoveMember(ctx context.Context, req *pb.RemoveMemberRequest) (*pb.RemoveMemberResponse, error) {
+	h, err := s.repo.GetHousehold(uint(req.HouseholdId))
+	if err != nil {
+		return nil, fmt.Errorf("household not found: %w", err)
+	}
+	if h.OwnerUserID != uint(req.OwnerUserId) {
+		return nil, fmt.Errorf("only the household owner can remove members")
+	}
+	if req.OwnerUserId == req.TargetUserId {
+		return nil, fmt.Errorf("owner cannot remove themselves")
+	}
+	if err := s.repo.RemoveUserFromHousehold(uint(req.HouseholdId), uint(req.TargetUserId)); err != nil {
+		return nil, fmt.Errorf("failed to remove member: %w", err)
+	}
+	return &pb.RemoveMemberResponse{Success: true}, nil
+}
+
 func (s *Server) JoinHouseholdByCode(ctx context.Context, req *pb.JoinHouseholdByCodeRequest) (*pb.JoinHouseholdByCodeResponse, error) {
 	s.inviteMu.Lock()
 	entry, ok := s.inviteCodes[req.Code]

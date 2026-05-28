@@ -151,6 +151,25 @@ message DeleteAccountResponse {
   bool success = 1;
 }
 
+message LeaveHouseholdRequest {
+  int64 household_id = 1;
+  int64 user_id = 2;
+}
+
+message LeaveHouseholdResponse {
+  bool success = 1;
+}
+
+message RemoveMemberRequest {
+  int64 household_id = 1;
+  int64 owner_user_id = 2;
+  int64 target_user_id = 3;
+}
+
+message RemoveMemberResponse {
+  bool success = 1;
+}
+
 service HouseholdService {
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
@@ -166,4 +185,6 @@ service HouseholdService {
   rpc GenerateInviteCode(GenerateInviteCodeRequest) returns (GenerateInviteCodeResponse);
   rpc JoinHouseholdByCode(JoinHouseholdByCodeRequest) returns (JoinHouseholdByCodeResponse);
   rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  rpc LeaveHousehold(LeaveHouseholdRequest) returns (LeaveHouseholdResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
 }
