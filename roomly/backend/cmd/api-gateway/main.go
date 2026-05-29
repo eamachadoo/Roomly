@@ -108,6 +108,8 @@ func main() {
 				householdScope.POST("/invite", h.InviteUser)
 				householdScope.POST("/invite-code", h.GenerateInviteCode)
 				householdScope.PUT("/config", h.UpdateHouseholdConfig)
+				householdScope.POST("/leave", h.LeaveHousehold)
+				householdScope.DELETE("/members/:user_id", h.RemoveMember)
 
 				// Chores
 				householdScope.POST("/chores", h.CreateChore)

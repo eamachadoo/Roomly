@@ -164,3 +164,9 @@ func (r *Repository) IsUserInHousehold(householdID uint, userID uint) (bool, err
 	}
 	return count > 0, nil
 }
+
+// RemoveUserFromHousehold deletes the (household_id, user_id) row from the
+// many-to-many join table. No-op if the row does not exist.
+func (r *Repository) RemoveUserFromHousehold(householdID uint, userID uint) error {
+	return r.db.Exec(`DELETE FROM "household_users" WHERE household_id = ? AND user_id = ?`, householdID, userID).Error
+}

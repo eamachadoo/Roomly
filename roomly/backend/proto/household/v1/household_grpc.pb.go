@@ -32,6 +32,8 @@ const (
 	HouseholdService_GenerateInviteCode_FullMethodName    = "/household.v1.HouseholdService/GenerateInviteCode"
 	HouseholdService_JoinHouseholdByCode_FullMethodName   = "/household.v1.HouseholdService/JoinHouseholdByCode"
 	HouseholdService_DeleteAccount_FullMethodName         = "/household.v1.HouseholdService/DeleteAccount"
+	HouseholdService_LeaveHousehold_FullMethodName        = "/household.v1.HouseholdService/LeaveHousehold"
+	HouseholdService_RemoveMember_FullMethodName          = "/household.v1.HouseholdService/RemoveMember"
 )
 
 // HouseholdServiceClient is the client API for HouseholdService service.
@@ -51,6 +53,8 @@ type HouseholdServiceClient interface {
 	GenerateInviteCode(ctx context.Context, in *GenerateInviteCodeRequest, opts ...grpc.CallOption) (*GenerateInviteCodeResponse, error)
 	JoinHouseholdByCode(ctx context.Context, in *JoinHouseholdByCodeRequest, opts ...grpc.CallOption) (*JoinHouseholdByCodeResponse, error)
 	DeleteAccount(ctx context.Context, in *DeleteAccountRequest, opts ...grpc.CallOption) (*DeleteAccountResponse, error)
+	LeaveHousehold(ctx context.Context, in *LeaveHouseholdRequest, opts ...grpc.CallOption) (*LeaveHouseholdResponse, error)
+	RemoveMember(ctx context.Context, in *RemoveMemberRequest, opts ...grpc.CallOption) (*RemoveMemberResponse, error)
 }
 
 type householdServiceClient struct {
@@ -191,6 +195,26 @@ func (c *householdServiceClient) DeleteAccount(ctx context.Context, in *DeleteAc
 	return out, nil
 }
 
+func (c *householdServiceClient) LeaveHousehold(ctx context.Context, in *LeaveHouseholdRequest, opts ...grpc.CallOption) (*LeaveHouseholdResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LeaveHouseholdResponse)
+	err := c.cc.Invoke(ctx, HouseholdService_LeaveHousehold_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *householdServiceClient) RemoveMember(ctx context.Context, in *RemoveMemberRequest, opts ...grpc.CallOption) (*RemoveMemberResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveMemberResponse)
+	err := c.cc.Invoke(ctx, HouseholdService_RemoveMember_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HouseholdServiceServer is the server API for HouseholdService service.
 // All implementations must embed UnimplementedHouseholdServiceServer
 // for forward compatibility.
@@ -208,6 +232,8 @@ type HouseholdServiceServer interface {
 	GenerateInviteCode(context.Context, *GenerateInviteCodeRequest) (*GenerateInviteCodeResponse, error)
 	JoinHouseholdByCode(context.Context, *JoinHouseholdByCodeRequest) (*JoinHouseholdByCodeResponse, error)
 	DeleteAccount(context.Context, *DeleteAccountRequest) (*DeleteAccountResponse, error)
+	LeaveHousehold(context.Context, *LeaveHouseholdRequest) (*LeaveHouseholdResponse, error)
+	RemoveMember(context.Context, *RemoveMemberRequest) (*RemoveMemberResponse, error)
 	mustEmbedUnimplementedHouseholdServiceServer()
 }
 
@@ -256,6 +282,12 @@ func (UnimplementedHouseholdServiceServer) JoinHouseholdByCode(context.Context, 
 }
 func (UnimplementedHouseholdServiceServer) DeleteAccount(context.Context, *DeleteAccountRequest) (*DeleteAccountResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteAccount not implemented")
+}
+func (UnimplementedHouseholdServiceServer) LeaveHousehold(context.Context, *LeaveHouseholdRequest) (*LeaveHouseholdResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method LeaveHousehold not implemented")
+}
+func (UnimplementedHouseholdServiceServer) RemoveMember(context.Context, *RemoveMemberRequest) (*RemoveMemberResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveMember not implemented")
 }
 func (UnimplementedHouseholdServiceServer) mustEmbedUnimplementedHouseholdServiceServer() {}
 func (UnimplementedHouseholdServiceServer) testEmbeddedByValue()                          {}
@@ -512,6 +544,42 @@ func _HouseholdService_DeleteAccount_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _HouseholdService_LeaveHousehold_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LeaveHouseholdRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HouseholdServiceServer).LeaveHousehold(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HouseholdService_LeaveHousehold_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HouseholdServiceServer).LeaveHousehold(ctx, req.(*LeaveHouseholdRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HouseholdService_RemoveMember_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveMemberRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HouseholdServiceServer).RemoveMember(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HouseholdService_RemoveMember_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HouseholdServiceServer).RemoveMember(ctx, req.(*RemoveMemberRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // HouseholdService_ServiceDesc is the grpc.ServiceDesc for HouseholdService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -570,6 +638,14 @@ var HouseholdService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteAccount",
 			Handler:    _HouseholdService_DeleteAccount_Handler,
+		},
+		{
+			MethodName: "LeaveHousehold",
+			Handler:    _HouseholdService_LeaveHousehold_Handler,
+		},
+		{
+			MethodName: "RemoveMember",
+			Handler:    _HouseholdService_RemoveMember_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

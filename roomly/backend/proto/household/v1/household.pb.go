@@ -1519,6 +1519,206 @@ func (x *DeleteAccountResponse) GetSuccess() bool {
 	return false
 }
 
+type LeaveHouseholdRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaveHouseholdRequest) Reset() {
+	*x = LeaveHouseholdRequest{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaveHouseholdRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaveHouseholdRequest) ProtoMessage() {}
+
+func (x *LeaveHouseholdRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaveHouseholdRequest.ProtoReflect.Descriptor instead.
+func (*LeaveHouseholdRequest) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *LeaveHouseholdRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+func (x *LeaveHouseholdRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type LeaveHouseholdResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaveHouseholdResponse) Reset() {
+	*x = LeaveHouseholdResponse{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaveHouseholdResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaveHouseholdResponse) ProtoMessage() {}
+
+func (x *LeaveHouseholdResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaveHouseholdResponse.ProtoReflect.Descriptor instead.
+func (*LeaveHouseholdResponse) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *LeaveHouseholdResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+type RemoveMemberRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HouseholdId   int64                  `protobuf:"varint,1,opt,name=household_id,json=householdId,proto3" json:"household_id,omitempty"`
+	OwnerUserId   int64                  `protobuf:"varint,2,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
+	TargetUserId  int64                  `protobuf:"varint,3,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveMemberRequest) Reset() {
+	*x = RemoveMemberRequest{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveMemberRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveMemberRequest) ProtoMessage() {}
+
+func (x *RemoveMemberRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveMemberRequest.ProtoReflect.Descriptor instead.
+func (*RemoveMemberRequest) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *RemoveMemberRequest) GetHouseholdId() int64 {
+	if x != nil {
+		return x.HouseholdId
+	}
+	return 0
+}
+
+func (x *RemoveMemberRequest) GetOwnerUserId() int64 {
+	if x != nil {
+		return x.OwnerUserId
+	}
+	return 0
+}
+
+func (x *RemoveMemberRequest) GetTargetUserId() int64 {
+	if x != nil {
+		return x.TargetUserId
+	}
+	return 0
+}
+
+type RemoveMemberResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveMemberResponse) Reset() {
+	*x = RemoveMemberResponse{}
+	mi := &file_proto_household_v1_household_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveMemberResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveMemberResponse) ProtoMessage() {}
+
+func (x *RemoveMemberResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_household_v1_household_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveMemberResponse.ProtoReflect.Descriptor instead.
+func (*RemoveMemberResponse) Descriptor() ([]byte, []int) {
+	return file_proto_household_v1_household_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *RemoveMemberResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 var File_proto_household_v1_household_proto protoreflect.FileDescriptor
 
 const file_proto_household_v1_household_proto_rawDesc = "" +
@@ -1616,7 +1816,19 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x14DeleteAccountRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"1\n" +
 	"\x15DeleteAccountResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xc8\t\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"S\n" +
+	"\x15LeaveHouseholdRequest\x12!\n" +
+	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"2\n" +
+	"\x16LeaveHouseholdResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x82\x01\n" +
+	"\x13RemoveMemberRequest\x12!\n" +
+	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\"\n" +
+	"\rowner_user_id\x18\x02 \x01(\x03R\vownerUserId\x12$\n" +
+	"\x0etarget_user_id\x18\x03 \x01(\x03R\ftargetUserId\"0\n" +
+	"\x14RemoveMemberResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xfc\n" +
+	"\n" +
 	"\x10HouseholdService\x12X\n" +
 	"\rCreateAccount\x12\".household.v1.CreateAccountRequest\x1a#.household.v1.CreateAccountResponse\x12@\n" +
 	"\x05Login\x12\x1a.household.v1.LoginRequest\x1a\x1b.household.v1.LoginResponse\x12a\n" +
@@ -1631,7 +1843,9 @@ const file_proto_household_v1_household_proto_rawDesc = "" +
 	"\x11GetUserHouseholds\x12&.household.v1.GetUserHouseholdsRequest\x1a'.household.v1.GetUserHouseholdsResponse\x12g\n" +
 	"\x12GenerateInviteCode\x12'.household.v1.GenerateInviteCodeRequest\x1a(.household.v1.GenerateInviteCodeResponse\x12j\n" +
 	"\x13JoinHouseholdByCode\x12(.household.v1.JoinHouseholdByCodeRequest\x1a).household.v1.JoinHouseholdByCodeResponse\x12X\n" +
-	"\rDeleteAccount\x12\".household.v1.DeleteAccountRequest\x1a#.household.v1.DeleteAccountResponseBMZKgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1;householdv1b\x06proto3"
+	"\rDeleteAccount\x12\".household.v1.DeleteAccountRequest\x1a#.household.v1.DeleteAccountResponse\x12[\n" +
+	"\x0eLeaveHousehold\x12#.household.v1.LeaveHouseholdRequest\x1a$.household.v1.LeaveHouseholdResponse\x12U\n" +
+	"\fRemoveMember\x12!.household.v1.RemoveMemberRequest\x1a\".household.v1.RemoveMemberResponseBMZKgithub.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1;householdv1b\x06proto3"
 
 var (
 	file_proto_household_v1_household_proto_rawDescOnce sync.Once
@@ -1645,7 +1859,7 @@ func file_proto_household_v1_household_proto_rawDescGZIP() []byte {
 	return file_proto_household_v1_household_proto_rawDescData
 }
 
-var file_proto_household_v1_household_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_proto_household_v1_household_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_proto_household_v1_household_proto_goTypes = []any{
 	(*User)(nil),                          // 0: household.v1.User
 	(*Household)(nil),                     // 1: household.v1.Household
@@ -1675,6 +1889,10 @@ var file_proto_household_v1_household_proto_goTypes = []any{
 	(*JoinHouseholdByCodeResponse)(nil),   // 25: household.v1.JoinHouseholdByCodeResponse
 	(*DeleteAccountRequest)(nil),          // 26: household.v1.DeleteAccountRequest
 	(*DeleteAccountResponse)(nil),         // 27: household.v1.DeleteAccountResponse
+	(*LeaveHouseholdRequest)(nil),         // 28: household.v1.LeaveHouseholdRequest
+	(*LeaveHouseholdResponse)(nil),        // 29: household.v1.LeaveHouseholdResponse
+	(*RemoveMemberRequest)(nil),           // 30: household.v1.RemoveMemberRequest
+	(*RemoveMemberResponse)(nil),          // 31: household.v1.RemoveMemberResponse
 }
 var file_proto_household_v1_household_proto_depIdxs = []int32{
 	0,  // 0: household.v1.Household.members:type_name -> household.v1.User
@@ -1700,21 +1918,25 @@ var file_proto_household_v1_household_proto_depIdxs = []int32{
 	22, // 20: household.v1.HouseholdService.GenerateInviteCode:input_type -> household.v1.GenerateInviteCodeRequest
 	24, // 21: household.v1.HouseholdService.JoinHouseholdByCode:input_type -> household.v1.JoinHouseholdByCodeRequest
 	26, // 22: household.v1.HouseholdService.DeleteAccount:input_type -> household.v1.DeleteAccountRequest
-	3,  // 23: household.v1.HouseholdService.CreateAccount:output_type -> household.v1.CreateAccountResponse
-	5,  // 24: household.v1.HouseholdService.Login:output_type -> household.v1.LoginResponse
-	7,  // 25: household.v1.HouseholdService.CustomizeAccount:output_type -> household.v1.CustomizeAccountResponse
-	19, // 26: household.v1.HouseholdService.GetUser:output_type -> household.v1.GetUserResponse
-	9,  // 27: household.v1.HouseholdService.CreateHousehold:output_type -> household.v1.CreateHouseholdResponse
-	17, // 28: household.v1.HouseholdService.GetHousehold:output_type -> household.v1.GetHouseholdResponse
-	11, // 29: household.v1.HouseholdService.InviteUser:output_type -> household.v1.InviteUserResponse
-	13, // 30: household.v1.HouseholdService.UpdateHouseholdConfig:output_type -> household.v1.UpdateHouseholdConfigResponse
-	15, // 31: household.v1.HouseholdService.CheckMembership:output_type -> household.v1.CheckMembershipResponse
-	21, // 32: household.v1.HouseholdService.GetUserHouseholds:output_type -> household.v1.GetUserHouseholdsResponse
-	23, // 33: household.v1.HouseholdService.GenerateInviteCode:output_type -> household.v1.GenerateInviteCodeResponse
-	25, // 34: household.v1.HouseholdService.JoinHouseholdByCode:output_type -> household.v1.JoinHouseholdByCodeResponse
-	27, // 35: household.v1.HouseholdService.DeleteAccount:output_type -> household.v1.DeleteAccountResponse
-	23, // [23:36] is the sub-list for method output_type
-	10, // [10:23] is the sub-list for method input_type
+	28, // 23: household.v1.HouseholdService.LeaveHousehold:input_type -> household.v1.LeaveHouseholdRequest
+	30, // 24: household.v1.HouseholdService.RemoveMember:input_type -> household.v1.RemoveMemberRequest
+	3,  // 25: household.v1.HouseholdService.CreateAccount:output_type -> household.v1.CreateAccountResponse
+	5,  // 26: household.v1.HouseholdService.Login:output_type -> household.v1.LoginResponse
+	7,  // 27: household.v1.HouseholdService.CustomizeAccount:output_type -> household.v1.CustomizeAccountResponse
+	19, // 28: household.v1.HouseholdService.GetUser:output_type -> household.v1.GetUserResponse
+	9,  // 29: household.v1.HouseholdService.CreateHousehold:output_type -> household.v1.CreateHouseholdResponse
+	17, // 30: household.v1.HouseholdService.GetHousehold:output_type -> household.v1.GetHouseholdResponse
+	11, // 31: household.v1.HouseholdService.InviteUser:output_type -> household.v1.InviteUserResponse
+	13, // 32: household.v1.HouseholdService.UpdateHouseholdConfig:output_type -> household.v1.UpdateHouseholdConfigResponse
+	15, // 33: household.v1.HouseholdService.CheckMembership:output_type -> household.v1.CheckMembershipResponse
+	21, // 34: household.v1.HouseholdService.GetUserHouseholds:output_type -> household.v1.GetUserHouseholdsResponse
+	23, // 35: household.v1.HouseholdService.GenerateInviteCode:output_type -> household.v1.GenerateInviteCodeResponse
+	25, // 36: household.v1.HouseholdService.JoinHouseholdByCode:output_type -> household.v1.JoinHouseholdByCodeResponse
+	27, // 37: household.v1.HouseholdService.DeleteAccount:output_type -> household.v1.DeleteAccountResponse
+	29, // 38: household.v1.HouseholdService.LeaveHousehold:output_type -> household.v1.LeaveHouseholdResponse
+	31, // 39: household.v1.HouseholdService.RemoveMember:output_type -> household.v1.RemoveMemberResponse
+	25, // [25:40] is the sub-list for method output_type
+	10, // [10:25] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name
@@ -1731,7 +1953,7 @@ func file_proto_household_v1_household_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_household_v1_household_proto_rawDesc), len(file_proto_household_v1_household_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
