@@ -310,10 +310,10 @@ func TestGetFairnessScores_SuccessEnrichesWithMemberNames(t *testing.T) {
 	}
 
 	var out struct {
-		HouseholdID     int64   `json:"household_id"`
-		Days            int     `json:"days"`
-		TotalDifficulty int32   `json:"total_difficulty"`
-		Scores          []struct {
+		HouseholdID   int64 `json:"household_id"`
+		Days          int   `json:"days"`
+		TotalDuration int32 `json:"total_duration"` // renamed from total_difficulty in main
+		Scores        []struct {
 			UserID              int64   `json:"user_id"`
 			Name                string  `json:"name"`
 			CompletedDifficulty int32   `json:"completed_difficulty"`
@@ -329,8 +329,8 @@ func TestGetFairnessScores_SuccessEnrichesWithMemberNames(t *testing.T) {
 	if out.Days != 28 {
 		t.Errorf("days should default to 28, got %d", out.Days)
 	}
-	if out.TotalDifficulty != 50 {
-		t.Errorf("total_difficulty: got %d, want 50", out.TotalDifficulty)
+	if out.TotalDuration != 50 {
+		t.Errorf("total_duration: got %d, want 50", out.TotalDuration)
 	}
 	if len(out.Scores) != 2 {
 		t.Fatalf("expected 2 scores, got %d", len(out.Scores))

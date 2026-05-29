@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/adapters/grpc"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/application/core/domain"
@@ -21,6 +22,9 @@ type mockAPIPort struct {
 	getBreakdownErr    error
 	addPaymentErr      error
 	settleDebtErr      error
+	getAgingDebtsRes           []domain.AgingDebt
+	getAgingDebtsErr           error
+	getAgingDebtsLastThreshold time.Duration
 }
 
 func (m *mockAPIPort) LogExpense(expense *domain.Expense, splitAmongUserIDs []int64) (*domain.Expense, error) {
@@ -40,6 +44,10 @@ func (m *mockAPIPort) AddPaymentMethod(profile *domain.PaymentProfile) error {
 }
 func (m *mockAPIPort) SettleDebt(householdID int64, fromUserID int64, toUserID int64, amount float64) error {
 	return m.settleDebtErr
+}
+func (m *mockAPIPort) GetAgingDebts(householdID int64, now time.Time, threshold time.Duration) ([]domain.AgingDebt, error) {
+	m.getAgingDebtsLastThreshold = threshold
+	return m.getAgingDebtsRes, m.getAgingDebtsErr
 }
 
 func TestLogExpense(t *testing.T) {
@@ -211,5 +219,57 @@ func TestSettleDebt_Error(t *testing.T) {
 	_, err := adapter.SettleDebt(context.Background(), req)
 	if err == nil {
 		t.Fatal("expected error, got nil")
+	}
+}
+
+func TestGetAgingDebts_AdaptsDomainToProto(t *testing.T) {
+	createdAt := time.Date(2026, time.May, 15, 9, 30, 0, 0, time.UTC)
+	mockAPI := &mockAPIPort{
+		getAgingDebtsRes: []domain.AgingDebt{
+			{
+				DebtorUserID:    2,
+				CreditorUserID:  1,
+				Amount:          15.50,
+				OldestExpenseAt: createdAt,
+			},
+		},
+	}
+	adapter := grpc.NewAdapter(mockAPI)
+
+	req := &pb.GetAgingDebtsRequest{
+		HouseholdId:   1,
+		Now:           "2026-05-28T12:00:00Z",
+		ThresholdDays: 7,
+	}
+	res, err := adapter.GetAgingDebts(context.Background(), req)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(res.Debts) != 1 {
+		t.Fatalf("expected 1 debt, got %d", len(res.Debts))
+	}
+	d := res.Debts[0]
+	if d.DebtorUserId != 2 || d.CreditorUserId != 1 {
+		t.Errorf("debtor/creditor: got %d/%d, want 2/1", d.DebtorUserId, d.CreditorUserId)
+	}
+	if d.Amount != 15.50 {
+		t.Errorf("amount: got %f, want 15.50", d.Amount)
+	}
+	if d.OldestExpenseAt != "2026-05-15T09:30:00Z" {
+		t.Errorf("oldest_expense_at: got %q, want RFC3339 form", d.OldestExpenseAt)
+	}
+	// Verify the application was called with the threshold translated into a duration.
+	if mockAPI.getAgingDebtsLastThreshold != 7*24*time.Hour {
+		t.Errorf("threshold: got %v, want 7 days", mockAPI.getAgingDebtsLastThreshold)
+	}
+}
+
+func TestGetAgingDebts_InvalidNowReturnsError(t *testing.T) {
+	mockAPI := &mockAPIPort{}
+	adapter := grpc.NewAdapter(mockAPI)
+
+	req := &pb.GetAgingDebtsRequest{HouseholdId: 1, Now: "not-a-date", ThresholdDays: 7}
+	if _, err := adapter.GetAgingDebts(context.Background(), req); err == nil {
+		t.Fatal("expected error for invalid Now, got nil")
 	}
 }
