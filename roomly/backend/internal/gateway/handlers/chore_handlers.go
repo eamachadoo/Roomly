@@ -36,6 +36,14 @@ func (h *GatewayHandler) CreateChore(c *gin.Context) {
 		return
 	}
 
+	// CreateChore triggers a schedule regeneration internally — notify everyone
+	// else so they know their assignments may have changed.
+	var callerID int64
+	if uid, ok := c.Get("userID"); ok {
+		callerID = int64(uid.(uint))
+	}
+	h.fanOutScheduleChanged(c.Request.Context(), householdID, callerID, "new chore added: "+req.Name)
+
 	c.JSON(http.StatusCreated, res)
 }
 
@@ -106,6 +114,9 @@ func (h *GatewayHandler) SetUserAvailability(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+
+	// Availability changes can redistribute existing chores — notify the others.
+	h.fanOutScheduleChanged(c.Request.Context(), householdID, int64(userID.(uint)), "a housemate updated their availability")
 
 	c.JSON(http.StatusOK, res)
 }
