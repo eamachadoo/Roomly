@@ -63,12 +63,15 @@ export default function TabLayout() {
         }).start();
     };
 
-    const closeSwitcher = () => {
+    const closeSwitcher = (onDone?: () => void) => {
         Animated.timing(slideAnim, {
             toValue: 400,
             duration: 200,
             useNativeDriver: true,
-        }).start(() => setSwitcherOpen(false));
+        }).start(() => {
+            setSwitcherOpen(false);
+            onDone?.();
+        });
     };
 
     const handleSelect = async (household: FocusedHousehold) => {
@@ -221,8 +224,8 @@ export default function TabLayout() {
                 />
             </Tabs>
 
-            <Modal visible={switcherOpen} transparent statusBarTranslucent animationType="none" onRequestClose={closeSwitcher}>
-                <TouchableWithoutFeedback onPress={closeSwitcher}>
+            <Modal visible={switcherOpen} transparent statusBarTranslucent animationType="none" onRequestClose={() => closeSwitcher()}>
+                <TouchableWithoutFeedback onPress={() => closeSwitcher()}>
                     <View style={styles.overlay}>
                         <TouchableWithoutFeedback>
                             <Animated.View
@@ -259,10 +262,7 @@ export default function TabLayout() {
 
                                 <TouchableOpacity
                                     style={styles.newHouseholdButton}
-                                    onPress={() => {
-                                        closeSwitcher();
-                                        router.push('/(onboarding)/household-selector');
-                                    }}
+                                    onPress={() => closeSwitcher(() => router.push({ pathname: '/(onboarding)/household-selector', params: { from: 'switcher' } }))}
                                     activeOpacity={0.7}
                                 >
                                     <View style={styles.newHouseholdIcon}>

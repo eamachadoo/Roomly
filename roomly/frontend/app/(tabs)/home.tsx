@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
     View, Text, ScrollView, StyleSheet,
     TouchableOpacity, ActivityIndicator, Animated,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts } from '../../src/constants/theme';
-import { choreApi, Chore, FairnessReport } from '../../src/api/chore';
+import { choreApi } from '../../src/api/chore';
+import { financeApi, PairBalance } from '../../src/api/finance';
+import { householdApi, HouseholdMember } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
 
 const AVATAR_COLORS = ['#3ec7b9', '#008080', '#d2b48c', '#83d593', '#5a4343', '#7c9408'];
@@ -46,6 +48,32 @@ function getGreeting(): string {
     return 'Good evening';
 }
 
+function getWarmPhrase(
+    done: number,
+    total: number,
+    overdueCount: number,
+    isOwed: boolean,
+    owes: boolean,
+    loading: boolean,
+    expensesLoading: boolean,
+): string | null {
+    if (loading || expensesLoading) return null;
+    const allDone = total > 0 && done === total;
+    const nothingToday = total === 0;
+    const allClear = !isOwed && !owes;
+    if (allDone && allClear) return 'Your home is flowing beautifully today';
+    if (allDone && isOwed) return "All tasks done — and the money's heading your way";
+    if (allDone && owes) return 'Smashed your tasks! Time to settle up with the crew';
+    if (nothingToday && allClear) return 'A peaceful day ahead — savour the calm';
+    if (nothingToday && isOwed) return 'Free day and you\'re owed some cash — nice';
+    if (nothingToday) return 'Nothing on your plate today, enjoy the breather';
+    if (overdueCount > 0 && done === 0) return 'A few things from before are waiting for you';
+    if (overdueCount > 0) return 'Good progress — still a couple of things from before';
+    if (total - done === 1) return "One last task and you're done — so close!";
+    if (done > 0) return 'Great momentum — keep that energy going!';
+    return "Let's make today a good one";
+}
+
 interface TodayTask {
     assignmentId: number;
     choreId: number;
@@ -56,116 +84,63 @@ interface TodayTask {
     isOverdue: boolean;
 }
 
-function HomeTaskCard({ task, today, completing, onToggle }: {
+function HomeTaskCard({ task, completing, onToggle }: {
     task: TodayTask;
-    today: string;
     completing: number | null;
     onToggle: (task: TodayTask) => void;
 }) {
-    const done = task.completed;
-    const isPastDay = !!task.day && task.day < today;
-    // Lock completed tasks from past days — can't uncheck yesterday's done work.
-    const locked = isPastDay && done;
-    const isCompleting = completing === task.assignmentId && !done;
-    const isUncompleting = completing === task.assignmentId && done;
+    const showOverdue = task.isOverdue && !task.completed;
     const btnScale = useRef(new Animated.Value(1)).current;
-    const showDone = done || isCompleting;
-    const showOverdue = task.isOverdue && !done;
+    const exitOpacity = useRef(new Animated.Value(1)).current;
+    const exitTranslate = useRef(new Animated.Value(0)).current;
+    const animating = useRef(false);
 
     const handlePress = () => {
-        if (locked) return;
-        if (!done) {
-            Animated.sequence([
-                Animated.spring(btnScale, { toValue: 1.4, useNativeDriver: true, speed: 60, bounciness: 0 }),
-                Animated.spring(btnScale, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 12 }),
-            ]).start();
-        }
-        onToggle(task);
+        if (completing !== null || animating.current) return;
+        animating.current = true;
+        Animated.sequence([
+            Animated.spring(btnScale, { toValue: 1.35, useNativeDriver: true, speed: 60, bounciness: 0 }),
+            Animated.spring(btnScale, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 12 }),
+        ]).start();
+        Animated.parallel([
+            Animated.timing(exitOpacity, { toValue: 0, duration: 280, delay: 120, useNativeDriver: true }),
+            Animated.timing(exitTranslate, { toValue: 36, duration: 280, delay: 120, useNativeDriver: true }),
+        ]).start(() => {
+            animating.current = false;
+            onToggle(task);
+        });
     };
 
     return (
-        <View style={[styles.taskCard, showOverdue && styles.taskCardOverdue]}>
-            <View style={[styles.taskIcon, showDone && styles.taskIconDone]}>
-                <Ionicons name="construct-outline" size={18} color={showDone ? Colors.tabIconDefault : Colors.tint_dark} />
+        <Animated.View style={[
+            styles.taskCard,
+            showOverdue && styles.taskCardOverdue,
+            { opacity: exitOpacity, transform: [{ translateX: exitTranslate }] },
+        ]}>
+            <View style={styles.taskIcon}>
+                <Ionicons name="construct-outline" size={18} color={Colors.tint_dark} />
             </View>
             <View style={styles.taskInfo}>
-                <Text style={[styles.taskName, showDone && styles.taskNameDone]}>{task.name}</Text>
+                <Text style={styles.taskName}>{task.name}</Text>
                 {!!task.description && (
                     <Text style={styles.taskDesc} numberOfLines={1}>{task.description}</Text>
                 )}
                 {showOverdue && <Text style={styles.overdueLabel}>Overdue</Text>}
             </View>
-            <TouchableOpacity onPress={handlePress} disabled={locked || completing === task.assignmentId} activeOpacity={locked ? 1 : 0.8}>
+            <TouchableOpacity onPress={handlePress} disabled={completing === task.assignmentId} activeOpacity={0.8}>
                 <Animated.View style={[
-                    showDone ? styles.completeBtnDone : showOverdue ? styles.completeBtnOverdue : styles.completeBtn,
-                    locked && styles.completeBtnLocked,
+                    showOverdue ? styles.completeBtnOverdue : styles.completeBtn,
                     { transform: [{ scale: btnScale }] },
                 ]}>
-                    {isUncompleting
-                        ? <ActivityIndicator size="small" color={Colors.success} />
-                        : showDone
-                        ? <Ionicons name="checkmark-sharp" size={22} color={locked ? Colors.tabIconDefault : Colors.success} />
-                        : null}
+                    {completing === task.assignmentId && (
+                        <ActivityIndicator size="small" color={Colors.success} />
+                    )}
                 </Animated.View>
             </TouchableOpacity>
-        </View>
+        </Animated.View>
     );
 }
 
-// Sorts members by share descending so the top contributor sits at the top.
-// Renders a horizontal bar normalised against the most-contributing member,
-// plus a ratio badge ("1.4×") indicating how their share compares to fair.
-function FairnessRow({
-    name,
-    userId,
-    share,
-    ratio,
-    completedCount,
-    completedDifficulty,
-    maxShare,
-    noData,
-}: {
-    name: string;
-    userId: number;
-    share: number;
-    ratio: number;
-    completedCount: number;
-    completedDifficulty: number;
-    maxShare: number;
-    noData: boolean;
-}) {
-    const initial = (name || '?')[0]?.toUpperCase() ?? '?';
-    const barWidth = maxShare > 0 ? (share / maxShare) * 100 : 0;
-    // Tier: > 1.1 above fair, [0.9, 1.1] fair, < 0.9 below fair.
-    const barColor = noData
-        ? Colors.background_dark
-        : ratio >= 1.1
-            ? Colors.success
-            : ratio >= 0.9
-                ? Colors.tint_dark
-                : '#e8954a';
-    return (
-        <View style={styles.fairnessRow}>
-            <View style={[styles.fairnessAvatar, { backgroundColor: avatarColor(userId) }]}>
-                <Text style={styles.fairnessAvatarText}>{initial}</Text>
-            </View>
-            <View style={styles.fairnessBody}>
-                <View style={styles.fairnessTopLine}>
-                    <Text style={styles.fairnessName} numberOfLines={1}>{name || `User #${userId}`}</Text>
-                    <Text style={[styles.fairnessRatio, { color: barColor }]}>
-                        {noData ? '—' : `${ratio.toFixed(2)}×`}
-                    </Text>
-                </View>
-                <View style={styles.fairnessBarTrack}>
-                    <View style={[styles.fairnessBarFill, { width: `${barWidth}%` as any, backgroundColor: barColor }]} />
-                </View>
-                <Text style={styles.fairnessSub}>
-                    {completedCount} task{completedCount === 1 ? '' : 's'} • {completedDifficulty} pts • {(share * 100).toFixed(0)}% of work
-                </Text>
-            </View>
-        </View>
-    );
-}
 
 export default function HomeScreen() {
     const router = useRouter();
@@ -175,8 +150,10 @@ export default function HomeScreen() {
     const [todayTasks, setTodayTasks] = useState<TodayTask[]>([]);
     const [loading, setLoading] = useState(true);
     const [completing, setCompleting] = useState<number | null>(null);
-    const [fairness, setFairness] = useState<FairnessReport | null>(null);
-    const [fairnessLoading, setFairnessLoading] = useState(true);
+    const [myBalance, setMyBalance] = useState(0);
+    const [pairBalances, setPairBalances] = useState<PairBalance[]>([]);
+    const [members, setMembers] = useState<HouseholdMember[]>([]);
+    const [expensesLoading, setExpensesLoading] = useState(true);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -239,21 +216,27 @@ export default function HomeScreen() {
             setLoading(false);
         }
 
-        // Fairness scores load independently — failure here shouldn't block the
-        // task list from rendering.
-        setFairnessLoading(true);
+        setExpensesLoading(true);
         try {
-            const report = await choreApi.getFairnessScores(focusedHousehold.id, token);
-            setFairness(report);
+            const [balances, pairs, hh] = await Promise.all([
+                financeApi.getBalance(focusedHousehold.id, token),
+                financeApi.getPairwiseBalances(focusedHousehold.id, token),
+                householdApi.getHousehold(focusedHousehold.id, token),
+            ]);
+            const userRawAgain = await AsyncStorage.getItem('user');
+            const uid = userRawAgain ? JSON.parse(userRawAgain).id : null;
+            const myBal = balances.find(b => b.user_id === uid);
+            setMyBalance(myBal?.amount ?? 0);
+            setPairBalances(pairs);
+            setMembers(hh.members);
         } catch (err) {
-            console.warn('Fairness load failed:', err);
-            setFairness(null);
+            console.warn('Expenses load failed:', err);
         } finally {
-            setFairnessLoading(false);
+            setExpensesLoading(false);
         }
     }, [focusedHousehold]);
 
-    useEffect(() => { load(); }, [load]);
+    useFocusEffect(useCallback(() => { load(); }, [load]));
 
     const handleToggle = async (task: TodayTask) => {
         if (!focusedHousehold || completing !== null) return;
@@ -261,12 +244,12 @@ export default function HomeScreen() {
         if (!token) return;
         setCompleting(task.assignmentId);
         try {
-            if (task.completed) {
-                await choreApi.uncompleteAssignment(focusedHousehold.id, task.assignmentId, token);
-            } else {
-                await choreApi.completeAssignment(focusedHousehold.id, task.assignmentId, token);
-            }
-            await load();
+            await choreApi.completeAssignment(focusedHousehold.id, task.assignmentId, token);
+            // Optimistic update — mark locally so no full reload is needed.
+            // The tasks tab will sync via useFocusEffect when navigated to.
+            setTodayTasks(prev =>
+                prev.map(t => t.assignmentId === task.assignmentId ? { ...t, completed: true } : t)
+            );
         } catch { } finally {
             setCompleting(null);
         }
@@ -276,6 +259,13 @@ export default function HomeScreen() {
     const total = todayTasks.length;
     const allDone = total > 0 && done === total;
     const progress = total > 0 ? done / total : 0;
+    const overdueCount = todayTasks.filter(t => t.isOverdue && !t.completed).length;
+
+    const memberById = (id: number) => members.find(m => m.id === id);
+    const isOwed = myBalance > 0.01;
+    const owes = myBalance < -0.01;
+    const owedToMe = pairBalances.filter(b => b.amount > 0.001).slice(0, 3);
+    const owedByMe = pairBalances.filter(b => b.amount < -0.001).slice(0, 3);
 
     return (
         <ScrollView
@@ -287,6 +277,15 @@ export default function HomeScreen() {
             <View style={styles.greeting}>
                 <Text style={styles.greetingLine}>{getGreeting()},</Text>
                 <Text style={styles.greetingName} numberOfLines={1}>{userName || 'there'}</Text>
+                {(() => {
+                    const phrase = getWarmPhrase(done, total, overdueCount, isOwed, owes, loading, expensesLoading);
+                    return phrase ? (
+                        <View style={styles.greetingPhraseWrap}>
+                            <Ionicons name="sparkles" size={12} color={Colors.tint_dark} />
+                            <Text style={styles.greetingPhrase}>{phrase}</Text>
+                        </View>
+                    ) : null;
+                })()}
             </View>
 
             {/* Today's Tasks card */}
@@ -300,7 +299,7 @@ export default function HomeScreen() {
                     )}
                 </View>
 
-                {!loading && total > 0 && (
+                {total > 0 && (
                     <View style={styles.progressBar}>
                         <View style={[
                             styles.progressFill,
@@ -310,7 +309,7 @@ export default function HomeScreen() {
                     </View>
                 )}
 
-                {loading ? (
+                {loading && todayTasks.length === 0 ? (
                     <ActivityIndicator color={Colors.tint_dark} style={{ marginVertical: 24 }} />
                 ) : total === 0 ? (
                     <View style={styles.centeredState}>
@@ -324,8 +323,8 @@ export default function HomeScreen() {
                     </View>
                 ) : (
                     <View style={styles.taskList}>
-                        {todayTasks.map(task => (
-                            <HomeTaskCard key={task.assignmentId} task={task} today={getToday()} completing={completing} onToggle={handleToggle} />
+                        {todayTasks.filter(t => !t.completed).map(task => (
+                            <HomeTaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} />
                         ))}
                     </View>
                 )}
@@ -340,52 +339,121 @@ export default function HomeScreen() {
                 </TouchableOpacity>
             </View>
 
-            {/* Fairness card */}
+            {/* Expenses card */}
             <View style={styles.card}>
-                <View style={styles.cardHeader}>
-                    <Text style={styles.cardTitle}>Fairness</Text>
-                    <Text style={styles.cardCount}>last {fairness?.days ?? 28} days</Text>
+                {/* Header row — icon + title grouped left */}
+                <View style={styles.expTitleRow}>
+                    <View style={styles.expIconWrap}>
+                        <Ionicons name="wallet-outline" size={16} color={Colors.tint_dark} />
+                    </View>
+                    <Text style={styles.cardTitle}>Expenses</Text>
                 </View>
 
-                {fairnessLoading ? (
-                    <ActivityIndicator color={Colors.tint_dark} style={{ marginVertical: 24 }} />
-                ) : !fairness || fairness.scores.length === 0 ? (
-                    <View style={styles.centeredState}>
-                        <Ionicons name="people-outline" size={32} color={Colors.background_dark} />
-                        <Text style={styles.centeredStateText}>No household members yet</Text>
-                    </View>
-                ) : fairness.total_difficulty === 0 ? (
-                    <View style={styles.centeredState}>
-                        <Ionicons name="stats-chart-outline" size={32} color={Colors.background_dark} />
-                        <Text style={styles.centeredStateText}>No tasks completed in this period</Text>
-                    </View>
+                {expensesLoading ? (
+                    <ActivityIndicator color={Colors.tint_dark} style={{ marginVertical: 28 }} />
                 ) : (
-                    (() => {
-                        const sorted = [...fairness.scores].sort((a, b) => b.share - a.share);
-                        const maxShare = sorted[0]?.share ?? 0;
-                        return (
-                            <View style={styles.fairnessList}>
-                                {sorted.map(s => (
-                                    <FairnessRow
-                                        key={s.user_id}
-                                        name={s.name}
-                                        userId={s.user_id}
-                                        share={s.share}
-                                        ratio={s.ratio}
-                                        completedCount={s.completed_count}
-                                        completedDifficulty={s.completed_difficulty}
-                                        maxShare={maxShare}
-                                        noData={fairness.total_difficulty === 0}
-                                    />
-                                ))}
-                                <Text style={styles.fairnessLegend}>
-                                    1.00× means doing exactly your fair share.
+                    <>
+                        {/* Balance hero */}
+                        <View style={[
+                            styles.expHero,
+                            isOwed && styles.expHeroPositive,
+                            owes && styles.expHeroNegative,
+                        ]}>
+                            <View style={styles.expHeroLeft}>
+                                <Text style={styles.expHeroLabel}>YOUR BALANCE</Text>
+                                <Text style={[
+                                    styles.expHeroAmount,
+                                    isOwed && styles.expHeroAmountPositive,
+                                    owes && styles.expHeroAmountNegative,
+                                ]}>
+                                    {isOwed
+                                        ? `+€${myBalance.toFixed(2)}`
+                                        : owes
+                                            ? `-€${Math.abs(myBalance).toFixed(2)}`
+                                            : '€0.00'}
                                 </Text>
                             </View>
-                        );
-                    })()
+                            <View style={[
+                                styles.expStatusPill,
+                                isOwed && styles.expStatusPillPositive,
+                                owes && styles.expStatusPillNegative,
+                            ]}>
+                                <Text style={[
+                                    styles.expStatusText,
+                                    isOwed && styles.expStatusTextPositive,
+                                    owes && styles.expStatusTextNegative,
+                                ]}>
+                                    {isOwed ? 'Owed to you' : owes ? 'You owe' : 'All clear'}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {/* Debt rows */}
+                        {owedToMe.length === 0 && owedByMe.length === 0 ? (
+                            <View style={[styles.centeredState, { paddingVertical: 10 }]}>
+                                <Ionicons name="checkmark-circle" size={28} color={Colors.success} />
+                                <Text style={[styles.centeredStateText, { color: Colors.success }]}>All settled up</Text>
+                            </View>
+                        ) : (
+                            <View style={styles.expList}>
+                                {owedToMe.length > 0 && (
+                                    <View style={styles.expSection}>
+                                        <Text style={styles.expSectionLabel}>OWED TO YOU</Text>
+                                        {owedToMe.map((pair, i) => {
+                                            const member = memberById(pair.other_user_id);
+                                            const name = member?.name || member?.email || `User #${pair.other_user_id}`;
+                                            return (
+                                                <View key={i} style={styles.expRow}>
+                                                    <View style={[styles.expAvatar, { backgroundColor: avatarColor(pair.other_user_id) }]}>
+                                                        <Text style={styles.expAvatarText}>{name[0].toUpperCase()}</Text>
+                                                    </View>
+                                                    <Text style={styles.expName} numberOfLines={1}>{name}</Text>
+                                                    <View style={styles.expAmountPill}>
+                                                        <Text style={styles.expAmountPillTextPos}>+€{pair.amount.toFixed(2)}</Text>
+                                                    </View>
+                                                </View>
+                                            );
+                                        })}
+                                    </View>
+                                )}
+                                {owedToMe.length > 0 && owedByMe.length > 0 && (
+                                    <View style={styles.expDivider} />
+                                )}
+                                {owedByMe.length > 0 && (
+                                    <View style={styles.expSection}>
+                                        <Text style={styles.expSectionLabel}>YOU OWE</Text>
+                                        {owedByMe.map((pair, i) => {
+                                            const member = memberById(pair.other_user_id);
+                                            const name = member?.name || member?.email || `User #${pair.other_user_id}`;
+                                            return (
+                                                <View key={i} style={styles.expRow}>
+                                                    <View style={[styles.expAvatar, { backgroundColor: avatarColor(pair.other_user_id) }]}>
+                                                        <Text style={styles.expAvatarText}>{name[0].toUpperCase()}</Text>
+                                                    </View>
+                                                    <Text style={styles.expName} numberOfLines={1}>{name}</Text>
+                                                    <View style={[styles.expAmountPill, styles.expAmountPillNeg]}>
+                                                        <Text style={styles.expAmountPillTextNeg}>-€{Math.abs(pair.amount).toFixed(2)}</Text>
+                                                    </View>
+                                                </View>
+                                            );
+                                        })}
+                                    </View>
+                                )}
+                            </View>
+                        )}
+                    </>
                 )}
+
+                <TouchableOpacity
+                    style={styles.seeAll}
+                    onPress={() => router.push('/(tabs)/costs')}
+                    activeOpacity={0.7}
+                >
+                    <Text style={styles.seeAllText}>See all expenses</Text>
+                    <Ionicons name="chevron-forward" size={14} color={Colors.tint_dark} />
+                </TouchableOpacity>
             </View>
+
         </ScrollView>
     );
 }
@@ -413,15 +481,33 @@ const styles = StyleSheet.create({
         color: Colors.text,
         marginTop: 2,
     },
+    greetingPhraseWrap: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: 6,
+        marginTop: 10,
+        backgroundColor: '#e6f5f2',
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: 20,
+        maxWidth: '100%',
+    },
+    greetingPhrase: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: Colors.tint_dark,
+        flexShrink: 1,
+    },
     card: {
         backgroundColor: Colors.background,
         borderRadius: 18,
         padding: 20,
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 3,
+        shadowRadius: 4,
+        elevation: 2,
     },
     cardHeader: {
         flexDirection: 'row',
@@ -460,6 +546,24 @@ const styles = StyleSheet.create({
     taskList: {
         marginTop: 14,
         gap: 10,
+    },
+    separator: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginVertical: 2,
+    },
+    separatorLine: {
+        flex: 1,
+        height: 1,
+        backgroundColor: Colors.background_dark,
+    },
+    separatorText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
     },
     // ── TaskCard (mirrors tasks.tsx) ──
     taskCard: {
@@ -544,10 +648,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         flexShrink: 0,
     },
-    completeBtnLocked: {
-        backgroundColor: Colors.background_dark,
-        opacity: 0.6,
-    },
     // ── States ──
     centeredState: {
         alignItems: 'center',
@@ -574,66 +674,121 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: Colors.tint_dark,
     },
-    // Fairness widget
-    fairnessList: {
-        gap: 12,
-    },
-    fairnessRow: {
+    // Expenses widget
+    expTitleRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: 8,
     },
-    fairnessAvatar: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+    expIconWrap: {
+        width: 28,
+        height: 28,
+        borderRadius: 8,
+        backgroundColor: Colors.background_light,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    fairnessAvatarText: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: '#fff',
-    },
-    fairnessBody: {
-        flex: 1,
-        gap: 4,
-    },
-    fairnessTopLine: {
+    expHero: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 8,
+        backgroundColor: Colors.background_light,
+        borderRadius: 14,
+        paddingHorizontal: 16,
+        paddingVertical: 16,
+        marginTop: 14,
     },
-    fairnessName: {
-        flex: 1,
-        fontSize: 14,
-        fontWeight: '600',
+    expHeroPositive: { backgroundColor: '#eaf7ee' },
+    expHeroNegative: { backgroundColor: '#fdeaea' },
+    expHeroLeft: {
+        gap: 4,
+    },
+    expHeroLabel: {
+        fontSize: 10,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.9,
+    },
+    expHeroAmount: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 26,
         color: Colors.text,
     },
-    fairnessRatio: {
+    expHeroAmountPositive: { color: Colors.success },
+    expHeroAmountNegative: { color: Colors.error },
+    expStatusPill: {
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: 20,
+        backgroundColor: Colors.background_dark,
+    },
+    expStatusPillPositive: { backgroundColor: '#c6ebd2' },
+    expStatusPillNegative: { backgroundColor: '#f5c6c6' },
+    expStatusText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+    },
+    expStatusTextPositive: { color: Colors.success },
+    expStatusTextNegative: { color: Colors.error },
+    expList: {
+        marginTop: 16,
+        gap: 12,
+    },
+    expSection: {
+        gap: 8,
+    },
+    expSectionLabel: {
+        fontSize: 10,
+        fontWeight: '700',
+        color: Colors.tabIconDefault,
+        textTransform: 'uppercase',
+        letterSpacing: 0.9,
+    },
+    expRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    expAvatar: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+    },
+    expAvatarText: {
         fontSize: 13,
         fontWeight: '700',
+        color: '#fff',
     },
-    fairnessBarTrack: {
-        height: 6,
-        backgroundColor: Colors.background_light,
-        borderRadius: 3,
-        overflow: 'hidden',
+    expName: {
+        flex: 1,
+        fontSize: 14,
+        fontWeight: '500',
+        color: Colors.text,
     },
-    fairnessBarFill: {
-        height: '100%',
-        borderRadius: 3,
+    expAmountPill: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 20,
+        backgroundColor: '#eaf7ee',
     },
-    fairnessSub: {
-        fontSize: 11,
-        color: Colors.tabIconDefault,
+    expAmountPillNeg: { backgroundColor: '#fdeaea' },
+    expAmountPillTextPos: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: Colors.success,
     },
-    fairnessLegend: {
-        fontSize: 11,
-        color: Colors.tabIconDefault,
-        textAlign: 'center',
-        marginTop: 4,
-        fontStyle: 'italic',
+    expAmountPillTextNeg: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: Colors.error,
+    },
+    expDivider: {
+        height: 1,
+        backgroundColor: Colors.background_dark,
     },
 });

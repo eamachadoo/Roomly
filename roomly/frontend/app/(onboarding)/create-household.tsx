@@ -30,7 +30,7 @@ function getToday(): string {
 
 export default function CreateHousehold() {
     const router = useRouter();
-    const { setFocusedHousehold } = useHousehold();
+    const { setFocusedHousehold, setAllHouseholds, allHouseholds } = useHousehold();
     const { setAuthState } = useAuth();
 
     const [name, setName] = useState('');
@@ -133,6 +133,7 @@ export default function CreateHousehold() {
             await AsyncStorage.setItem('focused_household_id', String(household.id));
             await AsyncStorage.setItem(`household_access_date_${household.id}`, getToday());
             setFocusedHousehold(household);
+            setAllHouseholds([...allHouseholds, household]);
 
             const allChores = [
                 ...Array.from(selectedPresets.values()).map(v => ({ name: v.displayName, description: v.description, difficulty: v.difficulty, frequency: v.frequency, timesPerPeriod: v.timesPerPeriod })),

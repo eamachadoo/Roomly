@@ -77,16 +77,6 @@ type OverdueAssignment struct {
 	Difficulty int32
 }
 
-// UserChoreDifficulty holds a user's personal perception of a chore's cost.
-// Difficulty overrides Chore.Difficulty in the scheduling algorithm.
-// EstimatedMinutes is how long the user expects the task to take.
-type UserChoreDifficulty struct {
-	UserID           int64
-	ChoreID          int64
-	Difficulty       int32 // 1–5; overrides Chore.Difficulty for this user
-	EstimatedMinutes int32 // 1–480
-}
-
 // WeekOf returns the ISO week key (e.g. "2026-W15") for a given day.
 func WeekOf(day time.Time) string {
 	y, w := day.ISOWeek()
@@ -99,10 +89,10 @@ func WeekOf(day time.Time) string {
 //   Ratio  > 1.0 → doing more than their fair share
 //   Ratio  < 1.0 → doing less than their fair share
 type MemberFairness struct {
-	UserID              int64
-	CompletedDifficulty int32
-	CompletedCount      int32
-	Share               float64
-	FairShare           float64
-	Ratio               float64
+	UserID          int64
+	CompletedDuration int32 // sum of duration_minutes for completed assignments (default 15 if unknown)
+	CompletedCount  int32
+	Share           float64
+	FairShare       float64
+	Ratio           float64
 }

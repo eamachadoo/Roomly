@@ -213,7 +213,7 @@ func (a *Adapter) GetFairnessScores(ctx context.Context, req *pb.GetFairnessScor
 	for _, s := range scores {
 		pbScores = append(pbScores, &pb.MemberFairness{
 			UserId:              s.UserID,
-			CompletedDifficulty: s.CompletedDifficulty,
+			CompletedDifficulty: s.CompletedDuration, // proto field reused for duration
 			CompletedCount:      s.CompletedCount,
 			Share:               s.Share,
 			FairShare:           s.FairShare,

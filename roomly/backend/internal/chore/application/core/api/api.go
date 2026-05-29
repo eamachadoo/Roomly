@@ -112,7 +112,6 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 	}
 
 	// 2.6 Load feedback to build preference weights per (user, chore).
-	// Positive avg rating → lower assignment cost; negative → higher cost.
 	allFeedback, _ := a.db.GetFeedbackByHousehold(householdID)
 	type ratingAccum struct{ sum, count int32 }
 	rawAccum := make(map[int64]map[int64]*ratingAccum) // userID → choreID → accum
@@ -132,6 +131,22 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 		preferenceWeight[uid] = make(map[int64]float64)
 		for cid, acc := range choreMap {
 			preferenceWeight[uid][cid] = float64(acc.sum) / float64(acc.count)
+		}
+	}
+	// Normalise per-user preferences: compute each user's mean rating across
+	// ALL chores (unrated count as 0), then subtract it when scoring.
+	// This means rating everything identically cancels out completely —
+	// only genuine relative preferences (liking some chores more than others)
+	// influence assignment. Prevents gaming by rating everything as disliked.
+	numChores := len(chores)
+	userMeanPref := make(map[int64]float64)
+	if numChores > 0 {
+		for uid, choreMap := range preferenceWeight {
+			var sum float64
+			for _, w := range choreMap {
+				sum += w
+			}
+			userMeanPref[uid] = sum / float64(numChores)
 		}
 	}
 
@@ -231,9 +246,13 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 						if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
 							score += choreDur * 2
 						}
-						// Preference weight: thumbs-up reduces cost, thumbs-down raises it.
-						if pref, ok := preferenceWeight[uid][chore.ID]; ok && pref != 0 {
-							score -= int32(pref * float64(choreDur))
+						// Normalised preference: only the deviation from the user's
+						// own mean matters, so rating everything identically has no effect.
+						if rated, ok := preferenceWeight[uid][chore.ID]; ok {
+							adjusted := rated - userMeanPref[uid]
+							if adjusted != 0 {
+								score -= int32(adjusted * float64(choreDur))
+							}
 						}
 						if selectedUser == -1 || score < bestScore {
 							selectedUser = uid
@@ -254,7 +273,7 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 					for _, uid := range availableUsers {
 						score := userWorkload[uid] + dayLoad[i]
 						if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
-							score += chore.Difficulty * 2
+							score += choreDur * 2
 						}
 						if selectedUser == -1 || score < bestScore {
 							selectedUser = uid
@@ -362,12 +381,16 @@ func (a *Application) GenerateMonthlySchedule(householdID int64, year int, month
 			continue
 		}
 
+		monthlyDur := chore.DurationMinutes
+		if monthlyDur == 0 {
+			monthlyDur = 15
+		}
 		var selectedUser int64 = -1
 		var minScore int32 = -1
 		for _, uid := range availableUsers {
 			score := userWorkload[uid]
 			if last, ok := lastAssignedTo[chore.ID]; ok && last == uid {
-				score += chore.Difficulty * 2
+				score += monthlyDur * 2
 			}
 			if selectedUser == -1 || score < minScore {
 				selectedUser = uid
@@ -434,17 +457,6 @@ func (a *Application) DeleteChore(id int64, householdID int64) error {
 	return a.db.DeleteChore(id)
 }
 
-// choreEffort returns the difficulty a specific user perceives for a chore,
-// falling back to the global Chore.Difficulty when no personal override exists.
-func choreEffort(userID int64, chore domain.Chore, userChoreDiff map[int64]map[int64]int32) int32 {
-	if byChore, ok := userChoreDiff[userID]; ok {
-		if d, ok := byChore[chore.ID]; ok {
-			return d
-		}
-	}
-	return chore.Difficulty
-}
-
 // occurrencesPerWeek returns how many assignments a chore generates in a single
 // weekly cycle. DAILY chores always occur 7 times; WEEKLY honors TimesPerPeriod.
 func occurrencesPerWeek(chore domain.Chore) int {
@@ -506,7 +518,7 @@ func (a *Application) GetFairnessScores(householdID int64, memberIDs []int64, si
 		return nil, 0, nil
 	}
 
-	diffByUser, countByUser, err := a.db.GetCompletedDifficultyByUser(householdID, since)
+	diffByUser, countByUser, err := a.db.GetCompletedDurationByUser(householdID, since)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -529,12 +541,12 @@ func (a *Application) GetFairnessScores(householdID int64, memberIDs []int64, si
 			ratio = share / fairShare
 		}
 		result = append(result, domain.MemberFairness{
-			UserID:              uid,
-			CompletedDifficulty: d,
-			CompletedCount:      c,
-			Share:               share,
-			FairShare:           fairShare,
-			Ratio:               ratio,
+			UserID:            uid,
+			CompletedDuration: d,
+			CompletedCount:    c,
+			Share:             share,
+			FairShare:         fairShare,
+			Ratio:             ratio,
 		})
 	}
 	return result, total, nil

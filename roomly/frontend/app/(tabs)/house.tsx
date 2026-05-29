@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
@@ -6,13 +6,17 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { householdApi, Household, HouseholdMember } from '../../src/api/household';
+import { choreApi, FairnessReport } from '../../src/api/chore';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import AlertModal from '../../src/components/AlertModal';
 
 // ─── sub-components ──────────────────────────────────────────────────────────
+
+const AVATAR_COLORS = ['#3ec7b9', '#008080', '#d2b48c', '#83d593', '#5a4343', '#7c9408'];
+function avatarColor(id: number) { return AVATAR_COLORS[id % AVATAR_COLORS.length]; }
 
 function MemberCard({ member, isHead }: { member: HouseholdMember; isHead: boolean }) {
     return (
@@ -26,6 +30,46 @@ function MemberCard({ member, isHead }: { member: HouseholdMember; isHead: boole
                 <Text style={[styles.roleText, isHead ? styles.roleTextHead : styles.roleTextMember]}>
                     {isHead ? 'Head' : 'Member'}
                 </Text>
+            </View>
+        </View>
+    );
+}
+
+function fairLabel(ratio: number, completedCount: number): { text: string; color: string; bg: string } {
+    if (completedCount === 0) return { text: 'No tasks yet', color: Colors.tabIconDefault, bg: Colors.background_dark };
+    if (ratio >= 1.3) return { text: 'Star performer', color: Colors.success,   bg: '#eaf7ee' };
+    if (ratio >= 1.1) return { text: 'Doing great',    color: Colors.success,   bg: '#eaf7ee' };
+    if (ratio >= 0.9) return { text: 'On track',       color: Colors.tint_dark, bg: Colors.background_light };
+    if (ratio >= 0.7) return { text: 'Could do more',  color: '#b86e1a',        bg: '#fdf0e0' };
+    return              { text: 'Needs to step up', color: Colors.error,     bg: '#fdeaea' };
+}
+
+function FairnessRow({ name, userId, ratio, completedCount, isTop }: {
+    name: string; userId: number; ratio: number; completedCount: number; isTop: boolean;
+}) {
+    const initial = (name || '?')[0]?.toUpperCase() ?? '?';
+    const label = fairLabel(ratio, completedCount);
+    const showCrown = isTop && completedCount > 0;
+    return (
+        <View style={styles.fairRow}>
+            <View style={styles.fairAvatarWrap}>
+                <View style={[styles.fairAvatar, { backgroundColor: avatarColor(userId) }]}>
+                    <Text style={styles.fairAvatarText}>{initial}</Text>
+                </View>
+                {showCrown && (
+                    <View style={styles.fairCrown}>
+                        <Ionicons name="ribbon" size={10} color="#fff" />
+                    </View>
+                )}
+            </View>
+            <View style={styles.fairBody}>
+                <Text style={styles.fairName} numberOfLines={1}>{name || `User #${userId}`}</Text>
+                <Text style={styles.fairSub}>
+                    {completedCount === 0 ? 'Nothing done yet' : `${completedCount} task${completedCount === 1 ? '' : 's'} done`}
+                </Text>
+            </View>
+            <View style={[styles.fairBadge, { backgroundColor: label.bg }]}>
+                <Text style={[styles.fairBadgeText, { color: label.color }]}>{label.text}</Text>
             </View>
         </View>
     );
@@ -45,6 +89,8 @@ export default function HouseScreen() {
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const expiresAtRef = useRef<number>(0); // absolute unix timestamp (seconds)
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+    const [fairness, setFairness] = useState<FairnessReport | null>(null);
+    const [fairnessLoading, setFairnessLoading] = useState(true);
 
     const syncTimer = () => {
         const remaining = Math.max(0, Math.floor(expiresAtRef.current - Date.now() / 1000));
@@ -69,6 +115,23 @@ export default function HouseScreen() {
         };
         load();
     }, [focusedHousehold]);
+
+    useFocusEffect(useCallback(() => {
+        const loadFairness = async () => {
+            const token = await AsyncStorage.getItem('token');
+            if (!token || !focusedHousehold) { setFairnessLoading(false); return; }
+            setFairnessLoading(true);
+            try {
+                const report = await choreApi.getFairnessScores(focusedHousehold.id, token);
+                setFairness(report);
+            } catch {
+                setFairness(null);
+            } finally {
+                setFairnessLoading(false);
+            }
+        };
+        loadFairness();
+    }, [focusedHousehold]));
 
     useEffect(() => {
         const sub = AppState.addEventListener('change', state => {
@@ -167,6 +230,46 @@ export default function HouseScreen() {
                     )}
                 </View>
 
+                {/* ── Fairness ── */}
+                <View style={[styles.section, { marginTop: 12 }]}>
+                    <View style={styles.fairHeader}>
+                        <Text style={styles.sectionTitle}>Contributions</Text>
+                        {!fairnessLoading && fairness && (
+                            <Text style={styles.fairPeriod}>last {fairness.days} days</Text>
+                        )}
+                    </View>
+
+                    {fairnessLoading ? (
+                        <ActivityIndicator color={Colors.tint_dark} style={{ marginVertical: 16 }} />
+                    ) : !fairness || fairness.scores.length === 0 ? (
+                        <View style={styles.fairEmpty}>
+                            <Ionicons name="stats-chart-outline" size={28} color={Colors.background_dark} />
+                            <Text style={styles.fairEmptyText}>No data yet</Text>
+                        </View>
+                    ) : fairness.total_duration === 0 ? (
+                        <View style={styles.fairEmpty}>
+                            <Ionicons name="stats-chart-outline" size={28} color={Colors.background_dark} />
+                            <Text style={styles.fairEmptyText}>No tasks completed in this period</Text>
+                        </View>
+                    ) : (() => {
+                        const sorted = [...fairness.scores].sort((a, b) => b.ratio - a.ratio);
+                        return (
+                            <View style={styles.fairList}>
+                                {sorted.map((s, i) => (
+                                    <FairnessRow
+                                        key={s.user_id}
+                                        name={s.name}
+                                        userId={s.user_id}
+                                        ratio={s.ratio}
+                                        completedCount={s.completed_count}
+                                        isTop={i === 0}
+                                    />
+                                ))}
+                            </View>
+                        );
+                    })()}
+                </View>
+
                 {/* ── Chores ── */}
                 <TouchableOpacity
                     style={[styles.section, styles.navRow, { marginTop: 12 }]}
@@ -216,6 +319,11 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         padding: 12,
         gap: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+        elevation: 2,
     },
     sectionTitle: {
         fontFamily: Fonts.sifonn,
@@ -299,6 +407,92 @@ const styles = StyleSheet.create({
     locationText: {
         fontSize: 13,
         color: Colors.tabIconDefault,
+    },
+    // Fairness
+    fairHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    fairPeriod: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+    },
+    fairList: {
+        gap: 10,
+    },
+    fairEmpty: {
+        alignItems: 'center',
+        paddingVertical: 16,
+        gap: 8,
+    },
+    fairEmptyText: {
+        fontSize: 13,
+        color: Colors.tabIconDefault,
+        textAlign: 'center',
+    },
+    fairRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: Colors.background_light,
+        borderRadius: 12,
+        padding: 12,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 3,
+        elevation: 2,
+    },
+    fairAvatarWrap: {
+        position: 'relative' as any,
+        flexShrink: 0,
+    },
+    fairAvatar: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    fairAvatarText: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: '#fff',
+    },
+    fairCrown: {
+        position: 'absolute' as any,
+        top: -3,
+        right: -3,
+        width: 16,
+        height: 16,
+        borderRadius: 8,
+        backgroundColor: Colors.success,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    fairBody: {
+        flex: 1,
+        gap: 2,
+    },
+    fairName: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: Colors.text,
+    },
+    fairSub: {
+        fontSize: 12,
+        color: Colors.tabIconDefault,
+    },
+    fairBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 20,
+    },
+    fairBadgeText: {
+        fontSize: 12,
+        fontWeight: '700',
     },
     // Navigation row (chores card)
     navRow: {
