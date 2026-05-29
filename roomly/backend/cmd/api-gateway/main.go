@@ -136,6 +136,7 @@ func main() {
 				// Shopping
 				householdScope.GET("/shopping", h.GetShoppingItems)
 				householdScope.POST("/shopping", h.AddShoppingItem)
+				householdScope.POST("/shopping/going", h.AnnounceGoingShopping)
 				householdScope.POST("/shopping/:item_id/complete", h.CompleteShoppingItem)
 				householdScope.POST("/shopping/:item_id/uncomplete", h.UncompleteShoppingItem)
 				householdScope.DELETE("/shopping/:item_id", h.DeleteShoppingItem)
