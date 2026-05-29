@@ -11,6 +11,20 @@ export interface Debt {
   amount: number;
 }
 
+// positive amount = they owe me, negative = I owe them
+export interface PairBalance {
+  other_user_id: number;
+  amount: number;
+}
+
+export interface PairExpenseDetail {
+  expense_id: number;
+  description: string;
+  date: string;
+  amount: number;
+  direction: string; // "owed_to_me" | "i_owe"
+}
+
 async function safeJson(res: Response): Promise<any> {
   const text = await res.text();
   try {
@@ -52,6 +66,24 @@ export const financeApi = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to fetch balance');
+    return data.balances ?? [];
+  },
+
+  async getBreakdown(householdId: number, otherUserId: number, token: string): Promise<PairExpenseDetail[]> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/balances/with/${otherUserId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch breakdown');
+    return data.items ?? [];
+  },
+
+  async getPairwiseBalances(householdId: number, token: string): Promise<PairBalance[]> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/balances/pair-wise`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch balances');
     return data.balances ?? [];
   },
 

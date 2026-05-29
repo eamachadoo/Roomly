@@ -111,9 +111,11 @@ export default function ShopFinalizeScreen() {
             const allMemberIds = members.map(m => m.id);
 
             if (householdAmount > 0.005) {
+                const itemList = householdItems.map(i => i.name).join(', ');
+                const description = itemList ? `Shopping: ${itemList}` : 'Shopping';
                 await financeApi.logExpense(
                     focusedHousehold.id, myId, Math.round(householdAmount * 100) / 100,
-                    'Shopping', allMemberIds, token,
+                    description, allMemberIds, token,
                 );
             }
 

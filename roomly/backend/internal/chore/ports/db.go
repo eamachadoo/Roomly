@@ -24,8 +24,8 @@ type DBPort interface {
 	GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error)
 	SaveFeedback(feedback *domain.ChoreFeedback) error
 	GetFeedbackByHousehold(householdID int64) ([]domain.ChoreFeedback, error)
-	// GetCompletedDifficultyByUser returns the sum of chore.Difficulty
+	// GetCompletedDurationByUser returns the sum of duration_minutes (default 15 if 0)
 	// of completed assignments per user since `since`. Also returns the
 	// completed-assignment count per user. Days strictly < since are skipped.
-	GetCompletedDifficultyByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error)
+	GetCompletedDurationByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error)
 }

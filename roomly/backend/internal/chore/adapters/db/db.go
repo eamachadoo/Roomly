@@ -439,10 +439,10 @@ func (a *Adapter) DeleteChore(id int64) error {
 	return a.db.Delete(&Chore{}, id).Error
 }
 
-// GetCompletedDifficultyByUser sums the difficulty of completed chore
-// assignments per user for `householdID` since `since` (inclusive).
-// Returns (difficultyByUser, countByUser).
-func (a *Adapter) GetCompletedDifficultyByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error) {
+// GetCompletedDurationByUser sums duration_minutes (defaulting to 15 when unknown)
+// of completed chore assignments per user for `householdID` since `since`.
+// Returns (durationByUser, countByUser).
+func (a *Adapter) GetCompletedDurationByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error) {
 	var chores []Chore
 	if err := a.db.Where("household_id = ?", householdID).Find(&chores).Error; err != nil {
 		return nil, nil, err
@@ -451,10 +451,14 @@ func (a *Adapter) GetCompletedDifficultyByUser(householdID int64, since time.Tim
 		return map[int64]int32{}, map[int64]int32{}, nil
 	}
 
-	choreDifficulty := make(map[int64]int32, len(chores))
+	choreDuration := make(map[int64]int32, len(chores))
 	choreIDs := make([]int64, 0, len(chores))
 	for _, c := range chores {
-		choreDifficulty[int64(c.ID)] = c.Difficulty
+		dur := c.DurationMinutes
+		if dur == 0 {
+			dur = 15
+		}
+		choreDuration[int64(c.ID)] = dur
 		choreIDs = append(choreIDs, int64(c.ID))
 	}
 
@@ -466,17 +470,17 @@ func (a *Adapter) GetCompletedDifficultyByUser(householdID int64, since time.Tim
 		return nil, nil, err
 	}
 
-	difficultyByUser := make(map[int64]int32)
+	durationByUser := make(map[int64]int32)
 	countByUser := make(map[int64]int32)
 	for _, asgn := range assignments {
-		d, ok := choreDifficulty[asgn.ChoreID]
+		d, ok := choreDuration[asgn.ChoreID]
 		if !ok {
 			continue
 		}
-		difficultyByUser[asgn.AssignedToUserID] += d
+		durationByUser[asgn.AssignedToUserID] += d
 		countByUser[asgn.AssignedToUserID]++
 	}
-	return difficultyByUser, countByUser, nil
+	return durationByUser, countByUser, nil
 }
 
 func (a *Adapter) GetOverdueAssignments(householdID int64, before time.Time) ([]domain.OverdueAssignment, error) {

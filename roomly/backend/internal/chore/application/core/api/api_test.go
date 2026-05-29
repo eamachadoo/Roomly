@@ -62,7 +62,7 @@ func (m *mockDBPort) SaveFeedback(feedback *domain.ChoreFeedback) error { return
 func (m *mockDBPort) GetFeedbackByHousehold(householdID int64) ([]domain.ChoreFeedback, error) {
 	return nil, nil
 }
-func (m *mockDBPort) GetCompletedDifficultyByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error) {
+func (m *mockDBPort) GetCompletedDurationByUser(householdID int64, since time.Time) (map[int64]int32, map[int64]int32, error) {
 	if m.completedDiff == nil {
 		return map[int64]int32{}, map[int64]int32{}, nil
 	}
@@ -668,8 +668,8 @@ func TestGetFairnessScores(t *testing.T) {
 				if s.UserID != tt.memberIDs[i] {
 					t.Errorf("score[%d].UserID: got %d, want %d", i, s.UserID, tt.memberIDs[i])
 				}
-				if s.CompletedDifficulty != tt.wantDifficulty[i] {
-					t.Errorf("score[%d].CompletedDifficulty: got %d, want %d", i, s.CompletedDifficulty, tt.wantDifficulty[i])
+				if s.CompletedDuration != tt.wantDifficulty[i] {
+					t.Errorf("score[%d].CompletedDuration: got %d, want %d", i, s.CompletedDuration, tt.wantDifficulty[i])
 				}
 				if diff := s.Share - tt.wantShare[i]; diff > 1e-9 || diff < -1e-9 {
 					t.Errorf("score[%d].Share: got %f, want %f", i, s.Share, tt.wantShare[i])

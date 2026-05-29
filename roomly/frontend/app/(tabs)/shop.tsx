@@ -190,16 +190,20 @@ export default function ShopScreen() {
                 <View style={styles.header}>
                     <View style={styles.headerRow}>
                         <Text style={styles.headerTitle}>Shopping List</Text>
-                        {items.some(i => i.completed) && (
-                            <TouchableOpacity
-                                style={styles.finalizeBtn}
-                                onPress={() => router.push('/shop-finalize')}
-                                activeOpacity={0.85}
-                            >
-                                <Ionicons name="checkmark-done-outline" size={15} color={Colors.background_light} />
-                                <Text style={styles.finalizeBtnText}>Done Shopping</Text>
-                            </TouchableOpacity>
-                        )}
+                        {(() => {
+                            const hasCompleted = items.some(i => i.completed);
+                            return (
+                                <TouchableOpacity
+                                    style={[styles.finalizeBtn, !hasCompleted && { opacity: 0.4 }]}
+                                    onPress={() => router.push('/shop-finalize')}
+                                    activeOpacity={0.85}
+                                    disabled={!hasCompleted}
+                                >
+                                    <Ionicons name="checkmark-done-outline" size={15} color={Colors.background_light} />
+                                    <Text style={styles.finalizeBtnText}>Done Shopping</Text>
+                                </TouchableOpacity>
+                            );
+                        })()}
                     </View>
                     <Text style={styles.headerSub}>
                         {incomplete.length} item{incomplete.length !== 1 ? 's' : ''} to get
@@ -637,6 +641,11 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         padding: 12,
         gap: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+        elevation: 2,
     },
     emptyState: {
         alignItems: 'center',

@@ -22,9 +22,9 @@ export interface ChoreAssignment {
 export interface FairnessScore {
   user_id: number;
   name: string;
-  completed_difficulty: number;
+  completed_duration: number; // total minutes of completed chores
   completed_count: number;
-  share: number;       // member's share of total completed difficulty (0..1)
+  share: number;       // member's share of total completed duration (0..1)
   fair_share: number;  // 1/N
   ratio: number;       // share / fair_share; 1.0 = exactly fair
 }
@@ -33,7 +33,7 @@ export interface FairnessReport {
   household_id: number;
   since_day: string;
   days: number;
-  total_difficulty: number;
+  total_duration: number; // total minutes across all members
   scores: FairnessScore[];
 }
 
@@ -169,7 +169,7 @@ export const choreApi = {
       household_id: data.household_id,
       since_day: data.since_day,
       days: data.days,
-      total_difficulty: data.total_difficulty ?? 0,
+      total_duration: data.total_duration ?? 0,
       scores: data.scores ?? [],
     };
   },

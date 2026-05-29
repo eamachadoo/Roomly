@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
     Animated, View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, Modal,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,11 +39,12 @@ function getWeekStart(): string {
 
 function getDayLabel(day: string, today: string): string {
     if (!day) return 'This Week';
-    if (day === today) return 'Today';
+    const weekday = new Date(day + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+    if (day === today) return `Today (${weekday})`;
     const todayMs = new Date(today + 'T00:00:00').getTime();
     const diff = Math.round((new Date(day + 'T00:00:00').getTime() - todayMs) / 86400000);
-    if (diff === 1) return 'Tomorrow';
-    return new Date(day + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+    if (diff === 1) return `Tomorrow (${weekday})`;
+    return weekday;
 }
 
 function getShortDay(day: string): string {
@@ -153,10 +155,11 @@ export default function TasksScreen() {
     const [feedback, setFeedback] = useState<{
         visible: boolean;
         choreId: number;
+        assignmentId: number;
         rating: -1 | 1 | null;
         duration: number; // minutes, 0 = skipped
         submitting: boolean;
-    }>({ visible: false, choreId: 0, rating: null, duration: 0, submitting: false });
+    }>({ visible: false, choreId: 0, assignmentId: 0, rating: null, duration: 0, submitting: false });
 
     const load = useCallback(async () => {
         const token = await AsyncStorage.getItem('token');
@@ -231,16 +234,14 @@ export default function TasksScreen() {
         }
     }, [focusedHousehold]);
 
-    useEffect(() => { load(); }, [load]);
+    useFocusEffect(useCallback(() => { load(); }, [load]));
 
     const handleToggle = async (task: TaskItem) => {
+        if (completing !== null) return;
         const token = await AsyncStorage.getItem('token');
         if (!token || !focusedHousehold) return;
-        const today = getToday();
         // Block all interaction with days before the household access date
         if (!!task.day && task.day < householdAccessDate) return;
-        // Block unchecking completed tasks from past days
-        if (task.completed && !!task.day && task.day < today) return;
         setCompleting(task.assignmentId);
         try {
             if (task.completed) {
@@ -248,11 +249,10 @@ export default function TasksScreen() {
             } else {
                 await choreApi.completeAssignment(focusedHousehold.id, task.assignmentId, token);
                 await new Promise(r => setTimeout(r, 500));
-                const week = getCurrentWeek();
-                const feedbackKey = `feedback_shown_${task.choreId}_${week}`;
+                const feedbackKey = `feedback_shown_${task.assignmentId}`;
                 const alreadyShown = await AsyncStorage.getItem(feedbackKey);
                 if (!alreadyShown) {
-                    setFeedback({ visible: true, choreId: task.choreId, rating: null, duration: 0, submitting: false });
+                    setFeedback({ visible: true, choreId: task.choreId, assignmentId: task.assignmentId, rating: null, duration: 0, submitting: false });
                 }
             }
             setTasks(prev =>
@@ -266,7 +266,7 @@ export default function TasksScreen() {
     };
 
     const handleFeedbackSkip = async () => {
-        await AsyncStorage.setItem(`feedback_shown_${feedback.choreId}_${getCurrentWeek()}`, '1');
+        await AsyncStorage.setItem(`feedback_shown_${feedback.assignmentId}`, '1');
         setFeedback(f => ({ ...f, visible: false }));
     };
 
@@ -281,7 +281,7 @@ export default function TasksScreen() {
         try {
             await choreApi.submitFeedback(focusedHousehold.id, feedback.choreId, feedback.rating, feedback.duration, token);
         } catch {}
-        await AsyncStorage.setItem(`feedback_shown_${feedback.choreId}_${getCurrentWeek()}`, '1');
+        await AsyncStorage.setItem(`feedback_shown_${feedback.assignmentId}`, '1');
         setFeedback(f => ({ ...f, visible: false, submitting: false }));
     };
 
@@ -383,7 +383,7 @@ export default function TasksScreen() {
                                                     <View style={styles.separatorLine} />
                                                 </View>
                                                 {dayCompleted.map(task => (
-                                                    <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} disabled={isFuture || isPast || isBeforeAccess} overdue={false} />
+                                                    <TaskCard key={task.assignmentId} task={task} completing={completing} onToggle={handleToggle} disabled={isFuture || isBeforeAccess} overdue={false} />
                                                 ))}
                                             </>
                                         )}
@@ -465,10 +465,19 @@ export default function TasksScreen() {
                                 const color = avatarColor(member.id);
                                 const barColor = total > 0 && doneCount === total ? Colors.success : color;
                                 const isExpanded = expandedMembers.has(member.id);
-                                // Collapsed: show overdue + today; hidden: future days only
-                                const visibleTasks = isExpanded ? mTasks : mTasks.filter(t => !t.day || t.day <= today);
-                                const allDays = [...new Set(mTasks.map(t => t.day))];
-                                const hiddenDays = allDays.filter(d => !!d && d > today).length;
+                                // Collapsed: overdue days (past + incomplete) + first 2 upcoming days
+                                // In today mode mTasks has no future days so hiddenDays=0 and no expand button appears
+                                const allTaskDays = [...new Set(mTasks.map(t => t.day))].sort();
+                                const overdueDaySet = new Set(
+                                    allTaskDays.filter(d =>
+                                        !!d && d < today && d >= householdAccessDate &&
+                                        mTasks.some(t => t.day === d && !t.completed)
+                                    )
+                                );
+                                const nonOverdueDays = allTaskDays.filter(d => !d || d >= today);
+                                const collapsedDaySet = new Set([...overdueDaySet, ...nonOverdueDays.slice(0, 2)]);
+                                const hiddenDays = allTaskDays.filter(d => !collapsedDaySet.has(d)).length;
+                                const collapsedMTasks = isExpanded ? mTasks : mTasks.filter(t => collapsedDaySet.has(t.day));
                                 const toggleExpand = () => setExpandedMembers(prev => {
                                     const next = new Set(prev);
                                     next.has(member.id) ? next.delete(member.id) : next.add(member.id);
@@ -497,9 +506,16 @@ export default function TasksScreen() {
                                         </View>
                                         {/* Task rows grouped by day */}
                                         {mTasks.length === 0 ? (
-                                            <Text style={styles.mateEmpty}>No tasks this week</Text>
+                                            <Text style={styles.mateEmpty}>{filter === 'today' ? 'No tasks today' : 'No tasks this week'}</Text>
                                         ) : (() => {
-                                            const days = [...new Set(visibleTasks.map(t => t.day))].sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b));
+                                            const days = [...new Set(collapsedMTasks.map(t => t.day))].sort((a, b) => {
+                                                if (!a) return 1;
+                                                if (!b) return -1;
+                                                const aBeforeAccess = a < householdAccessDate;
+                                                const bBeforeAccess = b < householdAccessDate;
+                                                if (aBeforeAccess !== bBeforeAccess) return aBeforeAccess ? 1 : -1;
+                                                return a.localeCompare(b);
+                                            });
                                             return (
                                                 <View style={styles.mateTaskList}>
                                                     {days.map(day => {
@@ -509,7 +525,7 @@ export default function TasksScreen() {
                                                             <Text style={[styles.mateDaySeparator, isPastDay && styles.mateDaySeparatorOverdue]}>
                                                                 {day ? getShortDay(day) : 'Unscheduled'}
                                                             </Text>
-                                                            {visibleTasks.filter(t => t.day === day).map((t, i) => {
+                                                            {collapsedMTasks.filter(t => t.day === day).map((t, i) => {
                                                                 const isOverdue = !!t.day && t.day < today && t.day >= householdAccessDate && !t.completed;
                                                                 return (
                                                                     <View key={i} style={[styles.mateTaskRow, isOverdue && styles.mateTaskRowOverdue]}>
@@ -669,6 +685,11 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         padding: 12,
         gap: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+        elevation: 2,
     },
     sectionTitle: {
         fontFamily: Fonts.sifonn,

@@ -1,15 +1,17 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 
 export default function HouseSelector() {
     const router = useRouter();
+    const { from } = useLocalSearchParams<{ from?: string }>();
+    const title = from === 'switcher' ? 'Add a Household' : 'Welcome to Roomly!';
 
     return (
         <View style={styles.container}>
             <View style={styles.topSection}>
-                <Text style={styles.title}>Welcome to Roomly!</Text>
+                <Text style={styles.title}>{title}</Text>
             </View>
             <View style={styles.buttonSection}>
                 <TouchableOpacity

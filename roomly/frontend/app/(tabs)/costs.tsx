@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
-import { financeApi, Debt } from '../../src/api/finance';
+import { financeApi, PairBalance, PairExpenseDetail } from '../../src/api/finance';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { api } from '../../src/api/auth';
 import { useHousehold } from '../../src/context/HouseholdContext';
@@ -32,25 +32,41 @@ export default function CostsScreen() {
 
     const [loading, setLoading] = useState(true);
     const [myBalance, setMyBalance] = useState(0);
-    const [debts, setDebts] = useState<Debt[]>([]);
+    const [pairBalances, setPairBalances] = useState<PairBalance[]>([]);
     const [members, setMembers] = useState<HouseholdMember[]>([]);
-    const [settleTarget, setSettleTarget] = useState<Debt | null>(null);
+    const [settleTarget, setSettleTarget] = useState<PairBalance | null>(null);
     const [settling, setSettling] = useState<number | null>(null);
+    const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
+    const [breakdowns, setBreakdowns] = useState<Record<number, PairExpenseDetail[]>>({});
+    const [loadingBreakdown, setLoadingBreakdown] = useState<number | null>(null);
+    const [expandedExpenses, setExpandedExpenses] = useState<Set<number>>(new Set());
     const [errorAlert, setErrorAlert] = useState<{ visible: boolean; title: string; message: string }>({ visible: false, title: '', message: '' });
+
+    const toggleExpense = (id: number) =>
+        setExpandedExpenses(prev => {
+            const next = new Set(prev);
+            next.has(id) ? next.delete(id) : next.add(id);
+            return next;
+        });
+
+    const shoppingItems = (desc: string): string[] => {
+        if (!desc.startsWith('Shopping:')) return [];
+        return desc.slice('Shopping:'.length).split(',').map(s => s.trim()).filter(Boolean);
+    };
 
     const load = useCallback(async () => {
         const token = await AsyncStorage.getItem('token');
         if (!token || !focusedHousehold) { setLoading(false); return; }
         try {
-            const [me, balances, debtList, hh] = await Promise.all([
+            const [me, balances, pairs, hh] = await Promise.all([
                 api.verifyToken(token),
                 financeApi.getBalance(focusedHousehold.id, token),
-                financeApi.getDebts(focusedHousehold.id, token),
+                financeApi.getPairwiseBalances(focusedHousehold.id, token),
                 householdApi.getHousehold(focusedHousehold.id, token),
             ]);
             const myBal = balances.find(b => b.user_id === me.user_id);
             setMyBalance(myBal?.amount ?? 0);
-            setDebts(debtList);
+            setPairBalances(pairs);
             setMembers(hh.members);
         } finally {
             setLoading(false);
@@ -59,12 +75,12 @@ export default function CostsScreen() {
 
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
-    const handleSettle = useCallback(async (debt: Debt) => {
+    const handleSettle = useCallback(async (pair: PairBalance) => {
         const token = await AsyncStorage.getItem('token');
         if (!token || !focusedHousehold) return;
-        setSettling(debt.to_user_id);
+        setSettling(pair.other_user_id);
         try {
-            await financeApi.settleDebt(focusedHousehold.id, debt.to_user_id, debt.amount, token);
+            await financeApi.settleDebt(focusedHousehold.id, pair.other_user_id, Math.abs(pair.amount), token);
             await load();
         } catch (e: any) {
             setErrorAlert({ visible: true, title: 'Could not settle debt', message: e?.message || 'Please try again.' });
@@ -73,22 +89,47 @@ export default function CostsScreen() {
         }
     }, [focusedHousehold, load]);
 
+    const handleToggleBreakdown = useCallback(async (otherUserId: number) => {
+        if (expandedUserId === otherUserId) {
+            setExpandedUserId(null);
+            return;
+        }
+        setExpandedUserId(otherUserId);
+        if (breakdowns[otherUserId]) return;
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setLoadingBreakdown(otherUserId);
+        try {
+            const items = await financeApi.getBreakdown(focusedHousehold.id, otherUserId, token);
+            setBreakdowns(prev => ({ ...prev, [otherUserId]: items }));
+        } catch {}
+        finally { setLoadingBreakdown(null); }
+    }, [expandedUserId, breakdowns, focusedHousehold]);
+
     const memberById = (id: number) => members.find(m => m.id === id);
     const dueLabel = `${STUB_RENT.dueDay}${ordinal(STUB_RENT.dueDay)} of each month`;
 
     const isOwed = myBalance > 0.01;
     const owes = myBalance < -0.01;
 
+    const owedToMe = pairBalances.filter(b => b.amount > 0.001);
+    const owedByMe = pairBalances.filter(b => b.amount < -0.001);
+
     return (
         <View style={styles.screen}>
 
-            {/* ── Always-visible top: header + balance ── */}
+            {/* ── Always-visible top: header only ── */}
             <View style={styles.topFixed}>
                 <View style={styles.header}>
                     <Text style={styles.headerTitle}>Costs</Text>
                     <Text style={styles.headerSub}>Track rent and shared expenses</Text>
                 </View>
+            </View>
 
+            {/* ── Scrollable content ── */}
+            <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 16 }]}>
+
+                {/* Expenses card — balance summary + per-person breakdown */}
                 <View style={styles.card}>
                     <View style={styles.cardTop}>
                         <View style={styles.cardIconWrap}>
@@ -127,61 +168,215 @@ export default function CostsScreen() {
                             </Text>
                         </View>
                     </View>
-                </View>
-            </View>
 
-            {/* ── Scrollable content ── */}
-            <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + 16 }]}>
+                    {!loading && (owedToMe.length > 0 || owedByMe.length > 0) && (
+                        <View style={styles.divider} />
+                    )}
 
-                {/* Debts card */}
-                <View style={styles.card}>
-                    {!loading && debts.length > 0 && (
+                    {!loading && owedToMe.length === 0 && owedByMe.length === 0 && (
+                        <View style={styles.emptyRow}>
+                            <Ionicons name="checkmark-circle-outline" size={20} color={Colors.success} />
+                            <Text style={styles.emptyText}>All settled up</Text>
+                        </View>
+                    )}
+
+                    {!loading && owedToMe.length > 0 && (
                         <>
-                            <Text style={styles.sectionLabel}>WHAT YOU OWE</Text>
-                            {debts.map((debt, i) => {
-                                const member = memberById(debt.to_user_id);
-                                const name = member?.name || member?.email || `User #${debt.to_user_id}`;
-                                const isSettling = settling === debt.to_user_id;
+                            <Text style={styles.sectionLabel}>OWED TO YOU</Text>
+                            {owedToMe.map((pair, i) => {
+                                const member = memberById(pair.other_user_id);
+                                const name = member?.name || member?.email || `User #${pair.other_user_id}`;
+                                const isExpanded = expandedUserId === pair.other_user_id;
+                                const isLoadingThis = loadingBreakdown === pair.other_user_id;
+                                const items = breakdowns[pair.other_user_id] ?? [];
                                 return (
-                                    <View key={i} style={styles.debtRow}>
-                                        <View style={[
-                                            styles.debtAvatar,
-                                            { backgroundColor: avatarColor(debt.to_user_id) },
-                                        ]}>
-                                            <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
-                                        </View>
-                                        <View style={styles.debtMiddle}>
-                                            <Text style={styles.debtName}>{name}</Text>
-                                            <Text style={styles.debtAmount}>€{debt.amount.toFixed(2)}</Text>
-                                        </View>
+                                    <View key={i}>
                                         <TouchableOpacity
-                                            style={[styles.settleBtn, isSettling && styles.settleBtnDisabled]}
-                                            onPress={() => setSettleTarget(debt)}
-                                            disabled={isSettling}
+                                            style={styles.debtRow}
+                                            onPress={() => handleToggleBreakdown(pair.other_user_id)}
+                                            activeOpacity={0.7}
                                         >
-                                            {isSettling ? (
-                                                <ActivityIndicator size="small" color="#fff" />
-                                            ) : (
-                                                <>
-                                                    <Ionicons name="checkmark-circle" size={14} color="#fff" />
-                                                    <Text style={styles.settleBtnText}>Mark paid</Text>
-                                                </>
-                                            )}
+                                            <View style={[styles.debtAvatar, { backgroundColor: avatarColor(pair.other_user_id) }]}>
+                                                <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
+                                            </View>
+                                            <View style={styles.debtMiddle}>
+                                                <Text style={styles.debtName}>{name}</Text>
+                                                <Text style={[styles.debtAmount, styles.amountPositive]}>+€{pair.amount.toFixed(2)}</Text>
+                                            </View>
+                                            <Ionicons
+                                                name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                                                size={16}
+                                                color={Colors.tabIconDefault}
+                                            />
                                         </TouchableOpacity>
+                                        {isExpanded && (
+                                            <View style={styles.breakdownContainer}>
+                                                {isLoadingThis ? (
+                                                    <ActivityIndicator size="small" color={Colors.tint_dark} style={{ marginVertical: 8 }} />
+                                                ) : items.length === 0 ? (
+                                                    <Text style={styles.breakdownEmpty}>No expense details found.</Text>
+                                                ) : (
+                                                    items.map((item, j) => {
+                                                        const shopItems = shoppingItems(item.description || '');
+                                                        const isShopping = shopItems.length > 0;
+                                                        const isExpRow = expandedExpenses.has(item.expense_id);
+                                                        return (
+                                                            <View key={j} style={styles.breakdownRow}>
+                                                                <View style={styles.breakdownLeft}>
+                                                                    <TouchableOpacity
+                                                                        style={styles.breakdownTitleRow}
+                                                                        onPress={() => isShopping && toggleExpense(item.expense_id)}
+                                                                        activeOpacity={isShopping ? 0.7 : 1}
+                                                                    >
+                                                                        <View style={styles.breakdownDescRow}>
+                                                                            <Text style={styles.breakdownDesc} numberOfLines={1}>
+                                                                                {isShopping ? 'Shopping' : (item.description || 'Expense')}
+                                                                            </Text>
+                                                                            {isShopping && (
+                                                                                <Ionicons
+                                                                                    name={isExpRow ? 'chevron-up' : 'chevron-down'}
+                                                                                    size={13}
+                                                                                    color={Colors.tabIconDefault}
+                                                                                />
+                                                                            )}
+                                                                        </View>
+                                                                        <Text style={styles.breakdownDate}>{item.date}</Text>
+                                                                    </TouchableOpacity>
+                                                                    {isShopping && isExpRow && (
+                                                                        <View style={styles.shopItemList}>
+                                                                            {shopItems.map((si, k) => (
+                                                                                <View key={k} style={styles.shopItemRow}>
+                                                                                    <View style={styles.shopItemDot} />
+                                                                                    <Text style={styles.shopItemText}>{si}</Text>
+                                                                                </View>
+                                                                            ))}
+                                                                        </View>
+                                                                    )}
+                                                                </View>
+                                                                <Text style={[styles.breakdownAmount, styles.amountPositive]}>
+                                                                    +€{item.amount.toFixed(2)}
+                                                                </Text>
+                                                            </View>
+                                                        );
+                                                    })
+                                                )}
+                                            </View>
+                                        )}
                                     </View>
                                 );
                             })}
                         </>
                     )}
 
-                    {!loading && !owes && debts.length === 0 && (
-                        <View style={styles.emptyRow}>
-                            <Ionicons name="checkmark-circle-outline" size={20} color={Colors.success} />
-                            <Text style={styles.emptyText}>No outstanding debts</Text>
-                        </View>
+                    {!loading && owedToMe.length > 0 && owedByMe.length > 0 && (
+                        <View style={styles.divider} />
                     )}
 
-                    {loading && <View style={styles.emptyRow} />}
+                    {!loading && owedByMe.length > 0 && (
+                        <>
+                            <Text style={styles.sectionLabel}>YOU OWE</Text>
+                            {owedByMe.map((pair, i) => {
+                                const member = memberById(pair.other_user_id);
+                                const name = member?.name || member?.email || `User #${pair.other_user_id}`;
+                                const isSettling = settling === pair.other_user_id;
+                                const isExpanded = expandedUserId === pair.other_user_id;
+                                const isLoadingThis = loadingBreakdown === pair.other_user_id;
+                                const items = breakdowns[pair.other_user_id] ?? [];
+                                return (
+                                    <View key={i}>
+                                        <View style={styles.debtRow}>
+                                            <TouchableOpacity
+                                                style={styles.debtRowTappable}
+                                                onPress={() => handleToggleBreakdown(pair.other_user_id)}
+                                                activeOpacity={0.7}
+                                            >
+                                                <View style={[styles.debtAvatar, { backgroundColor: avatarColor(pair.other_user_id) }]}>
+                                                    <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
+                                                </View>
+                                                <View style={styles.debtMiddle}>
+                                                    <Text style={styles.debtName}>{name}</Text>
+                                                    <Text style={styles.debtAmount}>€{Math.abs(pair.amount).toFixed(2)}</Text>
+                                                </View>
+                                                <Ionicons
+                                                    name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                                                    size={16}
+                                                    color={Colors.tabIconDefault}
+                                                    style={{ marginRight: 8 }}
+                                                />
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                style={[styles.settleBtn, isSettling && styles.settleBtnDisabled]}
+                                                onPress={() => setSettleTarget(pair)}
+                                                disabled={isSettling}
+                                            >
+                                                {isSettling ? (
+                                                    <ActivityIndicator size="small" color="#fff" />
+                                                ) : (
+                                                    <>
+                                                        <Ionicons name="checkmark-circle" size={14} color="#fff" />
+                                                        <Text style={styles.settleBtnText}>Mark paid</Text>
+                                                    </>
+                                                )}
+                                            </TouchableOpacity>
+                                        </View>
+                                        {isExpanded && (
+                                            <View style={styles.breakdownContainer}>
+                                                {isLoadingThis ? (
+                                                    <ActivityIndicator size="small" color={Colors.tint_dark} style={{ marginVertical: 8 }} />
+                                                ) : items.length === 0 ? (
+                                                    <Text style={styles.breakdownEmpty}>No expense details found.</Text>
+                                                ) : (
+                                                    items.map((item, j) => {
+                                                        const shopItems = shoppingItems(item.description || '');
+                                                        const isShopping = shopItems.length > 0;
+                                                        const isExpRow = expandedExpenses.has(item.expense_id);
+                                                        return (
+                                                            <View key={j} style={styles.breakdownRow}>
+                                                                <View style={styles.breakdownLeft}>
+                                                                    <TouchableOpacity
+                                                                        style={styles.breakdownTitleRow}
+                                                                        onPress={() => isShopping && toggleExpense(item.expense_id)}
+                                                                        activeOpacity={isShopping ? 0.7 : 1}
+                                                                    >
+                                                                        <View style={styles.breakdownDescRow}>
+                                                                            <Text style={styles.breakdownDesc} numberOfLines={1}>
+                                                                                {isShopping ? 'Shopping' : (item.description || 'Expense')}
+                                                                            </Text>
+                                                                            {isShopping && (
+                                                                                <Ionicons
+                                                                                    name={isExpRow ? 'chevron-up' : 'chevron-down'}
+                                                                                    size={13}
+                                                                                    color={Colors.tabIconDefault}
+                                                                                />
+                                                                            )}
+                                                                        </View>
+                                                                        <Text style={styles.breakdownDate}>{item.date}</Text>
+                                                                    </TouchableOpacity>
+                                                                    {isShopping && isExpRow && (
+                                                                        <View style={styles.shopItemList}>
+                                                                            {shopItems.map((si, k) => (
+                                                                                <View key={k} style={styles.shopItemRow}>
+                                                                                    <View style={styles.shopItemDot} />
+                                                                                    <Text style={styles.shopItemText}>{si}</Text>
+                                                                                </View>
+                                                                            ))}
+                                                                        </View>
+                                                                    )}
+                                                                </View>
+                                                                <Text style={styles.breakdownAmount}>
+                                                                    €{item.amount.toFixed(2)}
+                                                                </Text>
+                                                            </View>
+                                                        );
+                                                    })
+                                                )}
+                                            </View>
+                                        )}
+                                    </View>
+                                );
+                            })}
+                        </>
+                    )}
                 </View>
 
                 {/* ── Rent card ── */}
@@ -235,10 +430,10 @@ export default function CostsScreen() {
                 title="Mark debt as paid?"
                 message={
                     settleTarget
-                        ? `Confirm you paid €${settleTarget.amount.toFixed(2)} to ${
-                              memberById(settleTarget.to_user_id)?.name
-                              || memberById(settleTarget.to_user_id)?.email
-                              || `User #${settleTarget.to_user_id}`
+                        ? `Confirm you paid €${Math.abs(settleTarget.amount).toFixed(2)} to ${
+                              memberById(settleTarget.other_user_id)?.name
+                              || memberById(settleTarget.other_user_id)?.email
+                              || `User #${settleTarget.other_user_id}`
                           }. They will be notified.`
                         : ''
                 }
@@ -280,8 +475,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background_light,
         paddingHorizontal: 16,
         paddingTop: 16,
-        paddingBottom: 12,
-        gap: 12,
+        paddingBottom: 4,
     },
     scroll: {
         flex: 1,
@@ -313,6 +507,11 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         padding: 16,
         gap: 12,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+        elevation: 2,
     },
     cardTop: {
         flexDirection: 'row',
@@ -454,6 +653,86 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 12,
         fontWeight: '700',
+    },
+    debtRowTappable: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    // Breakdown
+    breakdownContainer: {
+        marginTop: 4,
+        marginBottom: 4,
+        gap: 6,
+    },
+    breakdownRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        backgroundColor: Colors.background_light,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        gap: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.07,
+        shadowRadius: 3,
+        elevation: 2,
+    },
+    breakdownLeft: {
+        flex: 1,
+        gap: 2,
+    },
+    breakdownTitleRow: {
+        gap: 2,
+    },
+    breakdownDescRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    breakdownDesc: {
+        fontSize: 13,
+        fontWeight: '500',
+        color: Colors.text,
+        flexShrink: 1,
+    },
+    breakdownDate: {
+        fontSize: 11,
+        color: Colors.tabIconDefault,
+    },
+    breakdownAmount: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: Colors.error,
+        paddingTop: 2,
+    },
+    breakdownEmpty: {
+        fontSize: 12,
+        color: Colors.tabIconDefault,
+        fontStyle: 'italic',
+        paddingVertical: 4,
+    },
+    shopItemList: {
+        marginTop: 6,
+        gap: 4,
+    },
+    shopItemRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    shopItemDot: {
+        width: 5,
+        height: 5,
+        borderRadius: 3,
+        backgroundColor: Colors.tabIconDefault,
+    },
+    shopItemText: {
+        fontSize: 12,
+        color: Colors.tabIconDefault,
     },
     // Empty state
     emptyRow: {

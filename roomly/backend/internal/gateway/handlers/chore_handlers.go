@@ -362,32 +362,32 @@ func (h *GatewayHandler) GetFairnessScores(c *gin.Context) {
 	}
 
 	type scoreOut struct {
-		UserID              int64   `json:"user_id"`
-		Name                string  `json:"name"`
-		CompletedDifficulty int32   `json:"completed_difficulty"`
-		CompletedCount      int32   `json:"completed_count"`
-		Share               float64 `json:"share"`
-		FairShare           float64 `json:"fair_share"`
-		Ratio               float64 `json:"ratio"`
+		UserID            int64   `json:"user_id"`
+		Name              string  `json:"name"`
+		CompletedDuration int32   `json:"completed_duration"`
+		CompletedCount    int32   `json:"completed_count"`
+		Share             float64 `json:"share"`
+		FairShare         float64 `json:"fair_share"`
+		Ratio             float64 `json:"ratio"`
 	}
 	out := make([]scoreOut, 0, len(res.Scores))
 	for _, s := range res.Scores {
 		out = append(out, scoreOut{
-			UserID:              s.UserId,
-			Name:                memberName[s.UserId],
-			CompletedDifficulty: s.CompletedDifficulty,
-			CompletedCount:      s.CompletedCount,
-			Share:               s.Share,
-			FairShare:           s.FairShare,
-			Ratio:               s.Ratio,
+			UserID:            s.UserId,
+			Name:              memberName[s.UserId],
+			CompletedDuration: s.CompletedDifficulty, // proto field reused for duration
+			CompletedCount:    s.CompletedCount,
+			Share:             s.Share,
+			FairShare:         s.FairShare,
+			Ratio:             s.Ratio,
 		})
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"household_id":     householdID,
-		"since_day":        res.SinceDay,
-		"days":             days,
-		"total_difficulty": res.TotalDifficulty,
-		"scores":           out,
+		"household_id":   householdID,
+		"since_day":      res.SinceDay,
+		"days":           days,
+		"total_duration": res.TotalDifficulty, // proto field reused for duration
+		"scores":         out,
 	})
 }
