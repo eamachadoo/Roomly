@@ -50,6 +50,19 @@ func NewAdapter(api ports.APIPort) *Adapter {
 	return &Adapter{api: api}
 }
 
+func (a *Adapter) GetMySchedule(ctx context.Context, req *pb.GetMyScheduleRequest) (*pb.GetMyScheduleResponse, error) {
+	s, err := a.api.GetMySchedule(req.UserId)
+	if err != nil {
+		return nil, err
+	}
+	freeSlotsJSON := ""
+	if s != nil {
+		raw, _ := json.Marshal(s.FreeSlots)
+		freeSlotsJSON = string(raw)
+	}
+	return &pb.GetMyScheduleResponse{FreeSlotsJson: freeSlotsJSON}, nil
+}
+
 func (a *Adapter) SetUserAvailability(ctx context.Context, req *pb.SetUserAvailabilityRequest) (*pb.SetUserAvailabilityResponse, error) {
 	slots := map[string][]int{}
 	if req.Schedule.FreeSlotsJson != "" {

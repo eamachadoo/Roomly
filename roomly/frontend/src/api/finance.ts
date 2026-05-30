@@ -99,6 +99,17 @@ export const financeApi = {
       .map(b => ({ from_user_id: 0, to_user_id: b.other_user_id, amount: Math.abs(b.amount) }));
   },
 
+  async remindDebtor(householdId: number, debtorUserId: number, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/remind/${debtorUserId}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to send reminder');
+    }
+  },
+
   async settleDebt(
     householdId: number,
     toUserId: number,

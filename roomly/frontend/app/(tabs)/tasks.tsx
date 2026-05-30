@@ -175,18 +175,12 @@ export default function TasksScreen() {
             const week = getCurrentWeek();
             const chores = await choreApi.getHouseholdChores(focusedHousehold.id, token);
 
-            // Fetch the stored schedule first; only generate if none exists yet for this week.
-            // Generation is triggered explicitly (e.g. adding/removing chores, members joining).
-            let assignments: import('../../src/api/chore').ChoreAssignment[] = [];
-            if (chores.length > 0) {
-                assignments = await choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => []);
-                if (assignments.length === 0) {
-                    try {
-                        assignments = await choreApi.generateSchedule(focusedHousehold.id, week, token);
-                    } catch (genErr: any) {
-                        console.warn('Schedule generation failed:', genErr.message);
-                    }
-                }
+            let assignments: import('../../src/api/chore').ChoreAssignment[] = chores.length > 0
+                ? await choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => [])
+                : [];
+
+            if (chores.length > 0 && assignments.length === 0) {
+                assignments = await choreApi.generateSchedule(focusedHousehold.id, week, token).catch(() => []);
             }
 
             const choreMap = new Map<number, Chore>(chores.map(c => [c.id, c]));
@@ -334,6 +328,7 @@ export default function TasksScreen() {
                     </Text>
                 </TouchableOpacity>
             </View>
+
 
             {loading ? (
                 <View style={styles.centered}>

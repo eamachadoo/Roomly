@@ -85,6 +85,22 @@ func (a *Adapter) SaveUserSchedule(schedule *domain.UserSchedule) error {
 	return a.db.Save(&existing).Error
 }
 
+func (a *Adapter) GetMySchedule(userID int64) (*domain.UserSchedule, error) {
+	var s UserSchedule
+	err := a.db.Where("user_id = ? AND household_id = 0", userID).First(&s).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	slots := map[string][]int{}
+	if s.FreeSlotsJSON != "" {
+		_ = json.Unmarshal([]byte(s.FreeSlotsJSON), &slots)
+	}
+	return &domain.UserSchedule{UserID: s.UserID, HouseholdID: s.HouseholdID, FreeSlots: slots}, nil
+}
+
 func (a *Adapter) GetUserSchedules(householdID int64, memberIDs []int64) ([]domain.UserSchedule, error) {
 	var schedules []UserSchedule
 	if err := a.db.Where("household_id = ?", householdID).Find(&schedules).Error; err != nil {

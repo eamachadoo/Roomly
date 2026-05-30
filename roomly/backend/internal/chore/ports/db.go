@@ -9,6 +9,7 @@ import (
 type DBPort interface {
 	SaveUserSchedule(schedule *domain.UserSchedule) error
 	GetUserSchedules(householdID int64, memberIDs []int64) ([]domain.UserSchedule, error)
+	GetMySchedule(userID int64) (*domain.UserSchedule, error)
 	CreateChore(chore *domain.Chore) (*domain.Chore, error)
 	GetHouseholdChores(householdID int64) ([]domain.Chore, error)
 	SaveAssignments(assignments []domain.ChoreAssignment) ([]domain.ChoreAssignment, error)

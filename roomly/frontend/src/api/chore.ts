@@ -146,6 +146,15 @@ export const choreApi = {
     }
   },
 
+  async getMySchedule(token: string): Promise<Record<string, number[]>> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/me/schedule`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return {};
+    const data = await safeJson(res).catch(() => ({}));
+    return data.free_slots ?? {};
+  },
+
   async setMySchedule(freeSlots: Record<string, number[]>, token: string): Promise<void> {
     const res = await fetch(`${API_CONFIG.BASE_URL}/me/schedule`, {
       method: 'PUT',

@@ -4,6 +4,8 @@ package notification.v1;
 
 option go_package = "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1;notificationv1";
 
+// Priority levels: "low", "normal", "high", "critical".
+// Derived server-side from the notification type; callers do not need to set it.
 message Notification {
   int64  id         = 1;
   int64  user_id    = 2;
@@ -13,6 +15,7 @@ message Notification {
   bool   read       = 6;
   string created_at = 7;
   int64  entity_id  = 8; // 0 = not linked to a specific entity
+  string priority   = 9; // "low" | "normal" | "high" | "critical"
 }
 
 message CreateNotificationRequest {

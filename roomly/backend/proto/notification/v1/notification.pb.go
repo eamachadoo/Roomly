@@ -21,6 +21,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Priority levels: "low", "normal", "high", "critical".
+// Derived server-side from the notification type; callers do not need to set it.
 type Notification struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -31,6 +33,7 @@ type Notification struct {
 	Read          bool                   `protobuf:"varint,6,opt,name=read,proto3" json:"read,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	EntityId      int64                  `protobuf:"varint,8,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"` // 0 = not linked to a specific entity
+	Priority      string                 `protobuf:"bytes,9,opt,name=priority,proto3" json:"priority,omitempty"`                  // "low" | "normal" | "high" | "critical"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -119,6 +122,13 @@ func (x *Notification) GetEntityId() int64 {
 		return x.EntityId
 	}
 	return 0
+}
+
+func (x *Notification) GetPriority() string {
+	if x != nil {
+		return x.Priority
+	}
+	return ""
 }
 
 type CreateNotificationRequest struct {
@@ -733,7 +743,7 @@ var File_proto_notification_v1_notification_proto protoreflect.FileDescriptor
 
 const file_proto_notification_v1_notification_proto_rawDesc = "" +
 	"\n" +
-	"(proto/notification/v1/notification.proto\x12\x0fnotification.v1\"\xc5\x01\n" +
+	"(proto/notification/v1/notification.proto\x12\x0fnotification.v1\"\xe1\x01\n" +
 	"\fNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
@@ -743,7 +753,8 @@ const file_proto_notification_v1_notification_proto_rawDesc = "" +
 	"\x04read\x18\x06 \x01(\bR\x04read\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1b\n" +
-	"\tentity_id\x18\b \x01(\x03R\bentityId\"\x8f\x01\n" +
+	"\tentity_id\x18\b \x01(\x03R\bentityId\x12\x1a\n" +
+	"\bpriority\x18\t \x01(\tR\bpriority\"\x8f\x01\n" +
 	"\x19CreateNotificationRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x14\n" +

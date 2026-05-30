@@ -8,6 +8,29 @@ import (
 	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 )
 
+// typePriority maps each notification type to its importance level.
+// "critical" → immediate attention; "high" → action needed; "normal" → standard; "low" → informational.
+var typePriority = map[string]string{
+	"you_were_removed": "critical",
+	"chore_overdue":    "high",
+	"debt_aging":       "high",
+	"debt_reminder":    "high",
+	"household_invite": "high",
+	"expense_added":    "normal",
+	"debt_settled":     "high",
+	"member_left":      "normal",
+	"chore_completed":  "low",
+	"going_shopping":   "low",
+	"schedule_changed": "low",
+}
+
+func priorityForType(t string) string {
+	if p, ok := typePriority[t]; ok {
+		return p
+	}
+	return "normal"
+}
+
 type Server struct {
 	pb.UnimplementedNotificationServiceServer
 	repo *Repository
@@ -24,6 +47,7 @@ func convert(n *Notification) *pb.Notification {
 		Type:      n.Type,
 		Title:     n.Title,
 		Body:      n.Body,
+		Priority:  n.Priority,
 		Read:      n.Read,
 		CreatedAt: n.CreatedAt.Format("2006-01-02T15:04:05Z"),
 		EntityId:  n.EntityID,
@@ -31,7 +55,8 @@ func convert(n *Notification) *pb.Notification {
 }
 
 func (s *Server) CreateNotification(ctx context.Context, req *pb.CreateNotificationRequest) (*pb.CreateNotificationResponse, error) {
-	n, err := s.repo.CreateWithEntity(uint(req.UserId), req.Type, req.EntityId, req.Title, req.Body)
+	priority := priorityForType(req.Type)
+	n, err := s.repo.CreateWithEntity(uint(req.UserId), req.Type, priority, req.EntityId, req.Title, req.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create notification: %w", err)
 	}

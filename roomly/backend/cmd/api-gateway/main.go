@@ -89,6 +89,7 @@ func main() {
 			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
 			protected.DELETE("/account", h.DeleteAccount)
+			protected.GET("/me/schedule", h.GetMySchedule)
 			protected.PUT("/me/schedule", h.SetMySchedule)
 			protected.GET("/households", h.GetUserHouseholds)
 			protected.POST("/households", h.CreateHousehold)
@@ -132,6 +133,7 @@ func main() {
 				householdScope.GET("/expenses/balances/with/:other_user_id", h.GetPairwiseBreakdown)
 				householdScope.POST("/expenses/settle", h.SettleDebt)
 				householdScope.POST("/expenses/check-aging", h.CheckAgingDebts)
+				householdScope.POST("/expenses/remind/:debtor_id", h.RemindDebt)
 
 				// Shopping
 				householdScope.GET("/shopping", h.GetShoppingItems)

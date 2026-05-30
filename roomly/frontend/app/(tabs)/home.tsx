@@ -176,14 +176,9 @@ export default function HomeScreen() {
         try {
             const week = getCurrentWeek();
             const chores = await choreApi.getHouseholdChores(focusedHousehold.id, token);
-            let assignments = chores.length > 0
+            const assignments = chores.length > 0
                 ? await choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => [])
                 : [];
-            if (chores.length > 0 && assignments.length === 0) {
-                try {
-                    assignments = await choreApi.generateSchedule(focusedHousehold.id, week, token);
-                } catch { }
-            }
             const choreMap = new Map<number, Chore>(chores.map(c => [c.id, c]));
 
             const tasks: TodayTask[] = assignments

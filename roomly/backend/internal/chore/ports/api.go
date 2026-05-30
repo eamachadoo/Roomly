@@ -8,6 +8,7 @@ import (
 
 type APIPort interface {
 	SetUserAvailability(schedule *domain.UserSchedule) error
+	GetMySchedule(userID int64) (*domain.UserSchedule, error)
 	CreateChore(chore *domain.Chore) (*domain.Chore, error)
 	GetHouseholdChores(householdID int64) ([]domain.Chore, error)
 	GenerateSchedule(householdID int64, week string, fallbackUserIDs []int64) ([]domain.ChoreAssignment, error)

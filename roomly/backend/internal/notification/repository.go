@@ -25,14 +25,18 @@ func NewRepository(dsn string) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) Create(userID uint, notifType, title, body string) (*Notification, error) {
-	return r.CreateWithEntity(userID, notifType, 0, title, body)
+func (r *Repository) Create(userID uint, notifType, priority, title, body string) (*Notification, error) {
+	return r.CreateWithEntity(userID, notifType, priority, 0, title, body)
 }
 
-func (r *Repository) CreateWithEntity(userID uint, notifType string, entityID int64, title, body string) (*Notification, error) {
+func (r *Repository) CreateWithEntity(userID uint, notifType, priority string, entityID int64, title, body string) (*Notification, error) {
+	if priority == "" {
+		priority = "normal"
+	}
 	n := &Notification{
 		UserID:   userID,
 		Type:     notifType,
+		Priority: priority,
 		EntityID: entityID,
 		Title:    title,
 		Body:     body,

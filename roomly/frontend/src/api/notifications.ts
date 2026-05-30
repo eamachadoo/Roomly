@@ -8,6 +8,7 @@ export interface Notification {
   body: string;
   read: boolean;
   created_at: string;
+  priority: 'low' | 'normal' | 'high' | 'critical';
 }
 
 async function safeJson(res: Response): Promise<any> {

@@ -179,6 +179,14 @@ message GetFairnessScoresResponse {
   string since_day = 3;
 }
 
+message GetMyScheduleRequest {
+  int64 user_id = 1;
+}
+
+message GetMyScheduleResponse {
+  string free_slots_json = 1; // JSON: {"mon":[8,9],"tue":[10]} or "" if not configured
+}
+
 service ChoreService {
   rpc SetUserAvailability(SetUserAvailabilityRequest) returns (SetUserAvailabilityResponse);
   rpc CreateChore(CreateChoreRequest) returns (CreateChoreResponse);
@@ -193,4 +201,5 @@ service ChoreService {
   rpc DeleteChore(DeleteChoreRequest) returns (DeleteChoreResponse);
   rpc SubmitFeedback(SubmitFeedbackRequest) returns (SubmitFeedbackResponse);
   rpc GetFairnessScores(GetFairnessScoresRequest) returns (GetFairnessScoresResponse);
+  rpc GetMySchedule(GetMyScheduleRequest) returns (GetMyScheduleResponse);
 }

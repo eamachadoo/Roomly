@@ -155,6 +155,30 @@ func (h *GatewayHandler) SetMySchedule(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+// GetMySchedule returns the authenticated user's stored availability schedule (household_id = 0).
+// Returns {"free_slots": {}} if the user has not configured one yet.
+func (h *GatewayHandler) GetMySchedule(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	res, err := h.choreClient.GetMySchedule(c.Request.Context(), &pb.GetMyScheduleRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	freeSlots := map[string][]int{}
+	if res.FreeSlotsJson != "" {
+		_ = json.Unmarshal([]byte(res.FreeSlotsJson), &freeSlots)
+	}
+	c.JSON(http.StatusOK, gin.H{"free_slots": freeSlots})
+}
+
 func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
 	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)

@@ -165,6 +165,9 @@ func (s *Server) UpdateHouseholdConfig(ctx context.Context, req *pb.UpdateHouseh
 		return nil, fmt.Errorf("household not found")
 	}
 
+	if req.Name != "" {
+		h.Name = req.Name
+	}
 	h.Type = req.Type
 	h.ManageGroceries = req.ManageGroceries
 	h.ManageChores = req.ManageChores
