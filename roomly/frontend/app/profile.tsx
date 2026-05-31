@@ -70,7 +70,7 @@ export default function ProfileScreen() {
     };
 
     const clearSession = async () => {
-        await AsyncStorage.multiRemove(['token', 'user', 'focused_household_id']);
+        await AsyncStorage.multiRemove(['token', 'user', 'focused_household_id', 'schedule_preferences', 'preferences_done']);
         setFocusedHousehold(null);
         setAllHouseholds([]);
         setAuthState({ isAuthenticated: false, hasName: false, hasHousehold: false });

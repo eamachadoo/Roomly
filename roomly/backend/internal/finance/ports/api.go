@@ -1,6 +1,10 @@
 package ports
 
-import "github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/application/core/domain"
+import (
+	"time"
+
+	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/application/core/domain"
+)
 
 type APIPort interface {
 	LogExpense(expense *domain.Expense, splitAmongUserIDs []int64) (*domain.Expense, error)
@@ -9,4 +13,5 @@ type APIPort interface {
 	GetPairwiseBreakdown(householdID int64, userA int64, userB int64) ([]domain.PairExpenseDetail, error)
 	AddPaymentMethod(profile *domain.PaymentProfile) error
 	SettleDebt(householdID int64, fromUserID int64, toUserID int64, amount float64) error
+	GetAgingDebts(householdID int64, now time.Time, threshold time.Duration) ([]domain.AgingDebt, error)
 }

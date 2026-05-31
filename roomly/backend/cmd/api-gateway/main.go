@@ -89,6 +89,7 @@ func main() {
 			protected.GET("/me", h.GetMe)
 			protected.PUT("/account", h.CustomizeAccount)
 			protected.DELETE("/account", h.DeleteAccount)
+			protected.GET("/me/schedule", h.GetMySchedule)
 			protected.PUT("/me/schedule", h.SetMySchedule)
 			protected.GET("/households", h.GetUserHouseholds)
 			protected.POST("/households", h.CreateHousehold)
@@ -108,6 +109,8 @@ func main() {
 				householdScope.POST("/invite", h.InviteUser)
 				householdScope.POST("/invite-code", h.GenerateInviteCode)
 				householdScope.PUT("/config", h.UpdateHouseholdConfig)
+				householdScope.POST("/leave", h.LeaveHousehold)
+				householdScope.DELETE("/members/:user_id", h.RemoveMember)
 
 				// Chores
 				householdScope.POST("/chores", h.CreateChore)
@@ -129,10 +132,13 @@ func main() {
 				householdScope.GET("/expenses/balances/pair-wise", h.GetPairwiseBalances)
 				householdScope.GET("/expenses/balances/with/:other_user_id", h.GetPairwiseBreakdown)
 				householdScope.POST("/expenses/settle", h.SettleDebt)
+				householdScope.POST("/expenses/check-aging", h.CheckAgingDebts)
+				householdScope.POST("/expenses/remind/:debtor_id", h.RemindDebt)
 
 				// Shopping
 				householdScope.GET("/shopping", h.GetShoppingItems)
 				householdScope.POST("/shopping", h.AddShoppingItem)
+				householdScope.POST("/shopping/going", h.AnnounceGoingShopping)
 				householdScope.POST("/shopping/:item_id/complete", h.CompleteShoppingItem)
 				householdScope.POST("/shopping/:item_id/uncomplete", h.UncompleteShoppingItem)
 				householdScope.DELETE("/shopping/:item_id", h.DeleteShoppingItem)

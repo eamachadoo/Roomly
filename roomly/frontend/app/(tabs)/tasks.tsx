@@ -1,14 +1,16 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
-    Animated, View, Text, ScrollView, StyleSheet, ActivityIndicator,
-    TouchableOpacity, Modal,
+    Animated, View, Text, StyleSheet, ActivityIndicator,
+    TouchableOpacity, Modal, Image,
 } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { choreApi, Chore } from '../../src/api/chore';
+import { getChoreImage, DEFAULT_CHORE_ICON } from '../../src/constants/choreIcons';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
 
@@ -59,6 +61,7 @@ interface TaskItem {
     description: string;
     completed: boolean;
     day: string;
+    icon: string;
 }
 
 interface MemberTaskGroup {
@@ -108,7 +111,7 @@ function TaskCard({ task, completing, onToggle, disabled = false, overdue = fals
     return (
         <View style={[styles.taskCard, showOverdue && styles.taskCardOverdue]}>
             <View style={[styles.taskIcon, showDone && styles.taskIconDone]}>
-                <Ionicons name="construct-outline" size={18} color={showDone ? Colors.tabIconDefault : Colors.tint_dark} />
+                <Image source={getChoreImage(task.icon)} style={{ width: 20, height: 20, tintColor: showDone ? Colors.tabIconDefault : Colors.tint_dark }} />
             </View>
             <View style={styles.taskInfo}>
                 <Text style={[styles.taskName, showDone && styles.taskNameDone]}>{task.name}</Text>
@@ -175,18 +178,12 @@ export default function TasksScreen() {
             const week = getCurrentWeek();
             const chores = await choreApi.getHouseholdChores(focusedHousehold.id, token);
 
-            // Fetch the stored schedule first; only generate if none exists yet for this week.
-            // Generation is triggered explicitly (e.g. adding/removing chores, members joining).
-            let assignments: import('../../src/api/chore').ChoreAssignment[] = [];
-            if (chores.length > 0) {
-                assignments = await choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => []);
-                if (assignments.length === 0) {
-                    try {
-                        assignments = await choreApi.generateSchedule(focusedHousehold.id, week, token);
-                    } catch (genErr: any) {
-                        console.warn('Schedule generation failed:', genErr.message);
-                    }
-                }
+            let assignments: import('../../src/api/chore').ChoreAssignment[] = chores.length > 0
+                ? await choreApi.getSchedule(focusedHousehold.id, week, token).catch(() => [])
+                : [];
+
+            if (chores.length > 0 && assignments.length === 0) {
+                assignments = await choreApi.generateSchedule(focusedHousehold.id, week, token).catch(() => []);
             }
 
             const choreMap = new Map<number, Chore>(chores.map(c => [c.id, c]));
@@ -204,6 +201,7 @@ export default function TasksScreen() {
                             description: chore.description,
                             completed: a.completed,
                             day: a.day ?? '',
+                            icon: chore.icon || DEFAULT_CHORE_ICON,
                         };
                     })
                     .filter((t): t is TaskItem => t !== null)
@@ -334,6 +332,7 @@ export default function TasksScreen() {
                     </Text>
                 </TouchableOpacity>
             </View>
+
 
             {loading ? (
                 <View style={styles.centered}>

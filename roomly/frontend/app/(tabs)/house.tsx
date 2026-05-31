@@ -82,6 +82,7 @@ export default function HouseScreen() {
     const router = useRouter();
     const { focusedHousehold } = useHousehold();
     const [household, setHousehold] = useState<Household | null>(null);
+    const [currentUserId, setCurrentUserId] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
     const [inviteCode, setInviteCode] = useState<string | null>(null);
     const [secondsLeft, setSecondsLeft] = useState(0);
@@ -107,8 +108,12 @@ export default function HouseScreen() {
             const token = await AsyncStorage.getItem('token');
             if (!token || !focusedHousehold) return;
             try {
-                const hh = await householdApi.getHousehold(focusedHousehold.id, token);
+                const [hh, userRaw] = await Promise.all([
+                    householdApi.getHousehold(focusedHousehold.id, token),
+                    AsyncStorage.getItem('user'),
+                ]);
                 setHousehold(hh);
+                if (userRaw) setCurrentUserId(JSON.parse(userRaw).id ?? null);
             } finally {
                 setLoading(false);
             }
@@ -183,7 +188,7 @@ export default function HouseScreen() {
 
                 {/* ── Household header ── */}
                 <View style={styles.householdHeader}>
-                    <Text style={styles.householdName}>{household?.name ?? '—'}</Text>
+                    <Text style={styles.householdName}>{focusedHousehold?.name ?? household?.name ?? '—'}</Text>
                     <Text style={styles.householdSince}>
                         Managing harmony since {sinceLabel ?? '—'}
                     </Text>
@@ -284,6 +289,23 @@ export default function HouseScreen() {
                     </View>
                     <Ionicons name="chevron-forward" size={20} color={Colors.tabIconDefault} />
                 </TouchableOpacity>
+
+                {/* ── Household Settings (owner only) ── */}
+                {currentUserId === household?.owner_user_id && (
+                    <TouchableOpacity
+                        style={[styles.section, styles.navRow, { marginTop: 12 }]}
+                        onPress={() => router.push('/household-settings')}
+                        activeOpacity={0.8}
+                    >
+                        <View style={styles.navRowLeft}>
+                            <View style={[styles.navIconBg, { backgroundColor: Colors.text }]}>
+                                <Ionicons name="settings-outline" size={20} color={Colors.background_light} />
+                            </View>
+                            <Text style={styles.navRowLabel}>Household Settings</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={20} color={Colors.tabIconDefault} />
+                    </TouchableOpacity>
+                )}
 
             </ScrollView>
 

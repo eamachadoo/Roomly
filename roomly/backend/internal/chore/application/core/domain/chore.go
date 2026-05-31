@@ -20,6 +20,7 @@ type Chore struct {
 	Frequency       string
 	TimesPerPeriod  int32
 	DurationMinutes int32 // 0 = unknown; populated on first completion feedback
+	Icon            string
 	CreatedAt       time.Time
 }
 

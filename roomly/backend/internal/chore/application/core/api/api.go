@@ -20,6 +20,10 @@ func NewApplication(db ports.DBPort) *Application {
 	}
 }
 
+func (a *Application) GetMySchedule(userID int64) (*domain.UserSchedule, error) {
+	return a.db.GetMySchedule(userID)
+}
+
 func (a *Application) SetUserAvailability(schedule *domain.UserSchedule) error {
 	err := a.db.SaveUserSchedule(schedule)
 	if err != nil {
@@ -83,8 +87,10 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 
 	var availableUsers []int64
 	availableDaysByUser := make(map[int64]map[string]bool)
+	hasSchedule := make(map[int64]bool)
 	for _, s := range schedules {
 		availableUsers = append(availableUsers, s.UserID)
+		hasSchedule[s.UserID] = true
 		daySet := make(map[string]bool)
 		for _, name := range s.AvailableDayNames() {
 			daySet[name] = true
@@ -92,9 +98,13 @@ func (a *Application) GenerateSchedule(householdID int64, week string, fallbackU
 		availableDaysByUser[s.UserID] = daySet
 	}
 
-	// Fall back to provided member IDs when no schedules have been configured yet
-	if len(availableUsers) == 0 {
-		availableUsers = fallbackUserIDs
+	// Members who skipped availability setup have no schedule record.
+	// Treat them as always available (empty daySet → availableCandidates includes them every day).
+	for _, uid := range fallbackUserIDs {
+		if !hasSchedule[uid] {
+			availableUsers = append(availableUsers, uid)
+			// availableDaysByUser[uid] intentionally left empty
+		}
 	}
 
 	if len(availableUsers) == 0 {
@@ -440,7 +450,7 @@ func (a *Application) SubmitFeedback(choreID int64, userID int64, rating int32, 
 	})
 }
 
-func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
+func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32, icon string) (*domain.Chore, error) {
 	if name == "" {
 		return nil, errors.New("chore name cannot be empty")
 	}
@@ -450,7 +460,7 @@ func (a *Application) UpdateChore(id int64, householdID int64, name, description
 	if err := validateFrequency(frequency, timesPerPeriod); err != nil {
 		return nil, err
 	}
-	return a.db.UpdateChore(id, name, description, difficulty, frequency, timesPerPeriod)
+	return a.db.UpdateChore(id, name, description, difficulty, frequency, timesPerPeriod, icon)
 }
 
 func (a *Application) DeleteChore(id int64, householdID int64) error {
@@ -467,7 +477,8 @@ func occurrencesPerWeek(chore domain.Chore) int {
 }
 
 // availableCandidates returns users who listed dayName as a free day.
-// Users with no FreeSlots configured are treated as available any day.
+// Users with an empty FreeSlots map (explicitly set but blank) are treated as available any day.
+// Users with no schedule record at all are not included in users, so they are never candidates.
 // Returns an empty slice when all configured users are unavailable on dayName.
 func availableCandidates(users []int64, daysByUser map[int64]map[string]bool, dayName string) []int64 {
 	var out []int64

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,6 +24,9 @@ const STUB_RENT = {
 const AVATAR_COLORS = ['#3ec7b9', '#008080', '#d2b48c', '#83d593', '#5a4343', '#7c9408'];
 function avatarColor(id: number) { return AVATAR_COLORS[id % AVATAR_COLORS.length]; }
 
+const COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
+const COOLDOWNS_KEY = 'remind_cooldowns';
+
 // ─── main screen ─────────────────────────────────────────────────────────────
 
 export default function CostsScreen() {
@@ -36,11 +39,47 @@ export default function CostsScreen() {
     const [members, setMembers] = useState<HouseholdMember[]>([]);
     const [settleTarget, setSettleTarget] = useState<PairBalance | null>(null);
     const [settling, setSettling] = useState<number | null>(null);
+    const [reminding, setReminding] = useState<number | null>(null);
+    const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
+    const [, setTick] = useState(0);
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
     const [breakdowns, setBreakdowns] = useState<Record<number, PairExpenseDetail[]>>({});
     const [loadingBreakdown, setLoadingBreakdown] = useState<number | null>(null);
     const [expandedExpenses, setExpandedExpenses] = useState<Set<number>>(new Set());
     const [errorAlert, setErrorAlert] = useState<{ visible: boolean; title: string; message: string }>({ visible: false, title: '', message: '' });
+
+    // Tick every 30 s so countdown labels stay current without hammering renders.
+    useEffect(() => {
+        const t = setInterval(() => setTick(n => n + 1), 30_000);
+        return () => clearInterval(t);
+    }, []);
+
+    // Load persisted cooldowns once on mount and prune expired entries.
+    useEffect(() => {
+        AsyncStorage.getItem(COOLDOWNS_KEY).then(raw => {
+            if (!raw) return;
+            const all: Record<string, number> = JSON.parse(raw);
+            const now = Date.now();
+            const pruned = Object.fromEntries(
+                Object.entries(all).filter(([, t]) => now - t < COOLDOWN_MS)
+            );
+            setCooldowns(pruned);
+            if (Object.keys(pruned).length !== Object.keys(all).length) {
+                AsyncStorage.setItem(COOLDOWNS_KEY, JSON.stringify(pruned));
+            }
+        });
+    }, []);
+
+    const cdKey = (userId: number) => `${focusedHousehold?.id}_${userId}`;
+    const cooldownRemaining = (userId: number) => {
+        const sentAt = cooldowns[cdKey(userId)];
+        if (!sentAt) return 0;
+        return Math.max(0, sentAt + COOLDOWN_MS - Date.now());
+    };
+    const cooldownLabel = (ms: number) => {
+        const mins = Math.ceil(ms / 60_000);
+        return mins >= 60 ? `${Math.ceil(mins / 60)}h` : `${mins}m`;
+    };
 
     const toggleExpense = (id: number) =>
         setExpandedExpenses(prev => {
@@ -105,6 +144,26 @@ export default function CostsScreen() {
         } catch {}
         finally { setLoadingBreakdown(null); }
     }, [expandedUserId, breakdowns, focusedHousehold]);
+
+    const handleRemind = useCallback(async (debtorUserId: number) => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setReminding(debtorUserId);
+        try {
+            await financeApi.remindDebtor(focusedHousehold.id, debtorUserId, token);
+            const key = `${focusedHousehold.id}_${debtorUserId}`;
+            const sentAt = Date.now();
+            const raw = await AsyncStorage.getItem(COOLDOWNS_KEY);
+            const all: Record<string, number> = raw ? JSON.parse(raw) : {};
+            all[key] = sentAt;
+            await AsyncStorage.setItem(COOLDOWNS_KEY, JSON.stringify(all));
+            setCooldowns(prev => ({ ...prev, [key]: sentAt }));
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not send reminder', message: e?.message || 'Please try again.' });
+        } finally {
+            setReminding(null);
+        }
+    }, [focusedHousehold]);
 
     const memberById = (id: number) => members.find(m => m.id === id);
     const dueLabel = `${STUB_RENT.dueDay}${ordinal(STUB_RENT.dueDay)} of each month`;
@@ -189,26 +248,52 @@ export default function CostsScreen() {
                                 const isExpanded = expandedUserId === pair.other_user_id;
                                 const isLoadingThis = loadingBreakdown === pair.other_user_id;
                                 const items = breakdowns[pair.other_user_id] ?? [];
+                                const isReminding = reminding === pair.other_user_id;
+                                const remaining = cooldownRemaining(pair.other_user_id);
+                                const inCooldown = remaining > 0;
                                 return (
                                     <View key={i}>
-                                        <TouchableOpacity
-                                            style={styles.debtRow}
-                                            onPress={() => handleToggleBreakdown(pair.other_user_id)}
-                                            activeOpacity={0.7}
-                                        >
-                                            <View style={[styles.debtAvatar, { backgroundColor: avatarColor(pair.other_user_id) }]}>
-                                                <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
-                                            </View>
-                                            <View style={styles.debtMiddle}>
-                                                <Text style={styles.debtName}>{name}</Text>
-                                                <Text style={[styles.debtAmount, styles.amountPositive]}>+€{pair.amount.toFixed(2)}</Text>
-                                            </View>
-                                            <Ionicons
-                                                name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                                                size={16}
-                                                color={Colors.tabIconDefault}
-                                            />
-                                        </TouchableOpacity>
+                                        <View style={styles.debtRow}>
+                                            <TouchableOpacity
+                                                style={styles.debtRowTappable}
+                                                onPress={() => handleToggleBreakdown(pair.other_user_id)}
+                                                activeOpacity={0.7}
+                                            >
+                                                <View style={[styles.debtAvatar, { backgroundColor: avatarColor(pair.other_user_id) }]}>
+                                                    <Text style={styles.debtAvatarText}>{name[0].toUpperCase()}</Text>
+                                                </View>
+                                                <View style={styles.debtMiddle}>
+                                                    <Text style={styles.debtName}>{name}</Text>
+                                                    <Text style={[styles.debtAmount, styles.amountPositive]}>+€{pair.amount.toFixed(2)}</Text>
+                                                </View>
+                                                <Ionicons
+                                                    name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                                                    size={16}
+                                                    color={Colors.tabIconDefault}
+                                                    style={{ marginRight: 4 }}
+                                                />
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                style={[styles.remindBtn, inCooldown && styles.remindBtnCooldown]}
+                                                onPress={() => handleRemind(pair.other_user_id)}
+                                                disabled={isReminding || inCooldown}
+                                                activeOpacity={0.75}
+                                            >
+                                                {isReminding ? (
+                                                    <ActivityIndicator size="small" color={Colors.tint_dark} />
+                                                ) : inCooldown ? (
+                                                    <>
+                                                        <Ionicons name="time-outline" size={14} color={Colors.tabIconDefault} />
+                                                        <Text style={styles.remindBtnCooldownText}>{cooldownLabel(remaining)}</Text>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Ionicons name="notifications-outline" size={14} color={Colors.tint_dark} />
+                                                        <Text style={styles.remindBtnText}>Remind</Text>
+                                                    </>
+                                                )}
+                                            </TouchableOpacity>
+                                        </View>
                                         {isExpanded && (
                                             <View style={styles.breakdownContainer}>
                                                 {isLoadingThis ? (
@@ -634,6 +719,31 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: '700',
         color: Colors.error,
+    },
+    remindBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        borderWidth: 1.5,
+        borderColor: Colors.tint_dark,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 14,
+        minWidth: 76,
+        justifyContent: 'center',
+    },
+    remindBtnCooldown: {
+        borderColor: Colors.icon,
+    },
+    remindBtnText: {
+        color: Colors.tint_dark,
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    remindBtnCooldownText: {
+        color: Colors.tabIconDefault,
+        fontSize: 12,
+        fontWeight: '600',
     },
     settleBtn: {
         flexDirection: 'row',

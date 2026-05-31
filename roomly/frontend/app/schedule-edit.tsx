@@ -54,12 +54,23 @@ export default function ScheduleEditScreen() {
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
     useEffect(() => {
-        AsyncStorage.getItem('schedule_preferences').then(raw => {
-            if (!raw) return;
-            try {
-                setSchedule(freeSlotsToSchedule(JSON.parse(raw)));
-            } catch {}
-        });
+        (async () => {
+            const token = await AsyncStorage.getItem('token');
+            if (token) {
+                try {
+                    const freeSlots = await choreApi.getMySchedule(token);
+                    // Sync the local cache with the authoritative backend value.
+                    await AsyncStorage.setItem('schedule_preferences', JSON.stringify(freeSlots));
+                    setSchedule(freeSlotsToSchedule(freeSlots));
+                    return;
+                } catch {}
+            }
+            // Fall back to local cache if the network call fails.
+            const raw = await AsyncStorage.getItem('schedule_preferences').catch(() => null);
+            if (raw) {
+                try { setSchedule(freeSlotsToSchedule(JSON.parse(raw))); } catch {}
+            }
+        })();
     }, []);
 
     const isFree = (day: number, hour: number) => schedule[day]?.[hour] ?? false;

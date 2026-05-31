@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../src/constants/theme';
 import { notificationApi, Notification } from '../src/api/notifications';
+import AlertModal from '../src/components/AlertModal';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -24,24 +25,127 @@ function timeAgo(iso: string): string {
     return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-function typeIcon(type: string): keyof typeof Ionicons.glyphMap {
-    switch (type) {
-        case 'chore_assigned':   return 'person-outline';
-        case 'chore_completed':  return 'checkmark-circle-outline';
-        case 'expense_added':    return 'cash-outline';
-        case 'household_invite': return 'home-outline';
-        default:                 return 'notifications-outline';
-    }
+const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+    chore_assigned:   'person-outline',
+    chore_completed:  'checkmark-circle-outline',
+    chore_overdue:    'alert-circle-outline',
+    expense_added:    'cash-outline',
+    debt_aging:       'warning-outline',
+    debt_settled:     'checkmark-circle-outline',
+    debt_reminder:    'alarm-outline',
+    going_shopping:   'cart-outline',
+    household_invite: 'home-outline',
+    member_left:      'person-remove-outline',
+    you_were_removed: 'close-circle-outline',
+    schedule_changed: 'calendar-outline',
+};
+
+const TYPE_COLOR: Record<string, string> = {
+    chore_assigned:   Colors.tint_dark,
+    chore_completed:  Colors.success,
+    chore_overdue:    Colors.error,
+    expense_added:    '#c87a1e',
+    debt_aging:       Colors.error,
+    debt_settled:     Colors.success,
+    debt_reminder:    '#c87a1e',
+    going_shopping:   Colors.tint_dark,
+    household_invite: Colors.tint,
+    member_left:      Colors.tabIconDefault,
+    you_were_removed: Colors.error,
+    schedule_changed: Colors.tint_dark,
+};
+
+const PRIORITY_ACCENT: Record<string, string> = {
+    critical: Colors.error,
+    high:     '#c87a1e',
+    normal:   'transparent',
+    low:      'transparent',
+};
+
+const PRIORITY_BADGE: Record<string, { label: string; color: string } | null> = {
+    critical: { label: 'Urgent', color: Colors.error },
+    high:     { label: 'Important', color: '#c87a1e' },
+    normal:   null,
+    low:      null,
+};
+
+function notifIcon(type: string): keyof typeof Ionicons.glyphMap {
+    return TYPE_ICON[type] ?? 'notifications-outline';
 }
 
-function typeColor(type: string): string {
-    switch (type) {
-        case 'chore_assigned':   return Colors.tint_dark;
-        case 'chore_completed':  return Colors.success;
-        case 'expense_added':    return '#c87a1e';
-        case 'household_invite': return Colors.tint;
-        default:                 return Colors.tabIconDefault;
-    }
+function notifColor(type: string): string {
+    return TYPE_COLOR[type] ?? Colors.tabIconDefault;
+}
+
+function renderItem(
+    n: Notification,
+    selected: Set<number>,
+    selecting: boolean,
+    onTap: (id: number, read: boolean, type: string) => void,
+    onLongPress: (id: number) => void,
+) {
+    const color = notifColor(n.type);
+    const priority = n.priority ?? 'normal';
+    const accentColor = PRIORITY_ACCENT[priority] ?? 'transparent';
+    const badge = !n.read ? (PRIORITY_BADGE[priority] ?? null) : null;
+    const isSelected = selected.has(n.id);
+    const isCritical = priority === 'critical';
+
+    return (
+        <TouchableOpacity
+            key={n.id}
+            style={[
+                styles.item,
+                !n.read && styles.itemUnread,
+                !n.read && isCritical && styles.itemCritical,
+                isSelected && styles.itemSelected,
+            ]}
+            onPress={() => onTap(n.id, n.read, n.type)}
+            onLongPress={() => onLongPress(n.id)}
+            delayLongPress={350}
+            activeOpacity={0.7}
+        >
+            {accentColor !== 'transparent' && (
+                <View style={[styles.accentBar, { backgroundColor: accentColor }]} />
+            )}
+
+            {selecting && (
+                <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                    {isSelected && <Ionicons name="checkmark" size={13} color="#fff" />}
+                </View>
+            )}
+
+            <View style={[styles.iconWrap, { backgroundColor: color + '1a' }]}>
+                <Ionicons name={notifIcon(n.type)} size={20} color={color} />
+            </View>
+
+            <View style={styles.itemBody}>
+                <View style={styles.itemTopRow}>
+                    <Text
+                        style={[
+                            styles.itemTitle,
+                            !n.read && styles.itemTitleUnread,
+                            !n.read && isCritical && { color: Colors.error },
+                        ]}
+                        numberOfLines={1}
+                    >
+                        {n.title}
+                    </Text>
+                    <Text style={styles.itemTime}>{timeAgo(n.created_at)}</Text>
+                </View>
+                <Text style={styles.itemMessage} numberOfLines={2}>{n.body}</Text>
+                {badge && (
+                    <View style={[styles.priorityBadge, { backgroundColor: badge.color + '18', borderColor: badge.color + '40' }]}>
+                        <Text style={[styles.priorityBadgeText, { color: badge.color }]}>{badge.label}</Text>
+                    </View>
+                )}
+            </View>
+
+            {!selecting && !n.read && (
+                <View style={[styles.unreadDot, { backgroundColor: accentColor !== 'transparent' ? accentColor : Colors.tint_dark }]} />
+            )}
+        </TouchableOpacity>
+    );
 }
 
 // ─── main screen ─────────────────────────────────────────────────────────────
@@ -55,6 +159,8 @@ export default function NotificationsScreen() {
 
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const selecting = selected.size > 0;
+    const [mbwayModal, setMbwayModal] = useState<{ visible: boolean; body: string }>({ visible: false, body: '' });
+    const [settleModal, setSettleModal] = useState<{ visible: boolean; body: string }>({ visible: false, body: '' });
 
     const load = useCallback(async () => {
         const token = await AsyncStorage.getItem('token');
@@ -96,15 +202,23 @@ export default function NotificationsScreen() {
         setSelected(new Set([id]));
     };
 
-    const handleTap = (id: number, read: boolean) => {
+    const handleTap = (id: number, read: boolean, type: string) => {
         if (selecting) {
             setSelected(prev => {
                 const next = new Set(prev);
                 next.has(id) ? next.delete(id) : next.add(id);
                 return next;
             });
-        } else if (!read) {
-            handleMarkRead(id);
+            return;
+        }
+        if (!read) handleMarkRead(id);
+        if (type === 'debt_reminder') {
+            const notif = notifications.find(n => n.id === id);
+            setMbwayModal({ visible: true, body: notif?.body ?? '' });
+        }
+        if (type === 'debt_settled') {
+            const notif = notifications.find(n => n.id === id);
+            setSettleModal({ visible: true, body: notif?.body ?? '' });
         }
     };
 
@@ -124,6 +238,17 @@ export default function NotificationsScreen() {
     };
 
     const unreadCount = notifications.filter(n => !n.read).length;
+
+    const priorityRank: Record<string, number> = { critical: 0, high: 1, normal: 2, low: 3 };
+    const urgentGroup = notifications.filter(n => !n.read && (n.priority === 'critical' || n.priority === 'high'))
+        .sort((a, b) => (priorityRank[a.priority] ?? 2) - (priorityRank[b.priority] ?? 2) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    const urgentIds = new Set(urgentGroup.map(n => n.id));
+    const restGroup = notifications
+        .filter(n => !urgentIds.has(n.id))
+        .sort((a, b) => {
+            if (a.read !== b.read) return a.read ? 1 : -1;
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
 
     return (
         <View style={styles.screen}>
@@ -194,48 +319,38 @@ export default function NotificationsScreen() {
                 </View>
             ) : (
                 <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-                    {notifications.map(n => {
-                        const color = typeColor(n.type);
-                        const isSelected = selected.has(n.id);
-                        return (
-                            <TouchableOpacity
-                                key={n.id}
-                                style={[
-                                    styles.item,
-                                    !n.read && styles.itemUnread,
-                                    isSelected && styles.itemSelected,
-                                ]}
-                                onPress={() => handleTap(n.id, n.read)}
-                                onLongPress={() => handleLongPress(n.id)}
-                                delayLongPress={350}
-                                activeOpacity={0.7}
-                            >
-                                {selecting && (
-                                    <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                                        {isSelected && <Ionicons name="checkmark" size={13} color="#fff" />}
-                                    </View>
-                                )}
-
-                                <View style={[styles.iconWrap, { backgroundColor: color + '1a' }]}>
-                                    <Ionicons name={typeIcon(n.type)} size={20} color={color} />
-                                </View>
-
-                                <View style={styles.itemBody}>
-                                    <View style={styles.itemTopRow}>
-                                        <Text style={[styles.itemTitle, !n.read && styles.itemTitleUnread]} numberOfLines={1}>
-                                            {n.title}
-                                        </Text>
-                                        <Text style={styles.itemTime}>{timeAgo(n.created_at)}</Text>
-                                    </View>
-                                    <Text style={styles.itemMessage} numberOfLines={2}>{n.body}</Text>
-                                </View>
-
-                                {!selecting && !n.read && <View style={styles.unreadDot} />}
-                            </TouchableOpacity>
-                        );
-                    })}
+                    {urgentGroup.length > 0 && (
+                        <>
+                            <Text style={styles.sectionHeader}>Needs attention</Text>
+                            {urgentGroup.map(n => renderItem(n, selected, selecting, handleTap, handleLongPress))}
+                            {restGroup.length > 0 && <Text style={styles.sectionHeader}>Earlier</Text>}
+                        </>
+                    )}
+                    {restGroup.map(n => renderItem(n, selected, selecting, handleTap, handleLongPress))}
                 </ScrollView>
             )}
+
+            {/* Debt settlement confirmation modal */}
+            <AlertModal
+                visible={settleModal.visible}
+                title="Confirm payment received"
+                message={settleModal.body}
+                confirmLabel="Confirm"
+                onConfirm={() => setSettleModal({ visible: false, body: '' })}
+                onClose={() => setSettleModal({ visible: false, body: '' })}
+            />
+
+            {/* MBWay payment modal */}
+            <AlertModal
+                visible={mbwayModal.visible}
+                title="Payment Reminder"
+                message={mbwayModal.body}
+                confirmLogo={require('../assets/images/mbway_logo.png')}
+                confirmLabel="Pay with"
+                closeX
+                onConfirm={() => setMbwayModal({ visible: false, body: '' })}
+                onClose={() => setMbwayModal({ visible: false, body: '' })}
+            />
         </View>
     );
 }
@@ -293,6 +408,16 @@ const styles = StyleSheet.create({
     list: {
         paddingVertical: 8,
     },
+    sectionHeader: {
+        fontFamily: Fonts.sifonn,
+        fontSize: 12,
+        color: Colors.tabIconDefault,
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 4,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+    },
     item: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -300,12 +425,24 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 14,
         backgroundColor: Colors.background_light,
+        overflow: 'hidden',
     },
     itemUnread: {
         backgroundColor: Colors.background,
     },
+    itemCritical: {
+        backgroundColor: Colors.error + '0c',
+    },
     itemSelected: {
         backgroundColor: Colors.tint_dark + '18',
+    },
+    // Left accent bar
+    accentBar: {
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 3,
     },
     // Checkbox
     checkbox: {
@@ -359,11 +496,24 @@ const styles = StyleSheet.create({
         color: Colors.tabIconDefault,
         lineHeight: 18,
     },
+    priorityBadge: {
+        alignSelf: 'flex-start',
+        marginTop: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 6,
+        borderWidth: 1,
+    },
+    priorityBadgeText: {
+        fontSize: 11,
+        fontWeight: '700',
+        letterSpacing: 0.3,
+    },
     unreadDot: {
         width: 8,
         height: 8,
         borderRadius: 4,
-        backgroundColor: Colors.tint_dark,
         flexShrink: 0,
     },
 });
+

@@ -110,6 +110,72 @@ func (h *GatewayHandler) GetPairwiseBreakdown(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+// RemindDebt sends a debt_reminder notification to a user who owes the caller money.
+// It verifies the debt is real before firing the notification.
+func (h *GatewayHandler) RemindDebt(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	debtorID, err := strconv.ParseInt(c.Param("debtor_id"), 10, 64)
+	if err != nil || debtorID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid debtor_id"})
+		return
+	}
+	callerRaw, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	callerID := int64(callerRaw.(uint))
+	if callerID == debtorID {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "cannot remind yourself"})
+		return
+	}
+
+	// Confirm the debt actually exists from the caller's perspective.
+	balRes, err := h.financeClient.GetPairwiseBalances(c.Request.Context(), &pb.GetPairwiseBalancesRequest{
+		HouseholdId: householdID,
+		UserId:      callerID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not fetch balances"})
+		return
+	}
+	var amount float64
+	for _, b := range balRes.Balances {
+		if b.OtherUserId == debtorID && b.Amount > 0.001 {
+			amount = b.Amount
+			break
+		}
+	}
+	if amount == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "no outstanding debt from this user"})
+		return
+	}
+
+	// Resolve the caller's name for the notification body.
+	callerName := fmt.Sprintf("user #%d", callerID)
+	if h.householdClient != nil {
+		if hRes, err := h.householdClient.GetHousehold(c.Request.Context(), &pbHousehold.GetHouseholdRequest{
+			HouseholdId: householdID,
+		}); err == nil {
+			for _, m := range hRes.Household.Members {
+				if m.Id == callerID {
+					if m.Name != "" {
+						callerName = m.Name
+					} else {
+						callerName = m.Email
+					}
+					break
+				}
+			}
+		}
+	}
+
+	body := fmt.Sprintf("%s is reminding you that you owe €%.2f", callerName, amount)
+	h.notify(c.Request.Context(), debtorID, "debt_reminder", "Payment reminder", body)
+
+	c.JSON(http.StatusOK, gin.H{"sent": true})
+}
+
 func (h *GatewayHandler) SettleDebt(c *gin.Context) {
 	var req pb.SettleDebtRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -135,8 +201,25 @@ func (h *GatewayHandler) SettleDebt(c *gin.Context) {
 
 	// Notify the recipient that a debt was settled in their favour.
 	if req.ToUserId > 0 && req.ToUserId != req.FromUserId {
-		body := fmt.Sprintf("%.2f € was settled by user #%d", req.Amount, req.FromUserId)
-		h.notify(c.Request.Context(), req.ToUserId, "debt_settled", "A debt was settled with you", body)
+		payerName := fmt.Sprintf("user #%d", req.FromUserId)
+		if h.householdClient != nil {
+			if hRes, err := h.householdClient.GetHousehold(c.Request.Context(), &pbHousehold.GetHouseholdRequest{
+				HouseholdId: householdID,
+			}); err == nil {
+				for _, m := range hRes.Household.Members {
+					if m.Id == req.FromUserId {
+						if m.Name != "" {
+							payerName = m.Name
+						} else {
+							payerName = m.Email
+						}
+						break
+					}
+				}
+			}
+		}
+		body := fmt.Sprintf("%s says they paid you €%.2f. Did you receive it?", payerName, req.Amount)
+		h.notify(c.Request.Context(), req.ToUserId, "debt_settled", "Confirm payment received", body)
 	}
 
 	c.JSON(http.StatusOK, res)

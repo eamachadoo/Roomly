@@ -36,6 +36,14 @@ func (h *GatewayHandler) CreateChore(c *gin.Context) {
 		return
 	}
 
+	// CreateChore triggers a schedule regeneration internally — notify everyone
+	// else so they know their assignments may have changed.
+	var callerID int64
+	if uid, ok := c.Get("userID"); ok {
+		callerID = int64(uid.(uint))
+	}
+	h.fanOutScheduleChanged(c.Request.Context(), householdID, callerID, "new chore added: "+req.Name)
+
 	c.JSON(http.StatusCreated, res)
 }
 
@@ -107,6 +115,9 @@ func (h *GatewayHandler) SetUserAvailability(c *gin.Context) {
 		return
 	}
 
+	// Availability changes can redistribute existing chores — notify the others.
+	h.fanOutScheduleChanged(c.Request.Context(), householdID, int64(userID.(uint)), "a housemate updated their availability")
+
 	c.JSON(http.StatusOK, res)
 }
 
@@ -144,6 +155,30 @@ func (h *GatewayHandler) SetMySchedule(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+// GetMySchedule returns the authenticated user's stored availability schedule (household_id = 0).
+// Returns {"free_slots": {}} if the user has not configured one yet.
+func (h *GatewayHandler) GetMySchedule(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	res, err := h.choreClient.GetMySchedule(c.Request.Context(), &pb.GetMyScheduleRequest{
+		UserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	freeSlots := map[string][]int{}
+	if res.FreeSlotsJson != "" {
+		_ = json.Unmarshal([]byte(res.FreeSlotsJson), &freeSlots)
+	}
+	c.JSON(http.StatusOK, gin.H{"free_slots": freeSlots})
+}
+
 func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
 	choreID, _ := strconv.ParseInt(c.Param("chore_id"), 10, 64)
@@ -154,6 +189,7 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 		Difficulty     int32  `json:"difficulty"`
 		Frequency      string `json:"frequency"`
 		TimesPerPeriod int32  `json:"times_per_period"`
+		Icon           string `json:"icon"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -168,6 +204,7 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 		Difficulty:     body.Difficulty,
 		Frequency:      body.Frequency,
 		TimesPerPeriod: body.TimesPerPeriod,
+		Icon:           body.Icon,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

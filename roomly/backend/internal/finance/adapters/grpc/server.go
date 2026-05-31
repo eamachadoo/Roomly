@@ -2,6 +2,8 @@ package grpc
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/application/core/domain"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/ports"
@@ -114,4 +116,26 @@ func (a *Adapter) SettleDebt(ctx context.Context, req *pb.SettleDebtRequest) (*p
 	}
 
 	return &pb.SettleDebtResponse{Success: true}, nil
+}
+
+func (a *Adapter) GetAgingDebts(ctx context.Context, req *pb.GetAgingDebtsRequest) (*pb.GetAgingDebtsResponse, error) {
+	now, err := time.Parse(time.RFC3339, req.Now)
+	if err != nil {
+		return nil, fmt.Errorf("invalid now %q (want RFC3339): %w", req.Now, err)
+	}
+	threshold := time.Duration(req.ThresholdDays) * 24 * time.Hour
+	debts, err := a.api.GetAgingDebts(req.HouseholdId, now, threshold)
+	if err != nil {
+		return nil, err
+	}
+	pbDebts := make([]*pb.AgingDebt, 0, len(debts))
+	for _, d := range debts {
+		pbDebts = append(pbDebts, &pb.AgingDebt{
+			DebtorUserId:    d.DebtorUserID,
+			CreditorUserId:  d.CreditorUserID,
+			Amount:          d.Amount,
+			OldestExpenseAt: d.OldestExpenseAt.UTC().Format(time.RFC3339),
+		})
+	}
+	return &pb.GetAgingDebtsResponse{Debts: pbDebts}, nil
 }

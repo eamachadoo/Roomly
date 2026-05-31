@@ -284,3 +284,127 @@ func (a *Application) SettleDebt(householdID int64, fromUserID int64, toUserID i
 	}
 	return a.db.RecordSettlement(householdID, fromUserID, toUserID, amount)
 }
+
+// GetAgingDebts returns per-pair outstanding debts whose oldest underlying
+// expense is older than `threshold`, measured from `now`.
+//
+// For each ordered pair (debtor, creditor) we accumulate:
+//   - net amount the debtor owes the creditor (across all expenses + settlements)
+//   - the oldest CreatedAt among expenses involving both users
+//
+// A pair is "aging" iff net > 0 (strictly) AND now.Sub(oldest) > threshold.
+// Settlements net out the balance but never extend the age — once you're
+// even, the timer resets.
+func (a *Application) GetAgingDebts(householdID int64, now time.Time, threshold time.Duration) ([]domain.AgingDebt, error) {
+	expenses, err := a.db.GetHouseholdExpenses(householdID)
+	if err != nil {
+		return nil, err
+	}
+	splits, err := a.db.GetHouseholdSplits(householdID)
+	if err != nil {
+		return nil, err
+	}
+	settlements, err := a.db.GetHouseholdSettlements(householdID)
+	if err != nil {
+		return nil, err
+	}
+
+	splitsByExpense := make(map[int64][]domain.Split)
+	for _, s := range splits {
+		splitsByExpense[s.ExpenseID] = append(splitsByExpense[s.ExpenseID], s)
+	}
+
+	// Symmetric pair key: orderedKey(a, b) = (min(a,b), max(a,b)). We track a
+	// signed net amount from `low` to `high` (positive = high owes low).
+	type pairKey struct{ Low, High int64 }
+	type pairAcc struct {
+		Net    float64 // > 0 → High owes Low; < 0 → Low owes High
+		Oldest time.Time
+	}
+	accs := make(map[pairKey]*pairAcc)
+
+	keyFor := func(a, b int64) (pairKey, bool /* aIsLow */) {
+		if a < b {
+			return pairKey{a, b}, true
+		}
+		return pairKey{b, a}, false
+	}
+
+	touchOldest := func(p *pairAcc, t time.Time) {
+		if p.Oldest.IsZero() || t.Before(p.Oldest) {
+			p.Oldest = t
+		}
+	}
+
+	for _, exp := range expenses {
+		for _, s := range splitsByExpense[exp.ID] {
+			if s.UserID == exp.PaidByUserID {
+				continue // payer's own share — not a debt
+			}
+			k, payerIsLow := keyFor(exp.PaidByUserID, s.UserID)
+			acc, ok := accs[k]
+			if !ok {
+				acc = &pairAcc{}
+				accs[k] = acc
+			}
+			// payer is owed by s.UserID. If payer == Low, then High owes Low → +
+			// If payer == High, then Low owes High → -
+			if payerIsLow {
+				acc.Net += s.Amount
+			} else {
+				acc.Net -= s.Amount
+			}
+			touchOldest(acc, exp.CreatedAt)
+		}
+	}
+
+	for _, st := range settlements {
+		k, fromIsLow := keyFor(st.FromUserID, st.ToUserID)
+		acc, ok := accs[k]
+		if !ok {
+			// Settlement without a known pair — still record it.
+			acc = &pairAcc{}
+			accs[k] = acc
+		}
+		// A settlement reduces the net debt FROM the payer's side.
+		// If From == Low (Low paid High → Low owed High → moves Net toward 0 from negative)
+		//   Net += amount
+		// If From == High (High paid Low → High owed Low → moves Net toward 0 from positive)
+		//   Net -= amount
+		if fromIsLow {
+			acc.Net += st.Amount
+		} else {
+			acc.Net -= st.Amount
+		}
+	}
+
+	const eps = 0.01
+	var result []domain.AgingDebt
+	for k, acc := range accs {
+		if acc.Net > -eps && acc.Net < eps {
+			continue
+		}
+		if acc.Oldest.IsZero() || now.Sub(acc.Oldest) <= threshold {
+			continue
+		}
+		var debtor, creditor int64
+		var amount float64
+		if acc.Net > 0 {
+			// High owes Low
+			debtor, creditor = k.High, k.Low
+			amount = acc.Net
+		} else {
+			// Low owes High
+			debtor, creditor = k.Low, k.High
+			amount = -acc.Net
+		}
+		result = append(result, domain.AgingDebt{
+			DebtorUserID:    debtor,
+			CreditorUserID:  creditor,
+			Amount:          math.Round(amount*100) / 100,
+			OldestExpenseAt: acc.Oldest,
+		})
+	}
+
+	return result, nil
+}

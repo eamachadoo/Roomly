@@ -242,5 +242,11 @@ func (h *GatewayHandler) JoinHouseholdByCode(c *gin.Context) {
 		return
 	}
 
+	// A new member joining triggers a schedule regeneration mid-week.
+	// Notify the existing members; the joiner already sees their fresh schedule.
+	if res != nil && res.Household != nil {
+		h.fanOutScheduleChanged(c.Request.Context(), res.Household.Id, int64(userID.(uint)), "a new housemate joined")
+	}
+
 	c.JSON(http.StatusOK, res)
 }
