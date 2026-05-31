@@ -22,6 +22,7 @@ func domainChoreToPb(c domain.Chore) *pb.Chore {
 		Frequency:       c.Frequency,
 		TimesPerPeriod:  c.TimesPerPeriod,
 		DurationMinutes: c.DurationMinutes,
+		Icon:            c.Icon,
 	}
 }
 
@@ -89,6 +90,7 @@ func (a *Adapter) CreateChore(ctx context.Context, req *pb.CreateChoreRequest) (
 		Difficulty:     req.Difficulty,
 		Frequency:      req.Frequency,
 		TimesPerPeriod: req.TimesPerPeriod,
+		Icon:           req.Icon,
 	})
 	if err != nil {
 		return nil, err
@@ -144,7 +146,7 @@ func (a *Adapter) UncompleteChore(ctx context.Context, req *pb.UncompleteChoreRe
 }
 
 func (a *Adapter) UpdateChore(ctx context.Context, req *pb.UpdateChoreRequest) (*pb.UpdateChoreResponse, error) {
-	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty, req.Frequency, req.TimesPerPeriod)
+	chore, err := a.api.UpdateChore(req.Id, req.HouseholdId, req.Name, req.Description, req.Difficulty, req.Frequency, req.TimesPerPeriod, req.Icon)
 	if err != nil {
 		return nil, err
 	}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
-    TouchableOpacity, Modal, TextInput,
+    TouchableOpacity, Modal, TextInput, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,6 +11,7 @@ import { AuthStyles } from '../src/styles/AuthStyles';
 import { choreApi, Chore } from '../src/api/chore';
 import { useHousehold } from '../src/context/HouseholdContext';
 import AlertModal from '../src/components/AlertModal';
+import { CHORE_ICON_LIST, DEFAULT_CHORE_ICON, getChoreImage } from '../src/constants/choreIcons';
 
 function getCurrentWeek(): string {
     const now = new Date();
@@ -36,8 +37,9 @@ export default function ManageChoresScreen() {
         difficulty: number;
         frequency: string;
         timesPerPeriod: number;
+        icon: string;
         editId: number | null;
-    }>({ visible: false, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editId: null });
+    }>({ visible: false, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editId: null });
     const [savingChore, setSavingChore] = useState(false);
     const [deletingChore, setDeletingChore] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
@@ -57,10 +59,10 @@ export default function ManageChoresScreen() {
     }, [focusedHousehold]);
 
     const openAddChore = () =>
-        setChoreModal({ visible: true, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editId: null });
+        setChoreModal({ visible: true, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editId: null });
 
     const openEditChore = (chore: Chore) =>
-        setChoreModal({ visible: true, name: chore.name, description: chore.description ?? '', difficulty: chore.difficulty, frequency: chore.frequency || 'WEEKLY', timesPerPeriod: chore.times_per_period || 1, editId: chore.id });
+        setChoreModal({ visible: true, name: chore.name, description: chore.description ?? '', difficulty: chore.difficulty, frequency: chore.frequency || 'WEEKLY', timesPerPeriod: chore.times_per_period || 1, icon: chore.icon || DEFAULT_CHORE_ICON, editId: chore.id });
 
     const handleSaveChore = async () => {
         if (!choreModal.name.trim()) {
@@ -74,13 +76,13 @@ export default function ManageChoresScreen() {
         try {
             if (choreModal.editId === null) {
                 const created = await choreApi.createChore(
-                    focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod
+                    focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod, choreModal.icon
                 );
                 setChores(prev => [...prev, created]);
                 choreApi.generateSchedule(focusedHousehold.id, getCurrentWeek(), token).catch(() => {});
             } else {
                 const updated = await choreApi.updateChore(
-                    focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod
+                    focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod, choreModal.icon
                 );
                 setChores(prev => prev.map(c => c.id === choreModal.editId ? updated : c));
             }
@@ -143,7 +145,11 @@ export default function ManageChoresScreen() {
                             activeOpacity={0.8}
                         >
                             <View style={styles.choreIconBg}>
-                                <Ionicons name="checkmark-circle-outline" size={22} color={Colors.background_light} />
+                                <Image
+                                    source={getChoreImage(chore.icon)}
+                                    style={{ width: 22, height: 22, tintColor: Colors.background_light }}
+                                    resizeMode="contain"
+                                />
                             </View>
                             <View style={styles.choreInfo}>
                                 <Text style={styles.choreName}>{chore.name}</Text>
@@ -211,6 +217,26 @@ export default function ManageChoresScreen() {
                             numberOfLines={2}
                             maxLength={200}
                         />
+
+                        <Text style={styles.modalLabel}>Icon</Text>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                            <View style={styles.iconPickerRow}>
+                                {CHORE_ICON_LIST.map(item => (
+                                    <TouchableOpacity
+                                        key={item.name}
+                                        style={[styles.iconPickerItem, choreModal.icon === item.name && styles.iconPickerItemSelected]}
+                                        onPress={() => setChoreModal(m => ({ ...m, icon: item.name }))}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Image
+                                            source={item.image}
+                                            style={[styles.iconPickerImg, { tintColor: choreModal.icon === item.name ? Colors.background_light : Colors.tint_dark }]}
+                                            resizeMode="contain"
+                                        />
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </ScrollView>
 
                         <Text style={styles.modalLabel}>Frequency</Text>
                         <View style={styles.freqRow}>
@@ -415,4 +441,12 @@ const styles = StyleSheet.create({
         borderColor: Colors.error,
     },
     deleteButtonText: { fontSize: 14, fontWeight: '600', color: Colors.error },
+    iconPickerRow: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
+    iconPickerItem: {
+        width: 44, height: 44, borderRadius: 10,
+        backgroundColor: Colors.background_dark,
+        alignItems: 'center', justifyContent: 'center',
+    },
+    iconPickerItemSelected: { backgroundColor: Colors.tint_dark },
+    iconPickerImg: { width: 24, height: 24 },
 });

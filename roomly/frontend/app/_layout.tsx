@@ -9,20 +9,24 @@ import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Colors } from '../src/constants/theme';
 import KeyboardDismissView from '../src/components/KeyboardDismissView';
+import IntroVideo from '../src/components/IntroVideo';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <HouseholdProvider>
-          <RootLayoutInner />
-        </HouseholdProvider>
-      </AuthProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <HouseholdProvider>
+            <RootLayoutInner />
+          </HouseholdProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -34,6 +38,7 @@ function RootLayoutInner() {
     'Sifonn': require('../assets/fonts/Sifonn.otf'),
   });
 
+  const [showIntro, setShowIntro] = useState(true);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   useEffect(() => {
@@ -86,6 +91,10 @@ function RootLayoutInner() {
       SplashScreen.hideAsync();
     }
   }, [loaded, error]);
+
+  if (showIntro) {
+    return <IntroVideo onFinish={() => setShowIntro(false)} />;
+  }
 
   if ((!loaded && !error) || isCheckingAuth) {
     return (

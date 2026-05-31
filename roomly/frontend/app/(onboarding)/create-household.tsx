@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
     View, Text, TextInput, TouchableOpacity, StyleSheet,
-    ActivityIndicator, ScrollView, Modal,
+    ActivityIndicator, ScrollView, Modal, Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
@@ -14,13 +14,14 @@ import { choreApi } from '../../src/api/chore';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
 import { COMMON_CHORES, CommonChoreName } from '../../src/constants/chores';
+import { CHORE_ICON_LIST, DEFAULT_CHORE_ICON, getChoreImage } from '../../src/constants/choreIcons';
 
 type PresetKey = CommonChoreName;
 type EditTarget =
     | { type: 'preset'; key: PresetKey }
     | { type: 'custom'; index: number };
-type ChoreOverride = { displayName: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number };
-type CustomChore   = { name: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number };
+type ChoreOverride = { displayName: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number; icon: string };
+type CustomChore   = { name: string; description: string; difficulty: number; frequency: string; timesPerPeriod: number; icon: string };
 
 
 function getToday(): string {
@@ -49,8 +50,9 @@ export default function CreateHousehold() {
         difficulty: number;
         frequency: string;
         timesPerPeriod: number;
+        icon: string;
         editTarget: EditTarget | null;
-    }>({ visible: false, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editTarget: null });
+    }>({ visible: false, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editTarget: null });
 
     const [isLoading, setIsLoading] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
@@ -61,14 +63,14 @@ export default function CreateHousehold() {
             if (next.has(chore.name)) {
                 next.delete(chore.name);
             } else {
-                next.set(chore.name, { displayName: chore.name, description: '', difficulty: chore.difficulty, frequency: chore.frequency, timesPerPeriod: chore.timesPerPeriod });
+                next.set(chore.name, { displayName: chore.name, description: '', difficulty: chore.difficulty, frequency: chore.frequency, timesPerPeriod: chore.timesPerPeriod, icon: chore.iconName });
             }
             return next;
         });
     };
 
     const openAddModal = () =>
-        setModal({ visible: true, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, editTarget: null });
+        setModal({ visible: true, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editTarget: null });
 
     const openEditPreset = (chore: typeof COMMON_CHORES[number]) => {
         const current = selectedPresets.get(chore.name);
@@ -79,13 +81,14 @@ export default function CreateHousehold() {
             difficulty:     current?.difficulty    ?? chore.difficulty,
             frequency:      current?.frequency      ?? chore.frequency,
             timesPerPeriod: current?.timesPerPeriod ?? chore.timesPerPeriod,
+            icon:           current?.icon          ?? DEFAULT_CHORE_ICON,
             editTarget:     { type: 'preset', key: chore.name },
         });
     };
 
     const openEditCustom = (index: number) => {
         const c = customChores[index];
-        setModal({ visible: true, choreName: c.name, description: c.description, difficulty: c.difficulty, frequency: c.frequency, timesPerPeriod: c.timesPerPeriod, editTarget: { type: 'custom', index } });
+        setModal({ visible: true, choreName: c.name, description: c.description, difficulty: c.difficulty, frequency: c.frequency, timesPerPeriod: c.timesPerPeriod, icon: c.icon, editTarget: { type: 'custom', index } });
     };
 
     const handleModalSave = () => {
@@ -95,21 +98,21 @@ export default function CreateHousehold() {
         }
         const trimmedName = modal.choreName.trim();
         const trimmedDesc = modal.description.trim();
-        const { frequency, timesPerPeriod } = modal;
+        const { frequency, timesPerPeriod, icon } = modal;
 
         if (modal.editTarget === null) {
-            setCustomChores(prev => [...prev, { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod }]);
+            setCustomChores(prev => [...prev, { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod, icon }]);
         } else if (modal.editTarget.type === 'preset') {
             const key = modal.editTarget.key;
             setSelectedPresets(prev => {
                 const next = new Map(prev);
-                next.set(key, { displayName: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod });
+                next.set(key, { displayName: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod, icon });
                 return next;
             });
         } else {
             const idx = modal.editTarget.index;
             setCustomChores(prev => prev.map((c, i) =>
-                i === idx ? { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod } : c
+                i === idx ? { name: trimmedName, description: trimmedDesc, difficulty: modal.difficulty, frequency, timesPerPeriod, icon } : c
             ));
         }
 
@@ -136,12 +139,12 @@ export default function CreateHousehold() {
             setAllHouseholds([...allHouseholds, household]);
 
             const allChores = [
-                ...Array.from(selectedPresets.values()).map(v => ({ name: v.displayName, description: v.description, difficulty: v.difficulty, frequency: v.frequency, timesPerPeriod: v.timesPerPeriod })),
+                ...Array.from(selectedPresets.values()).map(v => ({ name: v.displayName, description: v.description, difficulty: v.difficulty, frequency: v.frequency, timesPerPeriod: v.timesPerPeriod, icon: v.icon })),
                 ...customChores,
             ];
             if (allChores.length > 0) {
                 await Promise.allSettled(
-                    allChores.map(c => choreApi.createChore(household.id, c.name, c.difficulty, token, c.description, c.frequency, c.timesPerPeriod))
+                    allChores.map(c => choreApi.createChore(household.id, c.name, c.difficulty, token, c.description, c.frequency, c.timesPerPeriod, c.icon))
                 );
             }
 
@@ -205,10 +208,10 @@ export default function CreateHousehold() {
                                                 {selected && <Ionicons name="checkmark" size={14} color={Colors.background_light} />}
                                             </View>
                                             <View style={[styles.choreIconBg, selected && styles.choreIconBgSelected]}>
-                                                <Ionicons
-                                                    name={chore.icon as any}
-                                                    size={18}
-                                                    color={selected ? Colors.background_light : Colors.tint_dark}
+                                                <Image
+                                                    source={chore.image}
+                                                    style={[styles.choreIcon, { tintColor: selected ? Colors.background_light : Colors.tint_dark }]}
+                                                    resizeMode="contain"
                                                 />
                                             </View>
                                             <View style={styles.choreInfo}>
@@ -240,7 +243,11 @@ export default function CreateHousehold() {
                                                 <Ionicons name="checkmark" size={14} color={Colors.background_light} />
                                             </View>
                                             <View style={[styles.choreIconBg, styles.choreIconBgSelected]}>
-                                                <Ionicons name="create-outline" size={18} color={Colors.background_light} />
+                                                <Image
+                                                    source={getChoreImage(c.icon)}
+                                                    style={[styles.choreIcon, { tintColor: Colors.background_light }]}
+                                                    resizeMode="contain"
+                                                />
                                             </View>
                                             <View style={styles.choreInfo}>
                                                 <Text style={[styles.choreName, styles.choreNameSelected]} numberOfLines={1}>{c.name}</Text>
@@ -334,6 +341,26 @@ export default function CreateHousehold() {
                             numberOfLines={2}
                             maxLength={200}
                         />
+
+                        <Text style={styles.modalLabel}>Icon</Text>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                            <View style={styles.iconPickerRow}>
+                                {CHORE_ICON_LIST.map(item => (
+                                    <TouchableOpacity
+                                        key={item.name}
+                                        style={[styles.iconPickerItem, modal.icon === item.name && styles.iconPickerItemSelected]}
+                                        onPress={() => setModal(m => ({ ...m, icon: item.name }))}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Image
+                                            source={item.image}
+                                            style={[styles.iconPickerImg, { tintColor: modal.icon === item.name ? Colors.background_light : Colors.tint_dark }]}
+                                            resizeMode="contain"
+                                        />
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </ScrollView>
 
                         <Text style={styles.modalLabel}>Frequency</Text>
                         <View style={styles.freqRow}>
@@ -508,6 +535,10 @@ const styles = StyleSheet.create({
     choreIconBgSelected: {
         backgroundColor: Colors.tint_dark,
     },
+    choreIcon: {
+        width: 20,
+        height: 20,
+    },
     choreInfo: {
         gap: 5,
         flex: 1,
@@ -547,6 +578,26 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: '500',
         color: Colors.tint_dark,
+    },
+    iconPickerRow: {
+        flexDirection: 'row',
+        gap: 8,
+        paddingVertical: 4,
+    },
+    iconPickerItem: {
+        width: 44,
+        height: 44,
+        borderRadius: 10,
+        backgroundColor: Colors.background_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    iconPickerItemSelected: {
+        backgroundColor: Colors.tint_dark,
+    },
+    iconPickerImg: {
+        width: 24,
+        height: 24,
     },
     // Modal
     modalOverlay: {

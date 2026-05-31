@@ -13,6 +13,7 @@ message Chore {
   string frequency = 6; // DAILY | WEEKLY | MONTHLY
   int32 times_per_period = 7; // occurrences per period (DAILY always 1)
   int32 duration_minutes = 8; // 0 = unknown, populated on first completion feedback
+  string icon = 9; // asset name e.g. "cleaning_icon"
 }
 
 message ChoreAssignment {
@@ -45,6 +46,7 @@ message CreateChoreRequest {
   int32 difficulty = 4;
   string frequency = 5;
   int32 times_per_period = 6;
+  string icon = 7;
 }
 
 message CreateChoreResponse {
@@ -104,6 +106,7 @@ message UpdateChoreRequest {
   int32  difficulty      = 5;
   string frequency       = 6;
   int32  times_per_period = 7;
+  string icon            = 8;
 }
 
 message UpdateChoreResponse {

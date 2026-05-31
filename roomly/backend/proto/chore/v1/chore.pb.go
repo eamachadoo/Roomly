@@ -31,6 +31,7 @@ type Chore struct {
 	Frequency       string                 `protobuf:"bytes,6,opt,name=frequency,proto3" json:"frequency,omitempty"`                                     // DAILY | WEEKLY | MONTHLY
 	TimesPerPeriod  int32                  `protobuf:"varint,7,opt,name=times_per_period,json=timesPerPeriod,proto3" json:"times_per_period,omitempty"`  // occurrences per period (DAILY always 1)
 	DurationMinutes int32                  `protobuf:"varint,8,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"` // 0 = unknown, populated on first completion feedback
+	Icon            string                 `protobuf:"bytes,9,opt,name=icon,proto3" json:"icon,omitempty"`                                               // asset name e.g. "cleaning_icon"
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -119,6 +120,13 @@ func (x *Chore) GetDurationMinutes() int32 {
 		return x.DurationMinutes
 	}
 	return 0
+}
+
+func (x *Chore) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
 }
 
 type ChoreAssignment struct {
@@ -361,6 +369,7 @@ type CreateChoreRequest struct {
 	Difficulty     int32                  `protobuf:"varint,4,opt,name=difficulty,proto3" json:"difficulty,omitempty"`
 	Frequency      string                 `protobuf:"bytes,5,opt,name=frequency,proto3" json:"frequency,omitempty"`
 	TimesPerPeriod int32                  `protobuf:"varint,6,opt,name=times_per_period,json=timesPerPeriod,proto3" json:"times_per_period,omitempty"`
+	Icon           string                 `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -435,6 +444,13 @@ func (x *CreateChoreRequest) GetTimesPerPeriod() int32 {
 		return x.TimesPerPeriod
 	}
 	return 0
+}
+
+func (x *CreateChoreRequest) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
 }
 
 type CreateChoreResponse struct {
@@ -970,6 +986,7 @@ type UpdateChoreRequest struct {
 	Difficulty     int32                  `protobuf:"varint,5,opt,name=difficulty,proto3" json:"difficulty,omitempty"`
 	Frequency      string                 `protobuf:"bytes,6,opt,name=frequency,proto3" json:"frequency,omitempty"`
 	TimesPerPeriod int32                  `protobuf:"varint,7,opt,name=times_per_period,json=timesPerPeriod,proto3" json:"times_per_period,omitempty"`
+	Icon           string                 `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1051,6 +1068,13 @@ func (x *UpdateChoreRequest) GetTimesPerPeriod() int32 {
 		return x.TimesPerPeriod
 	}
 	return 0
+}
+
+func (x *UpdateChoreRequest) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
 }
 
 type UpdateChoreResponse struct {
@@ -1870,7 +1894,7 @@ var File_proto_chore_v1_chore_proto protoreflect.FileDescriptor
 
 const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\n" +
-	"\x1aproto/chore/v1/chore.proto\x12\bchore.v1\"\x83\x02\n" +
+	"\x1aproto/chore/v1/chore.proto\x12\bchore.v1\"\x97\x02\n" +
 	"\x05Chore\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fhousehold_id\x18\x02 \x01(\x03R\vhouseholdId\x12\x12\n" +
@@ -1881,7 +1905,8 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"difficulty\x12\x1c\n" +
 	"\tfrequency\x18\x06 \x01(\tR\tfrequency\x12(\n" +
 	"\x10times_per_period\x18\a \x01(\x05R\x0etimesPerPeriod\x12)\n" +
-	"\x10duration_minutes\x18\b \x01(\x05R\x0fdurationMinutes\"\xaf\x01\n" +
+	"\x10duration_minutes\x18\b \x01(\x05R\x0fdurationMinutes\x12\x12\n" +
+	"\x04icon\x18\t \x01(\tR\x04icon\"\xaf\x01\n" +
 	"\x0fChoreAssignment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x19\n" +
 	"\bchore_id\x18\x02 \x01(\x03R\achoreId\x12-\n" +
@@ -1896,7 +1921,7 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\x1aSetUserAvailabilityRequest\x122\n" +
 	"\bschedule\x18\x01 \x01(\v2\x16.chore.v1.UserScheduleR\bschedule\"7\n" +
 	"\x1bSetUserAvailabilityResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xd5\x01\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xe9\x01\n" +
 	"\x12CreateChoreRequest\x12!\n" +
 	"\fhousehold_id\x18\x01 \x01(\x03R\vhouseholdId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -1905,7 +1930,8 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"difficulty\x18\x04 \x01(\x05R\n" +
 	"difficulty\x12\x1c\n" +
 	"\tfrequency\x18\x05 \x01(\tR\tfrequency\x12(\n" +
-	"\x10times_per_period\x18\x06 \x01(\x05R\x0etimesPerPeriod\"<\n" +
+	"\x10times_per_period\x18\x06 \x01(\x05R\x0etimesPerPeriod\x12\x12\n" +
+	"\x04icon\x18\a \x01(\tR\x04icon\"<\n" +
 	"\x13CreateChoreResponse\x12%\n" +
 	"\x05chore\x18\x01 \x01(\v2\x0f.chore.v1.ChoreR\x05chore\">\n" +
 	"\x19GetHouseholdChoresRequest\x12!\n" +
@@ -1933,7 +1959,7 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"\rassignment_id\x18\x01 \x01(\x03R\fassignmentId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\"3\n" +
 	"\x17UncompleteChoreResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xe5\x01\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xf9\x01\n" +
 	"\x12UpdateChoreRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fhousehold_id\x18\x02 \x01(\x03R\vhouseholdId\x12\x12\n" +
@@ -1943,7 +1969,8 @@ const file_proto_chore_v1_chore_proto_rawDesc = "" +
 	"difficulty\x18\x05 \x01(\x05R\n" +
 	"difficulty\x12\x1c\n" +
 	"\tfrequency\x18\x06 \x01(\tR\tfrequency\x12(\n" +
-	"\x10times_per_period\x18\a \x01(\x05R\x0etimesPerPeriod\"<\n" +
+	"\x10times_per_period\x18\a \x01(\x05R\x0etimesPerPeriod\x12\x12\n" +
+	"\x04icon\x18\b \x01(\tR\x04icon\"<\n" +
 	"\x13UpdateChoreResponse\x12%\n" +
 	"\x05chore\x18\x01 \x01(\v2\x0f.chore.v1.ChoreR\x05chore\"G\n" +
 	"\x12DeleteChoreRequest\x12\x0e\n" +

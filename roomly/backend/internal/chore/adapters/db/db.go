@@ -28,6 +28,7 @@ type Chore struct {
 	Frequency       string
 	TimesPerPeriod  int32
 	DurationMinutes int32 // 0 = unknown
+	Icon            string
 }
 
 type ChoreFeedback struct {
@@ -153,6 +154,7 @@ func (a *Adapter) CreateChore(chore *domain.Chore) (*domain.Chore, error) {
 		Frequency:       chore.Frequency,
 		TimesPerPeriod:  chore.TimesPerPeriod,
 		DurationMinutes: chore.DurationMinutes,
+		Icon:            chore.Icon,
 	}
 
 	if err := a.db.Create(c).Error; err != nil {
@@ -181,6 +183,7 @@ func (a *Adapter) GetHouseholdChores(householdID int64) ([]domain.Chore, error) 
 			Frequency:       c.Frequency,
 			TimesPerPeriod:  c.TimesPerPeriod,
 			DurationMinutes: c.DurationMinutes,
+			Icon:            c.Icon,
 			CreatedAt:       c.CreatedAt,
 		})
 	}
@@ -381,7 +384,7 @@ func (a *Adapter) DeleteUncompletedAssignments(householdID int64, week string) e
 	return a.db.Where("week = ? AND completed = ? AND chore_id IN ?", week, false, choreIDs).Delete(&ChoreAssignment{}).Error
 }
 
-func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
+func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32, icon string) (*domain.Chore, error) {
 	var c Chore
 	if err := a.db.First(&c, id).Error; err != nil {
 		return nil, err
@@ -391,6 +394,7 @@ func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int
 	c.Difficulty = difficulty
 	c.Frequency = frequency
 	c.TimesPerPeriod = timesPerPeriod
+	c.Icon = icon
 	if err := a.db.Save(&c).Error; err != nil {
 		return nil, err
 	}
@@ -403,6 +407,7 @@ func (a *Adapter) UpdateChore(id int64, name, description string, difficulty int
 		Frequency:       c.Frequency,
 		TimesPerPeriod:  c.TimesPerPeriod,
 		DurationMinutes: c.DurationMinutes,
+		Icon:            c.Icon,
 		CreatedAt:       c.CreatedAt,
 	}, nil
 }

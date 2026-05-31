@@ -189,6 +189,7 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 		Difficulty     int32  `json:"difficulty"`
 		Frequency      string `json:"frequency"`
 		TimesPerPeriod int32  `json:"times_per_period"`
+		Icon           string `json:"icon"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -203,6 +204,7 @@ func (h *GatewayHandler) UpdateChore(c *gin.Context) {
 		Difficulty:     body.Difficulty,
 		Frequency:      body.Frequency,
 		TimesPerPeriod: body.TimesPerPeriod,
+		Icon:           body.Icon,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

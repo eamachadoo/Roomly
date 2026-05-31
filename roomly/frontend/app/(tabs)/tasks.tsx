@@ -1,14 +1,16 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
-    Animated, View, Text, ScrollView, StyleSheet, ActivityIndicator,
-    TouchableOpacity, Modal,
+    Animated, View, Text, StyleSheet, ActivityIndicator,
+    TouchableOpacity, Modal, Image,
 } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { choreApi, Chore } from '../../src/api/chore';
+import { getChoreImage, DEFAULT_CHORE_ICON } from '../../src/constants/choreIcons';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
 
@@ -59,6 +61,7 @@ interface TaskItem {
     description: string;
     completed: boolean;
     day: string;
+    icon: string;
 }
 
 interface MemberTaskGroup {
@@ -108,7 +111,7 @@ function TaskCard({ task, completing, onToggle, disabled = false, overdue = fals
     return (
         <View style={[styles.taskCard, showOverdue && styles.taskCardOverdue]}>
             <View style={[styles.taskIcon, showDone && styles.taskIconDone]}>
-                <Ionicons name="construct-outline" size={18} color={showDone ? Colors.tabIconDefault : Colors.tint_dark} />
+                <Image source={getChoreImage(task.icon)} style={{ width: 20, height: 20, tintColor: showDone ? Colors.tabIconDefault : Colors.tint_dark }} />
             </View>
             <View style={styles.taskInfo}>
                 <Text style={[styles.taskName, showDone && styles.taskNameDone]}>{task.name}</Text>
@@ -198,6 +201,7 @@ export default function TasksScreen() {
                             description: chore.description,
                             completed: a.completed,
                             day: a.day ?? '',
+                            icon: chore.icon || DEFAULT_CHORE_ICON,
                         };
                     })
                     .filter((t): t is TaskItem => t !== null)

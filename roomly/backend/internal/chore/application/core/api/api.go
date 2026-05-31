@@ -450,7 +450,7 @@ func (a *Application) SubmitFeedback(choreID int64, userID int64, rating int32, 
 	})
 }
 
-func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32) (*domain.Chore, error) {
+func (a *Application) UpdateChore(id int64, householdID int64, name, description string, difficulty int32, frequency string, timesPerPeriod int32, icon string) (*domain.Chore, error) {
 	if name == "" {
 		return nil, errors.New("chore name cannot be empty")
 	}
@@ -460,7 +460,7 @@ func (a *Application) UpdateChore(id int64, householdID int64, name, description
 	if err := validateFrequency(frequency, timesPerPeriod); err != nil {
 		return nil, err
 	}
-	return a.db.UpdateChore(id, name, description, difficulty, frequency, timesPerPeriod)
+	return a.db.UpdateChore(id, name, description, difficulty, frequency, timesPerPeriod, icon)
 }
 
 func (a *Application) DeleteChore(id int64, householdID int64) error {

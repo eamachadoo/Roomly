@@ -52,20 +52,17 @@ export default function PersonalizeScreen() {
 
     return (
         <View style={styles.container}>
-            {/* Header Text */}
             <Text style={AuthStyles.title}>Personalize Profile</Text>
 
             <View style={AuthStyles.blankSeperator} />
             <View style={AuthStyles.lineSeperator} />
             <View style={AuthStyles.blankSeperator} />
 
-            {/* Avatar Section (Placeholder layout set up for future image selection updates) */}
             <View style={styles.avatarWrapper}>
                 <View style={styles.avatarContainer}>
-                    <Ionicons name="person" size={75} color={Colors.background_light} />
-                    
+                    <Ionicons name="person" size={70} color={Colors.background_light} />
                     <View style={styles.cameraBadge}>
-                        <Ionicons name="camera" size={16} color="#ffffff" />
+                        <Ionicons name="camera" size={15} color="#ffffff" />
                     </View>
                 </View>
                 <Text style={styles.avatarLabel}>Profile Photo</Text>
@@ -73,26 +70,25 @@ export default function PersonalizeScreen() {
 
             <View style={AuthStyles.blankSeperator} />
 
-            {/* Form Input Section */}
-            <View style={AuthStyles.inputGroup}>
-                <Text style={AuthStyles.label}>Name</Text>
-                <TextInput
-                    style={AuthStyles.input}
-                    placeholder="Enter your name"
-                    placeholderTextColor={Colors.tabIconDefault}
-                    value={name}
-                    onChangeText={setName}
-                    autoCapitalize="words"
-                    autoCorrect={false}
-                />
+            <View style={styles.inputCard}>
+                <View style={AuthStyles.inputGroup}>
+                    <Text style={AuthStyles.label}>Name</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Enter your name"
+                        placeholderTextColor={Colors.tabIconDefault}
+                        value={name}
+                        onChangeText={setName}
+                        autoCapitalize="words"
+                        autoCorrect={false}
+                    />
+                </View>
             </View>
 
             <View style={AuthStyles.blankSeperator} />
-            <View style={AuthStyles.blankSeperator} />
 
-            {/* Action Continue Button */}
             <TouchableOpacity
-                style={[AuthStyles.loginButton, (!name.trim() || isLoading) && styles.continueButtonDisabled]}
+                style={[AuthStyles.loginButton, (!name.trim() || isLoading) && styles.disabled]}
                 onPress={handleContinue}
                 activeOpacity={0.8}
                 disabled={isLoading}
@@ -103,10 +99,6 @@ export default function PersonalizeScreen() {
                 }
             </TouchableOpacity>
 
-            <View style={AuthStyles.blankSeperator} />
-            <View style={AuthStyles.blankSeperator} />
-
-            {/* Validation Feedback Modal */}
             <AlertModal
                 visible={alert.visible}
                 title={alert.title}
@@ -121,52 +113,69 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.background_light,
-        paddingHorizontal: 24,
+        paddingHorizontal: 40,
         justifyContent: 'center',
         alignItems: 'center',
     },
     avatarWrapper: {
         alignItems: 'center',
-        marginVertical: 10,
     },
     avatarContainer: {
-        width: 130,
-        height: 130,
-        borderRadius: 65,
+        width: 120,
+        height: 120,
+        borderRadius: 60,
         backgroundColor: Colors.tint_dark,
         justifyContent: 'center',
         alignItems: 'center',
-        position: 'relative',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.12,
         shadowRadius: 6,
-        elevation: 3,
+        elevation: 4,
     },
     cameraBadge: {
         position: 'absolute',
-        bottom: 2,
-        right: 2,
+        bottom: 4,
+        right: 4,
         backgroundColor: Colors.text,
-        width: 34,
-        height: 34,
-        borderRadius: 17,
+        width: 32,
+        height: 32,
+        borderRadius: 16,
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 3,
+        borderWidth: 2.5,
         borderColor: Colors.background_light,
     },
     avatarLabel: {
-        marginTop: 12,
-        fontSize: 14,
+        marginTop: 10,
+        fontSize: 13,
+        color: Colors.tabIconDefault,
         fontWeight: '600',
+        letterSpacing: 0.3,
+    },
+    inputCard: {
+        width: '100%',
+        backgroundColor: Colors.background,
+        borderRadius: 16,
+        padding: 12,
+    },
+    input: {
+        width: '100%',
+        height: 50,
+        backgroundColor: Colors.background_light,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: 'transparent',
+        paddingHorizontal: 15,
+        fontSize: 14,
         color: Colors.text,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 1,
     },
-    continueButtonDisabled: {
+    disabled: {
         opacity: 0.5,
-    },
-    buttonIcon: {
-        marginLeft: 8,
-        marginTop: 1,
     },
 });

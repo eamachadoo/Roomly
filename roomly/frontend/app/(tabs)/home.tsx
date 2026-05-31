@@ -1,14 +1,15 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
     View, Text, ScrollView, StyleSheet,
-    TouchableOpacity, ActivityIndicator, Animated,
+    TouchableOpacity, ActivityIndicator, Animated, Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts } from '../../src/constants/theme';
-import { choreApi } from '../../src/api/chore';
+import { choreApi, Chore } from '../../src/api/chore';
+import { getChoreImage, DEFAULT_CHORE_ICON } from '../../src/constants/choreIcons';
 import { financeApi, PairBalance } from '../../src/api/finance';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
@@ -82,6 +83,7 @@ interface TodayTask {
     completed: boolean;
     day: string;
     isOverdue: boolean;
+    icon: string;
 }
 
 function HomeTaskCard({ task, completing, onToggle }: {
@@ -118,7 +120,7 @@ function HomeTaskCard({ task, completing, onToggle }: {
             { opacity: exitOpacity, transform: [{ translateX: exitTranslate }] },
         ]}>
             <View style={styles.taskIcon}>
-                <Ionicons name="construct-outline" size={18} color={Colors.tint_dark} />
+                <Image source={getChoreImage(task.icon)} style={{ width: 20, height: 20, tintColor: Colors.tint_dark }} />
             </View>
             <View style={styles.taskInfo}>
                 <Text style={styles.taskName}>{task.name}</Text>
@@ -195,6 +197,7 @@ export default function HomeScreen() {
                         completed: a.completed,
                         day: a.day ?? '',
                         isOverdue: !!a.day && a.day < today && a.day >= accessDate,
+                        icon: chore.icon || DEFAULT_CHORE_ICON,
                     };
                 })
                 .filter((t): t is TodayTask => t !== null)

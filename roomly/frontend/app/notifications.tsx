@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
-    View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Modal,
+    View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -341,53 +341,16 @@ export default function NotificationsScreen() {
             />
 
             {/* MBWay payment modal */}
-            <Modal
-                transparent
-                animationType="slide"
+            <AlertModal
                 visible={mbwayModal.visible}
-                onRequestClose={() => setMbwayModal({ visible: false, body: '' })}
-                statusBarTranslucent
-            >
-                <TouchableOpacity
-                    style={mbStyles.overlay}
-                    activeOpacity={1}
-                    onPress={() => setMbwayModal({ visible: false, body: '' })}
-                >
-                    <TouchableOpacity activeOpacity={1} style={mbStyles.sheet}>
-                        {/* MBWay header */}
-                        <View style={mbStyles.header}>
-                            <View style={mbStyles.logoRow}>
-                                <View style={mbStyles.logoBox}>
-                                    <Text style={mbStyles.logoBoxText}>MB</Text>
-                                </View>
-                                <Text style={mbStyles.logoWordWay}>WAY</Text>
-                            </View>
-                        </View>
-
-                        {/* Body */}
-                        <View style={mbStyles.body}>
-                            <Text style={mbStyles.reminderLabel}>Payment reminder</Text>
-                            <Text style={mbStyles.reminderBody}>{mbwayModal.body}</Text>
-                        </View>
-
-                        {/* MBWay button */}
-                        <TouchableOpacity style={mbStyles.mbwayBtn} activeOpacity={0.85}>
-                            <View style={mbStyles.mbwayBtnLogoWrap}>
-                                <Text style={mbStyles.mbwayBtnLogoText}>MB</Text>
-                            </View>
-                            <Text style={mbStyles.mbwayBtnLabel}>Pay with MB WAY</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            onPress={() => setMbwayModal({ visible: false, body: '' })}
-                            style={mbStyles.dismissBtn}
-                            activeOpacity={0.7}
-                        >
-                            <Text style={mbStyles.dismissText}>Dismiss</Text>
-                        </TouchableOpacity>
-                    </TouchableOpacity>
-                </TouchableOpacity>
-            </Modal>
+                title="Payment Reminder"
+                message={mbwayModal.body}
+                confirmLogo={require('../assets/images/mbway_logo.png')}
+                confirmLabel="Pay with"
+                closeX
+                onConfirm={() => setMbwayModal({ visible: false, body: '' })}
+                onClose={() => setMbwayModal({ visible: false, body: '' })}
+            />
         </View>
     );
 }
@@ -554,106 +517,3 @@ const styles = StyleSheet.create({
     },
 });
 
-const MB_RED = '#C8102E';
-const MB_BLACK = '#1a1a1a';
-
-const mbStyles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.45)',
-        justifyContent: 'flex-end',
-    },
-    sheet: {
-        backgroundColor: Colors.background_light,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        paddingBottom: 36,
-        overflow: 'hidden',
-    },
-    header: {
-        backgroundColor: Colors.tint_dark,
-        paddingVertical: 20,
-        paddingHorizontal: 24,
-        alignItems: 'center',
-    },
-    logoRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    logoBox: {
-        backgroundColor: MB_RED,
-        borderRadius: 6,
-        paddingHorizontal: 7,
-        paddingVertical: 3,
-    },
-    logoBoxText: {
-        color: '#fff',
-        fontWeight: '900',
-        fontSize: 18,
-        letterSpacing: 1,
-    },
-    logoWordWay: {
-        color: Colors.background_light,
-        fontWeight: '900',
-        fontSize: 22,
-        letterSpacing: 2,
-    },
-    body: {
-        paddingHorizontal: 24,
-        paddingTop: 24,
-        paddingBottom: 20,
-        gap: 8,
-    },
-    reminderLabel: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: Colors.tabIconDefault,
-        textTransform: 'uppercase',
-        letterSpacing: 0.8,
-    },
-    reminderBody: {
-        fontSize: 15,
-        color: Colors.text,
-        lineHeight: 22,
-    },
-    mbwayBtn: {
-        marginHorizontal: 24,
-        backgroundColor: Colors.text,
-        borderRadius: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 14,
-        paddingHorizontal: 20,
-        gap: 12,
-    },
-    mbwayBtnLogoWrap: {
-        backgroundColor: MB_RED,
-        borderRadius: 6,
-        paddingHorizontal: 5,
-        paddingVertical: 2,
-    },
-    mbwayBtnLogoText: {
-        color: '#fff',
-        fontWeight: '900',
-        fontSize: 13,
-        letterSpacing: 0.5,
-    },
-    mbwayBtnLabel: {
-        flex: 1,
-        color: '#fff',
-        fontWeight: '700',
-        fontSize: 16,
-        textAlign: 'center',
-        marginRight: 30,
-    },
-    dismissBtn: {
-        marginTop: 16,
-        alignItems: 'center',
-    },
-    dismissText: {
-        fontSize: 14,
-        color: Colors.tabIconDefault,
-        fontWeight: '600',
-    },
-});

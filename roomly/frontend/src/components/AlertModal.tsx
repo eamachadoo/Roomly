@@ -1,6 +1,7 @@
 // src/components/AlertModal.tsx
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Image, ImageSourcePropType } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/theme';
 
 interface AlertModalProps {
@@ -11,9 +12,13 @@ interface AlertModalProps {
     onConfirm?: () => void;
     confirmLabel?: string;
     confirmDanger?: boolean;
+    logo?: ImageSourcePropType;
+    confirmLogo?: ImageSourcePropType;
+    confirmColor?: string;
+    closeX?: boolean;
 }
 
-export default function AlertModal({ visible, title, message, onClose, onConfirm, confirmLabel = 'Confirm', confirmDanger = false }: AlertModalProps) {
+export default function AlertModal({ visible, title, message, onClose, onConfirm, confirmLabel = 'Confirm', confirmDanger = false, logo, confirmLogo, confirmColor, closeX = false }: AlertModalProps) {
     return (
         <Modal
             transparent
@@ -24,20 +29,49 @@ export default function AlertModal({ visible, title, message, onClose, onConfirm
         >
             <View style={styles.overlay}>
                 <View style={styles.box}>
+                    {closeX && (
+                        <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                            <Ionicons name="close" size={20} color={Colors.tabIconDefault} />
+                        </TouchableOpacity>
+                    )}
+                    {logo && <Image source={logo} style={styles.logo} resizeMode="contain" />}
                     <Text style={styles.title}>{title}</Text>
                     <Text style={styles.message}>{message}</Text>
                     {onConfirm ? (
-                        <View style={styles.buttonRow}>
-                            <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
-                                <Text style={styles.cancelButtonText}>Cancel</Text>
-                            </TouchableOpacity>
+                        closeX ? (
                             <TouchableOpacity
-                                style={[styles.button, styles.buttonFlex, confirmDanger && styles.buttonDanger]}
+                                style={[styles.button, confirmDanger && styles.buttonDanger, confirmColor ? { backgroundColor: confirmColor } : null]}
                                 onPress={() => { onConfirm(); onClose(); }}
                             >
-                                <Text style={styles.buttonText}>{confirmLabel}</Text>
+                                {confirmLogo ? (
+                                    <View style={styles.confirmLogoRow}>
+                                        <Text style={styles.buttonText}>{confirmLabel}</Text>
+                                        <Image source={confirmLogo} style={styles.confirmLogoImg} resizeMode="contain" />
+                                    </View>
+                                ) : (
+                                    <Text style={styles.buttonText}>{confirmLabel}</Text>
+                                )}
                             </TouchableOpacity>
-                        </View>
+                        ) : (
+                            <View style={styles.buttonRow}>
+                                <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
+                                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.button, styles.buttonFlex, confirmDanger && styles.buttonDanger, confirmColor ? { backgroundColor: confirmColor } : null]}
+                                    onPress={() => { onConfirm(); onClose(); }}
+                                >
+                                    {confirmLogo ? (
+                                        <View style={styles.confirmLogoRow}>
+                                            <Text style={styles.buttonText}>{confirmLabel}</Text>
+                                            <Image source={confirmLogo} style={styles.confirmLogoImg} resizeMode="contain" />
+                                        </View>
+                                    ) : (
+                                        <Text style={styles.buttonText}>{confirmLabel}</Text>
+                                    )}
+                                </TouchableOpacity>
+                            </View>
+                        )
                     ) : (
                         <TouchableOpacity style={styles.button} onPress={onClose}>
                             <Text style={styles.buttonText}>OK</Text>
@@ -63,6 +97,11 @@ const styles = StyleSheet.create({
         padding: 24,
         alignItems: 'center',
         gap: 12,
+    },
+    closeBtn: {
+        position: 'absolute',
+        top: 12,
+        right: 12,
     },
     title: {
         fontSize: 18,
@@ -111,5 +150,19 @@ const styles = StyleSheet.create({
     buttonText: {
         color: '#fff',
         fontWeight: '600',
+    },
+    logo: {
+        width: 160,
+        height: 55,
+        marginBottom: 4,
+    },
+    confirmLogoRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    confirmLogoImg: {
+        width: 56,
+        height: 19,
     },
 });
