@@ -102,7 +102,7 @@ export default function ScheduleEditScreen() {
 
     return (
         <View style={styles.screen}>
-            <View style={[styles.header, { paddingTop: insets.top }]}>
+            <View style={[styles.header, { paddingTop: insets.top + 12, height: 73 + insets.top }]}>
                 <TouchableOpacity
                     style={styles.backBtn}
                     onPress={() => router.back()}

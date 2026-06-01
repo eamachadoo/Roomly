@@ -253,7 +253,7 @@ export default function NotificationsScreen() {
     return (
         <View style={styles.screen}>
             {/* Header */}
-            <View style={[styles.headerRow, { paddingTop: insets.top }]}>
+            <View style={[styles.headerRow, { paddingTop: insets.top + 12, height: 73 + insets.top }]}>
                 {selecting ? (
                     <TouchableOpacity
                         onPress={handleCancelSelect}

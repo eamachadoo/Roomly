@@ -3,6 +3,7 @@ import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AlertModal from '../src/components/AlertModal';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +32,7 @@ function MemberAvatar({ member, size = 32 }: { member: HouseholdMember; size?: n
 
 export default function ShopFinalizeScreen() {
     const { focusedHousehold } = useHousehold();
+    const insets = useSafeAreaInsets();
 
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -158,7 +160,7 @@ export default function ShopFinalizeScreen() {
         >
             <ScrollView
                 style={styles.screen}
-                contentContainerStyle={styles.content}
+                contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
                 keyboardShouldPersistTaps="handled"
             >
                 {/* Header */}

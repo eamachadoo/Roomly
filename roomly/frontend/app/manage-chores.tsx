@@ -3,6 +3,7 @@ import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, Modal, TextInput, Image,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -26,6 +27,7 @@ function getCurrentWeek(): string {
 
 export default function ManageChoresScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { focusedHousehold } = useHousehold();
     const [chores, setChores] = useState<Chore[]>([]);
     const [loading, setLoading] = useState(true);
@@ -115,7 +117,7 @@ export default function ManageChoresScreen() {
     return (
         <View style={{ flex: 1, backgroundColor: Colors.background_light }}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn} activeOpacity={0.7}>
                     <Ionicons name="chevron-back" size={28} color={Colors.tint_dark} />
                 </TouchableOpacity>
@@ -333,7 +335,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 12,
-        paddingTop: 56,
         paddingBottom: 12,
         backgroundColor: Colors.background_light,
         borderBottomWidth: StyleSheet.hairlineWidth,

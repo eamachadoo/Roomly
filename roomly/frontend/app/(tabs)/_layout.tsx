@@ -121,7 +121,7 @@ export default function TabLayout() {
                     headerTintColor: Colors.tint,
                     headerStyle: [
                         styles.header,
-                        { height: HEADER_HEIGHT },
+                        { height: HEADER_HEIGHT + headerTopInset },
                     ],
                     headerStatusBarHeight: headerTopInset,
                     headerLeft: () => (
@@ -309,7 +309,6 @@ const styles = StyleSheet.create({
         resizeMode: 'contain',
     },
     header: {
-        height: HEADER_HEIGHT,
         backgroundColor: Colors.tint_dark,
     },
     headerLeftButton: {

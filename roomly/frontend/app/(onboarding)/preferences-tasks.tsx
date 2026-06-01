@@ -3,6 +3,7 @@ import {
     View, Text, TouchableOpacity, StyleSheet,
     ScrollView, ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { AuthStyles } from '../../src/styles/AuthStyles';
@@ -14,6 +15,7 @@ import StepDots from '../../src/components/StepDots';
 
 export default function PreferencesTasksScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [isLoading, setIsLoading] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
@@ -52,7 +54,7 @@ export default function PreferencesTasksScreen() {
 
     return (
         <View style={styles.container}>
-            <View style={styles.topSection}>
+            <View style={[styles.topSection, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
                     <Ionicons name="chevron-back" size={25} color={Colors.background_light} />
                 </TouchableOpacity>
@@ -137,7 +139,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: Colors.tint_dark,
         padding: 10,
-        paddingTop: 30,
     },
     backButton: {
         position: 'absolute',
