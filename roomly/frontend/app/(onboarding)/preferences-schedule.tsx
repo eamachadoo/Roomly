@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
     View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { AuthStyles } from '../../src/styles/AuthStyles';
@@ -26,6 +27,7 @@ const formatHour = (h: number) => {
 
 export default function PreferencesScheduleScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { setAuthState } = useAuth();
     const [selectedDay, setSelectedDay] = useState(0);
     const [schedule, setSchedule]       = useState<Schedule>({});
@@ -75,7 +77,7 @@ export default function PreferencesScheduleScreen() {
 
     return (
         <View style={styles.container}>
-            <View style={styles.topSection}>
+            <View style={[styles.topSection, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
                     <Ionicons name="chevron-back" size={25} color={Colors.background_light} />
                 </TouchableOpacity>
@@ -176,7 +178,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: Colors.tint_dark,
         padding: 10,
-        paddingTop: 30,
     },
     backButton: {
         position: 'absolute',

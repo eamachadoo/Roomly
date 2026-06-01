@@ -1,16 +1,18 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 
 export default function HouseSelector() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { from } = useLocalSearchParams<{ from?: string }>();
     const title = from === 'switcher' ? 'Add a Household' : 'Welcome to Roomly!';
 
     return (
         <View style={styles.container}>
-            <View style={styles.topSection}>
+            <View style={[styles.topSection, { paddingTop: insets.top + 10 }]}>
                 <Text style={styles.title}>{title}</Text>
             </View>
             <View style={styles.buttonSection}>
@@ -47,7 +49,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: Colors.tint_dark,
         padding: 10,
-        paddingTop: 30,
     },
     title: {
         fontSize: 25,

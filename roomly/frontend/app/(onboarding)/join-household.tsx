@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
@@ -28,6 +29,7 @@ function getCurrentWeek(): string {
 
 export default function JoinHousehold() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { setFocusedHousehold } = useHousehold();
     const { setAuthState } = useAuth();
     const [code, setCode] = useState('');
@@ -59,7 +61,7 @@ export default function JoinHousehold() {
 
     return (
         <View style={styles.container}>
-            <View style={styles.topSection}>
+            <View style={[styles.topSection, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
                     <Ionicons name="chevron-back" size={25} color={Colors.background_light} />
                 </TouchableOpacity>
@@ -117,7 +119,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: Colors.tint_dark,
         padding: 10,
-        paddingTop: 30,
     },
     backButton: {
         position: 'absolute',

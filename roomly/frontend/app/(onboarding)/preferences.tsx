@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
@@ -9,6 +10,7 @@ import { useAuth } from '../../src/context/AuthContext';
 export default function PreferencesScreen() {
     const { setAuthState } = useAuth();
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const [name, setName] = useState('');
 
     useEffect(() => {
@@ -29,7 +31,7 @@ export default function PreferencesScreen() {
     };
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top + 40 }]}>
             <View style={styles.top}>
                 <Text style={styles.hello}>Hello{name ? `, ${name}` : ''}!</Text>
                 <View style={AuthStyles.lineSeperator} />
@@ -64,7 +66,6 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background_light,
         paddingHorizontal: 40,
-        paddingTop: 80,
         paddingBottom: 40,
     },
     top: {
