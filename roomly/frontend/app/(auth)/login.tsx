@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, ActivityIndicator, StyleSheet, Modal } from 'react-native';
 import AlertModal from '../../src/components/AlertModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../../src/constants/theme';
@@ -22,10 +22,47 @@ export default function LoginScreen() {
     const [isLoading, setIsLoading] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
     const [focusedField, setFocusedField] = useState<'identifier' | 'password' | null>(null);
+    const [isRecoveryOpen, setIsRecoveryOpen] = useState(false);
+    const [recoveryIdentifier, setRecoveryIdentifier] = useState('');
+    const [showRecoveryErrors, setShowRecoveryErrors] = useState(false);
+    const [isRecoveryFocused, setIsRecoveryFocused] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
     const identifierError = showErrors ? validateLoginIdentifier(identifier).error : undefined;
     const passwordError = showErrors ? validatePassword(password) : undefined;
+    const recoveryIdentifierError = showRecoveryErrors ? validateLoginIdentifier(recoveryIdentifier).error : undefined;
+
+    const openRecoveryModal = () => {
+        setRecoveryIdentifier(identifier);
+        setShowRecoveryErrors(false);
+        setIsRecoveryFocused(false);
+        setIsRecoveryOpen(true);
+    };
+
+    const closeRecoveryModal = () => {
+        setShowRecoveryErrors(false);
+        setIsRecoveryFocused(false);
+        setIsRecoveryOpen(false);
+    };
+
+    const handleRecoverySubmit = () => {
+        const validatedIdentifier = validateLoginIdentifier(recoveryIdentifier);
+
+        if (validatedIdentifier.value !== recoveryIdentifier) {
+            setRecoveryIdentifier(validatedIdentifier.value);
+        }
+        if (validatedIdentifier.error) {
+            setShowRecoveryErrors(true);
+            return;
+        }
+
+        closeRecoveryModal();
+        setAlert({
+            visible: true,
+            title: 'Password Recovery',
+            message: 'Password recovery is not connected yet.',
+        });
+    };
 
     const handleLogin = async () => {
         const validatedIdentifier = validateLoginIdentifier(identifier);
@@ -143,6 +180,13 @@ export default function LoginScreen() {
                     {passwordError && <Text style={AuthStyles.fieldError}>{passwordError}</Text>}
                 </View>
                 <TouchableOpacity
+                    onPress={openRecoveryModal}
+                    style={styles.forgotPasswordContainer}
+                    activeOpacity={0.7}
+                >
+                    <Text style={styles.forgotPasswordText}>Forgot your password?</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
                     style={[AuthStyles.loginButton, { marginTop: 8 }]}
                     onPress={handleLogin}
                     activeOpacity={0.8}
@@ -160,6 +204,61 @@ export default function LoginScreen() {
                     </TouchableOpacity>
                 </View>
             </View>
+            <Modal
+                visible={isRecoveryOpen}
+                transparent
+                animationType="fade"
+                statusBarTranslucent
+                onRequestClose={closeRecoveryModal}
+            >
+                <View style={styles.recoveryOverlay}>
+                    <View style={styles.recoveryCard}>
+                        <View style={styles.recoveryHeader}>
+                            <Text style={styles.recoveryTitle}>Reset Password</Text>
+                            <TouchableOpacity
+                                onPress={closeRecoveryModal}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                activeOpacity={0.7}
+                            >
+                                <Ionicons name="close" size={22} color={Colors.tabIconDefault} />
+                            </TouchableOpacity>
+                        </View>
+                        <View style={AuthStyles.inputGroup}>
+                            <Text style={AuthStyles.label}>Email or Phone Number</Text>
+                            <TextInput
+                                style={[styles.input, recoveryIdentifierError ? { borderColor: Colors.error } : null]}
+                                placeholder={isRecoveryFocused ? '' : 'Insert your email or phone number'}
+                                placeholderTextColor={Colors.tabIconDefault}
+                                value={recoveryIdentifier}
+                                onChangeText={setRecoveryIdentifier}
+                                onFocus={() => setIsRecoveryFocused(true)}
+                                onBlur={() => setIsRecoveryFocused(false)}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                keyboardType="default"
+                                maxLength={INPUT_LIMITS.emailMax}
+                            />
+                            {recoveryIdentifierError && <Text style={AuthStyles.fieldError}>{recoveryIdentifierError}</Text>}
+                        </View>
+                        <View style={styles.recoveryActions}>
+                            <TouchableOpacity
+                                style={styles.recoveryCancelButton}
+                                onPress={closeRecoveryModal}
+                                activeOpacity={0.7}
+                            >
+                                <Text style={styles.recoveryCancelText}>Cancel</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={styles.recoverySubmitButton}
+                                onPress={handleRecoverySubmit}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.recoverySubmitText}>Continue</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
             <AlertModal
                 visible={alert.visible}
                 title={alert.title}
@@ -194,6 +293,16 @@ const styles = StyleSheet.create({
         shadowRadius: 3,
         elevation: 1,
     },
+    forgotPasswordContainer: {
+        width: '100%',
+        alignItems: 'flex-end',
+    },
+    forgotPasswordText: {
+        fontSize: 12,
+        color: Colors.tint,
+        textDecorationLine: 'underline',
+        fontWeight: '400',
+    },
     passwordRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -215,5 +324,57 @@ const styles = StyleSheet.create({
         paddingHorizontal: 15,
         fontSize: 14,
         color: Colors.text,
+    },
+    recoveryOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        padding: 28,
+    },
+    recoveryCard: {
+        backgroundColor: Colors.background,
+        borderRadius: 16,
+        padding: 20,
+        gap: 14,
+    },
+    recoveryHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    recoveryTitle: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: Colors.text,
+    },
+    recoveryActions: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    recoveryCancelButton: {
+        flex: 1,
+        height: 46,
+        borderRadius: 12,
+        backgroundColor: Colors.background_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    recoveryCancelText: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+    },
+    recoverySubmitButton: {
+        flex: 1,
+        height: 46,
+        borderRadius: 12,
+        backgroundColor: Colors.tint_dark,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    recoverySubmitText: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: Colors.background_light,
     },
 });
