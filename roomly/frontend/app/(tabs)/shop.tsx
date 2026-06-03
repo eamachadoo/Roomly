@@ -1,24 +1,22 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, Modal, TextInput, LayoutAnimation,
     Platform, UIManager, KeyboardAvoidingView,
 } from 'react-native';
-import { router } from 'expo-router';
-
-if (Platform.OS === 'android') {
-    UIManager.setLayoutAnimationEnabledExperimental?.(true);
-}
-
-import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { shoppingApi, ShoppingItem } from '../../src/api/shopping';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import KeyboardDismissView from '../../src/components/KeyboardDismissView';
+
+if (Platform.OS === 'android') {
+    UIManager.setLayoutAnimationEnabledExperimental?.(true);
+}
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 

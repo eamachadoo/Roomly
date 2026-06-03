@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
     View, StyleSheet, Image, TouchableOpacity, Text,
     Modal, Animated, TouchableWithoutFeedback, ScrollView,
-    Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -91,7 +90,7 @@ export default function TabLayout() {
                 setAllHouseholds(households);
             } catch {}
         })();
-    }, [switcherOpen]);
+    }, [switcherOpen, setAllHouseholds]);
 
     return (
         <View style={{ flex: 1 }}>
