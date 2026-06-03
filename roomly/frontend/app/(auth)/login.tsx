@@ -10,6 +10,7 @@ import { api } from '../../src/api/auth';
 import { householdApi } from '../../src/api/household';
 import { useAuth } from '../../src/context/AuthContext';
 import { useHousehold } from '../../src/context/HouseholdContext';
+import { INPUT_LIMITS, validateLoginIdentifier, validatePassword } from '../../src/utils/validation';
 
 export default function LoginScreen() {
     const router = useRouter();
@@ -20,18 +21,33 @@ export default function LoginScreen() {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const [focusedField, setFocusedField] = useState<'identifier' | 'password' | null>(null);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
+    const identifierError = showErrors ? validateLoginIdentifier(identifier).error : undefined;
+    const passwordError = showErrors ? validatePassword(password) : undefined;
+
     const handleLogin = async () => {
-        if (!identifier || !password) {
+        const validatedIdentifier = validateLoginIdentifier(identifier);
+        const validatedPasswordError = validatePassword(password);
+
+        if (validatedIdentifier.value !== identifier) {
+            setIdentifier(validatedIdentifier.value);
+        }
+
+        if (validatedIdentifier.error || validatedPasswordError) {
             setShowErrors(true);
-            setAlert({ visible: true, title: 'Login Failed', message: 'Please fill in all fields'});
+            setAlert({
+                visible: true,
+                title: 'Login Failed',
+                message: validatedIdentifier.error ?? validatedPasswordError ?? 'Please check your login details.',
+            });
             return;
         }
         setShowErrors(false);
         setIsLoading(true);
         try {
-            const data = await api.login(identifier, password);
+            const data = await api.login(validatedIdentifier.value, password);
             const token = data.token!;
             await AsyncStorage.setItem('token', token);
             await AsyncStorage.setItem('user', JSON.stringify(data.user));
@@ -87,28 +103,31 @@ export default function LoginScreen() {
                 <View style={AuthStyles.inputGroup}>
                     <Text style={AuthStyles.label}>Email or Phone Number</Text>
                     <TextInput
-                        style={[styles.input, showErrors && !identifier && { borderColor: Colors.error }]}
-                        placeholder="..."
+                        style={[styles.input, identifierError ? { borderColor: Colors.error } : null]}
                         value={identifier}
                         onChangeText={setIdentifier}
+                        onFocus={() => setFocusedField('identifier')}
+                        onBlur={() => setFocusedField(null)}
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="default"
-                        maxLength={100}
+                        maxLength={INPUT_LIMITS.emailMax}
                     />
+                    {identifierError && <Text style={AuthStyles.fieldError}>{identifierError}</Text>}
                 </View>
                 <View style={AuthStyles.inputGroup}>
                     <Text style={AuthStyles.label}>Password</Text>
-                    <View style={[styles.passwordRow, showErrors && !password && { borderColor: Colors.error }]}>
+                    <View style={[styles.passwordRow, passwordError ? { borderColor: Colors.error } : null]}>
                         <TextInput
                             style={styles.passwordInputInner}
-                            placeholder="..."
+                            placeholder={focusedField === 'password' ? '' : '*****'}
                             value={password}
                             onChangeText={setPassword}
+                            onFocus={() => setFocusedField('password')}
+                            onBlur={() => setFocusedField(null)}
                             secureTextEntry={!isPasswordVisible}
                             autoCapitalize="none"
                             autoCorrect={false}
-                            maxLength={64}
                         />
                         <TouchableOpacity
                             onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -121,6 +140,7 @@ export default function LoginScreen() {
                             />
                         </TouchableOpacity>
                     </View>
+                    {passwordError && <Text style={AuthStyles.fieldError}>{passwordError}</Text>}
                 </View>
                 <TouchableOpacity
                     onPress={() => console.log("Navigate to Forgot Password")}

@@ -8,6 +8,7 @@ import { Colors } from '../../src/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import AlertModal from '../../src/components/AlertModal';
 import { api } from '../../src/api/auth';
+import { INPUT_LIMITS, validateEmail, validatePassword, validatePhone } from '../../src/utils/validation';
 
 
 
@@ -21,22 +22,50 @@ export default function RegisterScreen() {
     const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const [focusedField, setFocusedField] = useState<'phone' | 'email' | 'password' | 'confirmPassword' | null>(null);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
+    const phoneError = showErrors ? validatePhone(phone).error : undefined;
+    const emailError = showErrors ? validateEmail(email).error : undefined;
+    const passwordError = showErrors ? validatePassword(password) : undefined;
+    const confirmPasswordError = showErrors && !confirmPassword
+        ? 'Please confirm your password.'
+        : confirmPassword.length > 0 && confirmPassword !== password
+            ? 'Passwords do not match.'
+            : undefined;
+
     const handleRegister = async () => {
-        if (!email || !phone || !password || !confirmPassword) {
+        const validatedPhone = validatePhone(phone);
+        const validatedEmail = validateEmail(email);
+        const validatedPasswordError = validatePassword(password);
+        const validatedConfirmPasswordError = !confirmPassword
+            ? 'Please confirm your password.'
+            : confirmPassword !== password
+                ? 'Passwords do not match.'
+                : undefined;
+
+        if (validatedPhone.value !== phone) {
+            setPhone(validatedPhone.value);
+        }
+        if (validatedEmail.value !== email) {
+            setEmail(validatedEmail.value);
+        }
+
+        const validationError = validatedPhone.error
+            ?? validatedEmail.error
+            ?? validatedPasswordError
+            ?? validatedConfirmPasswordError;
+
+        if (validationError) {
             setShowErrors(true);
-            setAlert({ visible: true, title: 'Missing Fields', message: 'Please fill in all required fields.' });
+            setAlert({ visible: true, title: 'Registration Failed', message: validationError });
             return;
         }
-        if (password !== confirmPassword) {
-            setAlert({ visible: true, title: 'Password Mismatch', message: 'Passwords do not match.' });
-            return;
-        }
+        setShowErrors(false);
         setIsLoading(true);
         try {
-            await api.register(email, password, phone);
-            const loginData = await api.login(email, password);
+            await api.register(validatedEmail.value, password, validatedPhone.value);
+            const loginData = await api.login(validatedEmail.value, password);
             await AsyncStorage.setItem('token', loginData.token!);
             await AsyncStorage.setItem('user', JSON.stringify(loginData.user));
             router.replace('/(onboarding)/personalize');
@@ -70,43 +99,49 @@ export default function RegisterScreen() {
                         <View style={AuthStyles.inputGroup}>
                             <Text style={AuthStyles.label}>Phone Number</Text>
                             <TextInput
-                                style={[styles.input, showErrors && !phone && { borderColor: Colors.error }]}
-                                placeholder="..."
+                                style={[styles.input, phoneError ? { borderColor: Colors.error } : null]}
+                                placeholder={focusedField === 'phone' ? '' : '(+000) 12345'}
                                 value={phone}
                                 onChangeText={setPhone}
+                                onFocus={() => setFocusedField('phone')}
+                                onBlur={() => setFocusedField(null)}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                                 keyboardType="phone-pad"
-                                maxLength={20}
                             />
+                            {phoneError && <Text style={AuthStyles.fieldError}>{phoneError}</Text>}
                         </View>
                         {/* --- Email Input Group --- */}
                         <View style={AuthStyles.inputGroup}>
                             <Text style={AuthStyles.label}>Email</Text>
                             <TextInput
-                                style={[styles.input, showErrors && !email && { borderColor: Colors.error }]}
-                                placeholder="..."
+                                style={[styles.input, emailError ? { borderColor: Colors.error } : null]}
+                                placeholder={focusedField === 'email' ? '' : 'your_email@mail.com'}
                                 value={email}
                                 onChangeText={setEmail}
+                                onFocus={() => setFocusedField('email')}
+                                onBlur={() => setFocusedField(null)}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                                 keyboardType="email-address"
-                                maxLength={100}
+                                maxLength={INPUT_LIMITS.emailMax}
                             />
+                            {emailError && <Text style={AuthStyles.fieldError}>{emailError}</Text>}
                         </View>
                         {/* --- Password Input Group --- */}
                         <View style={AuthStyles.inputGroup}>
                             <Text style={AuthStyles.label}>Password</Text>
-                            <View style={[styles.passwordRow, (showErrors && !password) || (confirmPassword.length > 0 && password !== confirmPassword) ? { borderColor: Colors.error } : null]}>
+                            <View style={[styles.passwordRow, passwordError ? { borderColor: Colors.error } : null]}>
                                 <TextInput
                                     style={styles.passwordInputInner}
-                                    placeholder="..."
+                                    placeholder={focusedField === 'password' ? '' : '*****'}
                                     value={password}
                                     onChangeText={setPassword}
+                                    onFocus={() => setFocusedField('password')}
+                                    onBlur={() => setFocusedField(null)}
                                     secureTextEntry={!isPasswordVisible}
                                     autoCapitalize="none"
                                     autoCorrect={false}
-                                    maxLength={64}
                                 />
                                 <TouchableOpacity
                                     onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -119,20 +154,22 @@ export default function RegisterScreen() {
                                     />
                                 </TouchableOpacity>
                             </View>
+                            {passwordError && <Text style={AuthStyles.fieldError}>{passwordError}</Text>}
                         </View>
                         {/* --- Confirm Password Input Group --- */}
                         <View style={AuthStyles.inputGroup}>
                             <Text style={AuthStyles.label}>Confirm Password</Text>
-                            <View style={[styles.passwordRow, (showErrors && !confirmPassword) || (confirmPassword.length > 0 && confirmPassword !== password) ? { borderColor: Colors.error } : null]}>
+                            <View style={[styles.passwordRow, confirmPasswordError ? { borderColor: Colors.error } : null]}>
                                 <TextInput
                                     style={styles.passwordInputInner}
-                                    placeholder="..."
+                                    placeholder={focusedField === 'confirmPassword' ? '' : '*****'}
                                     value={confirmPassword}
                                     onChangeText={setConfirmPassword}
+                                    onFocus={() => setFocusedField('confirmPassword')}
+                                    onBlur={() => setFocusedField(null)}
                                     secureTextEntry={!isConfirmPasswordVisible}
                                     autoCapitalize="none"
                                     autoCorrect={false}
-                                    maxLength={64}
                                 />
                                 <TouchableOpacity
                                     onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}
@@ -145,6 +182,7 @@ export default function RegisterScreen() {
                                     />
                                 </TouchableOpacity>
                             </View>
+                            {confirmPasswordError && <Text style={AuthStyles.fieldError}>{confirmPasswordError}</Text>}
                         </View>
                         <TouchableOpacity
                             style={[AuthStyles.loginButton, { marginTop: 8 }]}

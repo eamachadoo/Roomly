@@ -16,6 +16,7 @@ import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
 import { COMMON_CHORES, CommonChoreName } from '../../src/constants/chores';
 import { CHORE_ICON_LIST, DEFAULT_CHORE_ICON, getChoreImage } from '../../src/constants/choreIcons';
+import { INPUT_LIMITS, validateHouseholdName } from '../../src/utils/validation';
 
 type PresetKey = CommonChoreName;
 type EditTarget =
@@ -57,7 +58,11 @@ export default function CreateHousehold() {
     }>({ visible: false, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editTarget: null });
 
     const [isLoading, setIsLoading] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
+    const [focusedField, setFocusedField] = useState<'householdName' | 'choreName' | 'choreDescription' | null>(null);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+
+    const householdNameError = showErrors ? validateHouseholdName(name).error : undefined;
 
     const togglePreset = (chore: typeof COMMON_CHORES[number]) => {
         setSelectedPresets(prev => {
@@ -122,10 +127,23 @@ export default function CreateHousehold() {
     };
 
     const handleCreate = async () => {
-        if (!name.trim()) {
-            setAlert({ visible: true, title: 'Failed to Create', message: 'Please enter a household name.' });
+        const validatedName = validateHouseholdName(name);
+
+        if (validatedName.value !== name) {
+            setName(validatedName.value);
+        }
+
+        if (validatedName.error) {
+            setShowErrors(true);
+            setAlert({
+                visible: true,
+                title: validatedName.value ? 'Invalid Household Name' : 'Household Name Required',
+                message: validatedName.error,
+            });
             return;
         }
+        setShowErrors(false);
+
         const token = await AsyncStorage.getItem('token');
         if (!token) {
             router.replace('/(auth)/login');
@@ -134,7 +152,7 @@ export default function CreateHousehold() {
 
         setIsLoading(true);
         try {
-            const { household } = await householdApi.createHousehold(name, houseType, groceries, choresEnabled, debts, token);
+            const { household } = await householdApi.createHousehold(validatedName.value, houseType, groceries, choresEnabled, debts, token);
             await AsyncStorage.setItem('focused_household_id', String(household.id));
             await AsyncStorage.setItem(`household_access_date_${household.id}`, getToday());
             setFocusedHousehold(household);
@@ -173,13 +191,16 @@ export default function CreateHousehold() {
                 <View style={AuthStyles.inputGroup}>
                     <Text style={AuthStyles.label}>Household Name</Text>
                     <TextInput
-                        style={AuthStyles.input}
-                        placeholder="..."
+                        style={[AuthStyles.input, householdNameError ? { borderColor: Colors.error } : null]}
+                        placeholder={focusedField === 'householdName' ? '' : '...'}
                         value={name}
                         onChangeText={setName}
+                        onFocus={() => setFocusedField('householdName')}
+                        onBlur={() => setFocusedField(null)}
                         autoCorrect={false}
-                        maxLength={50}
+                        maxLength={INPUT_LIMITS.householdNameMax}
                     />
+                    {householdNameError && <Text style={AuthStyles.fieldError}>{householdNameError}</Text>}
                 </View>
 
                 {/* Chores section — fixed height, internal scroll */}
@@ -324,9 +345,11 @@ export default function CreateHousehold() {
                         <Text style={styles.modalLabel}>Name</Text>
                         <TextInput
                             style={[AuthStyles.input, styles.modalInput, { marginBottom: 16 }]}
-                            placeholder="Chore name..."
+                            placeholder={focusedField === 'choreName' ? '' : 'Chore name...'}
                             value={modal.choreName}
                             onChangeText={v => setModal(m => ({ ...m, choreName: v }))}
+                            onFocus={() => setFocusedField('choreName')}
+                            onBlur={() => setFocusedField(null)}
                             autoFocus
                             maxLength={50}
                         />
@@ -336,9 +359,11 @@ export default function CreateHousehold() {
                         </Text>
                         <TextInput
                             style={[AuthStyles.input, styles.modalInput, styles.descriptionInput, { marginBottom: 20 }]}
-                            placeholder="Add a note..."
+                            placeholder={focusedField === 'choreDescription' ? '' : 'Add a note...'}
                             value={modal.description}
                             onChangeText={v => setModal(m => ({ ...m, description: v }))}
+                            onFocus={() => setFocusedField('choreDescription')}
+                            onBlur={() => setFocusedField(null)}
                             multiline
                             numberOfLines={2}
                             maxLength={200}

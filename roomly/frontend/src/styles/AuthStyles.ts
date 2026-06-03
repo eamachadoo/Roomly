@@ -33,6 +33,12 @@ export const AuthStyles = StyleSheet.create({
         marginLeft: 10,
         marginBottom: 3, 
     },
+    fieldError: {
+        marginTop: 4,
+        marginLeft: 10,
+        fontSize: 12,
+        color: Colors.error,
+    },
     title: {
         fontSize: 25,
         color: Colors.tint_dark,
