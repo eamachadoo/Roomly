@@ -143,12 +143,6 @@ export default function LoginScreen() {
                     {passwordError && <Text style={AuthStyles.fieldError}>{passwordError}</Text>}
                 </View>
                 <TouchableOpacity
-                    onPress={() => console.log("Navigate to Forgot Password")}
-                    style={AuthStyles.forgotPasswordContainer}
-                >
-                    <Text style={AuthStyles.forgotPasswordText}>Forgot your password?</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
                     style={[AuthStyles.loginButton, { marginTop: 8 }]}
                     onPress={handleLogin}
                     activeOpacity={0.8}

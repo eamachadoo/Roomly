@@ -73,16 +73,6 @@ export const AuthStyles = StyleSheet.create({
     eyeIcon: {
         paddingHorizontal: 15,
     },
-    forgotPasswordContainer: {
-        width: '100%',
-        alignItems: 'flex-end',
-    },
-    forgotPasswordText: {
-        fontSize: 12,
-        color: Colors.tint,
-        textDecorationLine: 'underline',
-        fontWeight: '400',
-    },
     loginButton: {
         width: '100%',
         height: 65,

@@ -123,15 +123,6 @@ export default function TabLayout() {
                         { height: HEADER_HEIGHT + headerTopInset },
                     ],
                     headerStatusBarHeight: headerTopInset,
-                    headerLeft: () => (
-                        <TouchableOpacity
-                            style={styles.headerLeftButton}
-                            onPress={() => console.log('List button pressed!')}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons name="menu" size={32} color={Colors.background_light} />
-                        </TouchableOpacity>
-                    ),
                     headerRight: () => (
                         <View style={styles.headerRightContainer}>
                             <TouchableOpacity
@@ -309,10 +300,6 @@ const styles = StyleSheet.create({
     },
     header: {
         backgroundColor: Colors.tint_dark,
-    },
-    headerLeftButton: {
-        marginLeft: 16,
-        marginTop: -4,
     },
     headerRightContainer: {
         flexDirection: 'row',
