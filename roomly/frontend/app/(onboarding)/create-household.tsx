@@ -16,7 +16,7 @@ import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
 import { COMMON_CHORES, CommonChoreName } from '../../src/constants/chores';
 import { CHORE_ICON_LIST, DEFAULT_CHORE_ICON, getChoreImage } from '../../src/constants/choreIcons';
-import { INPUT_LIMITS, validateHouseholdName } from '../../src/utils/validation';
+import { INPUT_LIMITS, validateChoreDescription, validateChoreName, validateHouseholdName } from '../../src/utils/validation';
 
 type PresetKey = CommonChoreName;
 type EditTarget =
@@ -59,10 +59,13 @@ export default function CreateHousehold() {
 
     const [isLoading, setIsLoading] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const [showModalErrors, setShowModalErrors] = useState(false);
     const [focusedField, setFocusedField] = useState<'householdName' | 'choreName' | 'choreDescription' | null>(null);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
     const householdNameError = showErrors ? validateHouseholdName(name).error : undefined;
+    const modalChoreNameError = showModalErrors ? validateChoreName(modal.choreName).error : undefined;
+    const modalDescriptionError = showModalErrors ? validateChoreDescription(modal.description).error : undefined;
 
     const togglePreset = (chore: typeof COMMON_CHORES[number]) => {
         setSelectedPresets(prev => {
@@ -76,11 +79,16 @@ export default function CreateHousehold() {
         });
     };
 
-    const openAddModal = () =>
+    const openAddModal = () => {
+        setShowModalErrors(false);
+        setFocusedField(null);
         setModal({ visible: true, choreName: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editTarget: null });
+    };
 
     const openEditPreset = (chore: typeof COMMON_CHORES[number]) => {
         const current = selectedPresets.get(chore.name);
+        setShowModalErrors(false);
+        setFocusedField(null);
         setModal({
             visible: true,
             choreName:      current?.displayName   ?? chore.name,
@@ -95,16 +103,33 @@ export default function CreateHousehold() {
 
     const openEditCustom = (index: number) => {
         const c = customChores[index];
+        setShowModalErrors(false);
+        setFocusedField(null);
         setModal({ visible: true, choreName: c.name, description: c.description, difficulty: c.difficulty, frequency: c.frequency, timesPerPeriod: c.timesPerPeriod, icon: c.icon, editTarget: { type: 'custom', index } });
     };
 
     const handleModalSave = () => {
-        if (!modal.choreName.trim()) {
-            setAlert({ visible: true, title: 'Name Required', message: 'Please enter a chore name.' });
+        const validatedName = validateChoreName(modal.choreName);
+        const validatedDescription = validateChoreDescription(modal.description);
+
+        if (validatedName.value !== modal.choreName || validatedDescription.value !== modal.description) {
+            setModal(m => ({
+                ...m,
+                choreName: validatedName.value,
+                description: validatedDescription.value,
+            }));
+        }
+
+        const validationError = validatedName.error ?? validatedDescription.error;
+        if (validationError) {
+            setShowModalErrors(true);
+            setAlert({ visible: true, title: 'Invalid Chore', message: validationError });
             return;
         }
-        const trimmedName = modal.choreName.trim();
-        const trimmedDesc = modal.description.trim();
+        setShowModalErrors(false);
+
+        const trimmedName = validatedName.value;
+        const trimmedDesc = validatedDescription.value;
         const { frequency, timesPerPeriod, icon } = modal;
 
         if (modal.editTarget === null) {
@@ -344,30 +369,45 @@ export default function CreateHousehold() {
 
                         <Text style={styles.modalLabel}>Name</Text>
                         <TextInput
-                            style={[AuthStyles.input, styles.modalInput, { marginBottom: 16 }]}
+                            style={[
+                                AuthStyles.input,
+                                styles.modalInput,
+                                modalChoreNameError ? styles.modalInputError : null,
+                                { marginBottom: modalChoreNameError ? 4 : 16 },
+                            ]}
                             placeholder={focusedField === 'choreName' ? '' : 'Chore name...'}
+                            placeholderTextColor={Colors.tabIconDefault}
                             value={modal.choreName}
                             onChangeText={v => setModal(m => ({ ...m, choreName: v }))}
                             onFocus={() => setFocusedField('choreName')}
                             onBlur={() => setFocusedField(null)}
                             autoFocus
-                            maxLength={50}
+                            maxLength={INPUT_LIMITS.choreNameMax}
                         />
+                        {modalChoreNameError && <Text style={styles.modalError}>{modalChoreNameError}</Text>}
 
                         <Text style={styles.modalLabel}>
                             Description <Text style={styles.modalLabelOptional}>(optional)</Text>
                         </Text>
                         <TextInput
-                            style={[AuthStyles.input, styles.modalInput, styles.descriptionInput, { marginBottom: 20 }]}
+                            style={[
+                                AuthStyles.input,
+                                styles.modalInput,
+                                styles.descriptionInput,
+                                modalDescriptionError ? styles.modalInputError : null,
+                                { marginBottom: modalDescriptionError ? 4 : 20 },
+                            ]}
                             placeholder={focusedField === 'choreDescription' ? '' : 'Add a note...'}
+                            placeholderTextColor={Colors.tabIconDefault}
                             value={modal.description}
                             onChangeText={v => setModal(m => ({ ...m, description: v }))}
                             onFocus={() => setFocusedField('choreDescription')}
                             onBlur={() => setFocusedField(null)}
                             multiline
                             numberOfLines={2}
-                            maxLength={200}
+                            maxLength={INPUT_LIMITS.choreDescriptionMax}
                         />
+                        {modalDescriptionError && <Text style={styles.modalError}>{modalDescriptionError}</Text>}
 
                         <Text style={styles.modalLabel}>Icon</Text>
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
@@ -650,6 +690,16 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: 4,
         elevation: 2,
+    },
+    modalInputError: {
+        borderWidth: 1.5,
+        borderColor: Colors.error,
+    },
+    modalError: {
+        marginLeft: 4,
+        marginBottom: 12,
+        fontSize: 12,
+        color: Colors.error,
     },
     modalHeader: {
         flexDirection: 'row',

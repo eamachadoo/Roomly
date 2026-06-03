@@ -5,6 +5,10 @@ export const INPUT_LIMITS = {
   nameMax: 50,
   householdNameMin: 2,
   householdNameMax: 50,
+  householdCodeMax: 20,
+  choreNameMin: 2,
+  choreNameMax: 50,
+  choreDescriptionMax: 200,
 };
 
 type ValidationResult = {
@@ -26,6 +30,10 @@ export function sanitizePhone(value: string): string {
 
 export function sanitizeDisplayText(value: string): string {
   return value.replace(/[\u0000-\u001f\u007f]/g, '').trim().replace(/\s+/g, ' ');
+}
+
+export function sanitizeHouseholdCode(value: string): string {
+  return value.trim().replace(/[\s-]/g, '').toUpperCase();
 }
 
 export function validateEmail(value: string): ValidationResult {
@@ -117,4 +125,43 @@ export function validateHouseholdName(value: string): ValidationResult {
   }
 
   return { value: name };
+}
+
+export function validateHouseholdCode(value: string): ValidationResult {
+  const code = sanitizeHouseholdCode(value);
+
+  if (!code) {
+    return { value: code, error: 'Household code is required.' };
+  }
+  if (code.length > INPUT_LIMITS.householdCodeMax) {
+    return { value: code, error: `Household code must be ${INPUT_LIMITS.householdCodeMax} characters or less.` };
+  }
+  if (!/^[A-Z0-9]+$/.test(code)) {
+    return { value: code, error: 'Household code can only include letters and numbers.' };
+  }
+
+  return { value: code };
+}
+
+export function validateChoreName(value: string): ValidationResult {
+  const name = sanitizeDisplayText(value);
+
+  if (!name) {
+    return { value: name, error: 'Chore name is required.' };
+  }
+  if (name.length < INPUT_LIMITS.choreNameMin || name.length > INPUT_LIMITS.choreNameMax) {
+    return { value: name, error: `Chore name must be between ${INPUT_LIMITS.choreNameMin} and ${INPUT_LIMITS.choreNameMax} characters.` };
+  }
+
+  return { value: name };
+}
+
+export function validateChoreDescription(value: string): ValidationResult {
+  const description = sanitizeDisplayText(value);
+
+  if (description.length > INPUT_LIMITS.choreDescriptionMax) {
+    return { value: description, error: `Description must be ${INPUT_LIMITS.choreDescriptionMax} characters or less.` };
+  }
+
+  return { value: description };
 }

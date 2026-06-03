@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { User, api } from '../src/api/auth';
 import { useAuth } from '../src/context/AuthContext';
 import { useHousehold } from '../src/context/HouseholdContext';
+import { INPUT_LIMITS, validatePersonName, validatePhone } from '../src/utils/validation';
 
 export default function ProfileScreen() {
     const router = useRouter();
@@ -29,6 +30,11 @@ export default function ProfileScreen() {
     const [editPhone, setEditPhone] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [showEditErrors, setShowEditErrors] = useState(false);
+    const [focusedField, setFocusedField] = useState<'name' | 'phone' | null>(null);
+
+    const nameError = isEditing && showEditErrors ? validatePersonName(editName).error : undefined;
+    const phoneError = isEditing && showEditErrors ? validatePhone(editPhone).error : undefined;
 
     useEffect(() => {
         const loadUser = async () => {
@@ -48,19 +54,44 @@ export default function ProfileScreen() {
     const startEditing = () => {
         setEditName(user?.name ?? '');
         setEditPhone(user?.phone ?? '');
+        setShowEditErrors(false);
+        setFocusedField(null);
         setIsEditing(true);
     };
 
-    const cancelEditing = () => setIsEditing(false);
+    const cancelEditing = () => {
+        setShowEditErrors(false);
+        setFocusedField(null);
+        setIsEditing(false);
+    };
 
     const handleSave = async () => {
+        const validatedName = validatePersonName(editName);
+        const validatedPhone = validatePhone(editPhone);
+
+        if (validatedName.value !== editName) {
+            setEditName(validatedName.value);
+        }
+        if (validatedPhone.value !== editPhone) {
+            setEditPhone(validatedPhone.value);
+        }
+
+        const validationError = validatedName.error ?? validatedPhone.error;
+        if (validationError) {
+            setShowEditErrors(true);
+            setAlert({ visible: true, title: 'Update Failed', message: validationError });
+            return;
+        }
+        setShowEditErrors(false);
+
         const token = await AsyncStorage.getItem('token');
         if (!token) return;
         setIsSaving(true);
         try {
-            const updated = await api.updateAccount(editName.trim(), editPhone.trim(), token);
-            setUser(prev => prev ? { ...prev, name: updated.name, phone: updated.phone } : null);
-            await AsyncStorage.setItem('user', JSON.stringify({ ...user, name: updated.name, phone: updated.phone }));
+            const updated = await api.updateAccount(validatedName.value, validatedPhone.value, token);
+            const nextUser = { ...(user ?? updated), name: updated.name, phone: updated.phone };
+            setUser(prev => prev ? { ...prev, name: updated.name, phone: updated.phone } : updated);
+            await AsyncStorage.setItem('user', JSON.stringify(nextUser));
             setIsEditing(false);
         } catch (err: any) {
             setAlert({ visible: true, title: 'Update Failed', message: err.message });
@@ -147,25 +178,32 @@ export default function ProfileScreen() {
                                 <View style={styles.fieldGroup}>
                                     <Text style={styles.fieldLabel}>Name</Text>
                                     <TextInput
-                                        style={styles.fieldInput}
+                                        style={[styles.fieldInput, nameError ? styles.fieldInputError : null]}
                                         value={editName}
                                         onChangeText={setEditName}
-                                        placeholder="Your name"
+                                        placeholder={focusedField === 'name' ? '' : 'Your name'}
+                                        placeholderTextColor={Colors.tabIconDefault}
+                                        onFocus={() => setFocusedField('name')}
+                                        onBlur={() => setFocusedField(null)}
                                         autoCapitalize="words"
                                         autoCorrect={false}
-                                        maxLength={64}
+                                        maxLength={INPUT_LIMITS.nameMax}
                                     />
+                                    {nameError && <Text style={styles.fieldError}>{nameError}</Text>}
                                 </View>
                                 <View style={styles.fieldGroup}>
                                     <Text style={styles.fieldLabel}>Phone</Text>
                                     <TextInput
-                                        style={styles.fieldInput}
+                                        style={[styles.fieldInput, phoneError ? styles.fieldInputError : null]}
                                         value={editPhone}
                                         onChangeText={setEditPhone}
-                                        placeholder="Your phone number"
+                                        placeholder={focusedField === 'phone' ? '' : 'Your phone number'}
+                                        placeholderTextColor={Colors.tabIconDefault}
+                                        onFocus={() => setFocusedField('phone')}
+                                        onBlur={() => setFocusedField(null)}
                                         keyboardType="phone-pad"
-                                        maxLength={20}
                                     />
+                                    {phoneError && <Text style={styles.fieldError}>{phoneError}</Text>}
                                 </View>
                                 <Text style={styles.emailReadOnly}>{user?.email}</Text>
 
@@ -380,6 +418,15 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 3,
         elevation: 1,
+    },
+    fieldInputError: {
+        borderColor: Colors.error,
+    },
+    fieldError: {
+        marginTop: 2,
+        marginLeft: 4,
+        fontSize: 12,
+        color: Colors.error,
     },
     emailReadOnly: {
         fontSize: 13,

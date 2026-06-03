@@ -11,6 +11,7 @@ import { Colors, Fonts } from '../src/constants/theme';
 import { householdApi, Household, HouseholdMember } from '../src/api/household';
 import { useHousehold } from '../src/context/HouseholdContext';
 import AlertModal from '../src/components/AlertModal';
+import { INPUT_LIMITS, validateHouseholdName } from '../src/utils/validation';
 
 
 export default function HouseholdSettingsScreen() {
@@ -24,6 +25,10 @@ export default function HouseholdSettingsScreen() {
     const [removingId, setRemovingId] = useState<number | null>(null);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
     const [confirm, setConfirm] = useState<{ visible: boolean; member: HouseholdMember | null }>({ visible: false, member: null });
+    const [showNameError, setShowNameError] = useState(false);
+    const [isNameFocused, setIsNameFocused] = useState(false);
+
+    const nameError = showNameError ? validateHouseholdName(nameInput).error : undefined;
 
     useEffect(() => {
         (async () => {
@@ -40,17 +45,28 @@ export default function HouseholdSettingsScreen() {
     }, [focusedHousehold]);
 
     const handleSaveName = async () => {
-        const trimmed = nameInput.trim();
-        if (!trimmed || !household) return;
-        if (trimmed === household.name) { router.back(); return; }
+        const validatedName = validateHouseholdName(nameInput);
+
+        if (validatedName.value !== nameInput) {
+            setNameInput(validatedName.value);
+        }
+        if (validatedName.error) {
+            setShowNameError(true);
+            setAlert({ visible: true, title: 'Failed to save', message: validatedName.error });
+            return;
+        }
+        setShowNameError(false);
+
+        if (!household) return;
+        if (validatedName.value === household.name) { router.back(); return; }
         const token = await AsyncStorage.getItem('token');
         if (!token) return;
         setSavingName(true);
         try {
-            const updated = await householdApi.renameHousehold(household.id, trimmed, token);
+            const updated = await householdApi.renameHousehold(household.id, validatedName.value, token);
             setHousehold(updated);
             if (focusedHousehold) {
-                const next = { ...focusedHousehold, name: trimmed };
+                const next = { ...focusedHousehold, name: validatedName.value };
                 setFocusedHousehold(next);
                 setAllHouseholds(allHouseholds.map(h => h.id === household.id ? next : h));
             }
@@ -101,7 +117,7 @@ export default function HouseholdSettingsScreen() {
                 <TouchableOpacity
                     style={styles.saveBtn}
                     onPress={handleSaveName}
-                    disabled={savingName || !nameInput.trim()}
+                    disabled={savingName}
                     activeOpacity={0.8}
                 >
                     {savingName
@@ -120,15 +136,19 @@ export default function HouseholdSettingsScreen() {
                 <View style={styles.section}>
                     <Text style={styles.sectionLabel}>Household Name</Text>
                     <TextInput
-                        style={styles.nameInput}
+                        style={[styles.nameInput, nameError ? styles.nameInputError : null]}
                         value={nameInput}
                         onChangeText={setNameInput}
-                        placeholder="Enter household name"
+                        placeholder={isNameFocused ? '' : 'Enter household name'}
                         placeholderTextColor={Colors.tabIconDefault}
                         returnKeyType="done"
                         onSubmitEditing={handleSaveName}
+                        onFocus={() => setIsNameFocused(true)}
+                        onBlur={() => setIsNameFocused(false)}
                         autoCorrect={false}
+                        maxLength={INPUT_LIMITS.householdNameMax}
                     />
+                    {nameError && <Text style={styles.fieldError}>{nameError}</Text>}
                 </View>
 
                 {/* Members section */}
@@ -260,6 +280,15 @@ const styles = StyleSheet.create({
         color: Colors.text,
         borderWidth: 1.5,
         borderColor: Colors.icon,
+    },
+    nameInputError: {
+        borderColor: Colors.error,
+    },
+    fieldError: {
+        marginTop: -6,
+        marginLeft: 4,
+        fontSize: 12,
+        color: Colors.error,
     },
     memberCard: {
         flexDirection: 'row',
