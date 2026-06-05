@@ -2,29 +2,42 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Colors, Fonts } from '../../src/constants/theme';
+import { Colors } from '../../src/constants/theme';
 import { AuthStyles } from '../../src/styles/AuthStyles';
 import AlertModal from '../../src/components/AlertModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../../src/api/auth';
 import { useAuth } from '../../src/context/AuthContext';
+import { INPUT_LIMITS, validatePersonName } from '../../src/utils/validation';
 
 export default function PersonalizeScreen() {
     const router = useRouter();
     const { setAuthState } = useAuth();
     const [name, setName] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
+    const [isNameFocused, setIsNameFocused] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
+    const nameError = showErrors ? validatePersonName(name).error : undefined;
+
     const handleContinue = async () => {
-        if (!name.trim()) {
+        const validatedName = validatePersonName(name);
+
+        if (validatedName.value !== name) {
+            setName(validatedName.value);
+        }
+
+        if (validatedName.error) {
+            setShowErrors(true);
             setAlert({
                 visible: true,
-                title: 'Name Required',
-                message: 'Please enter your name to personalize your account profile.',
+                title: validatedName.value ? 'Invalid Name' : 'Name Required',
+                message: validatedName.error,
             });
             return;
         }
+        setShowErrors(false);
 
         const token = await AsyncStorage.getItem('token');
         if (!token) {
@@ -36,10 +49,10 @@ export default function PersonalizeScreen() {
         try {
             const stored = await AsyncStorage.getItem('user');
             const existingPhone = stored ? (JSON.parse(stored).phone ?? '') : '';
-            await api.updateAccount(name.trim(), existingPhone, token);
+            await api.updateAccount(validatedName.value, existingPhone, token);
             if (stored) {
                 const u = JSON.parse(stored);
-                await AsyncStorage.setItem('user', JSON.stringify({ ...u, name: name.trim() }));
+                await AsyncStorage.setItem('user', JSON.stringify({ ...u, name: validatedName.value }));
             }
             setAuthState({ hasName: true });
             router.replace('/(onboarding)/preferences');
@@ -74,14 +87,18 @@ export default function PersonalizeScreen() {
                 <View style={AuthStyles.inputGroup}>
                     <Text style={AuthStyles.label}>Name</Text>
                     <TextInput
-                        style={styles.input}
-                        placeholder="Enter your name"
+                        style={[styles.input, nameError ? { borderColor: Colors.error } : null]}
+                        placeholder={isNameFocused ? '' : 'Enter your name'}
                         placeholderTextColor={Colors.tabIconDefault}
                         value={name}
                         onChangeText={setName}
+                        onFocus={() => setIsNameFocused(true)}
+                        onBlur={() => setIsNameFocused(false)}
                         autoCapitalize="words"
                         autoCorrect={false}
+                        maxLength={INPUT_LIMITS.nameMax}
                     />
+                    {nameError && <Text style={AuthStyles.fieldError}>{nameError}</Text>}
                 </View>
             </View>
 

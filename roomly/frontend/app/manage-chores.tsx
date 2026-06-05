@@ -3,6 +3,7 @@ import {
     View, Text, ScrollView, StyleSheet, ActivityIndicator,
     TouchableOpacity, Modal, TextInput, Image,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -12,6 +13,7 @@ import { choreApi, Chore } from '../src/api/chore';
 import { useHousehold } from '../src/context/HouseholdContext';
 import AlertModal from '../src/components/AlertModal';
 import { CHORE_ICON_LIST, DEFAULT_CHORE_ICON, getChoreImage } from '../src/constants/choreIcons';
+import { INPUT_LIMITS, validateChoreDescription, validateChoreName } from '../src/utils/validation';
 
 function getCurrentWeek(): string {
     const now = new Date();
@@ -26,6 +28,7 @@ function getCurrentWeek(): string {
 
 export default function ManageChoresScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { focusedHousehold } = useHousehold();
     const [chores, setChores] = useState<Chore[]>([]);
     const [loading, setLoading] = useState(true);
@@ -42,7 +45,12 @@ export default function ManageChoresScreen() {
     }>({ visible: false, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editId: null });
     const [savingChore, setSavingChore] = useState(false);
     const [deletingChore, setDeletingChore] = useState(false);
+    const [showModalErrors, setShowModalErrors] = useState(false);
+    const [focusedField, setFocusedField] = useState<'choreName' | 'choreDescription' | null>(null);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
+
+    const choreNameError = showModalErrors ? validateChoreName(choreModal.name).error : undefined;
+    const choreDescriptionError = showModalErrors ? validateChoreDescription(choreModal.description).error : undefined;
 
     useEffect(() => {
         const load = async () => {
@@ -58,17 +66,44 @@ export default function ManageChoresScreen() {
         load();
     }, [focusedHousehold]);
 
-    const openAddChore = () =>
+    const openAddChore = () => {
+        setShowModalErrors(false);
+        setFocusedField(null);
         setChoreModal({ visible: true, name: '', description: '', difficulty: 2, frequency: 'WEEKLY', timesPerPeriod: 1, icon: DEFAULT_CHORE_ICON, editId: null });
+    };
 
-    const openEditChore = (chore: Chore) =>
+    const openEditChore = (chore: Chore) => {
+        setShowModalErrors(false);
+        setFocusedField(null);
         setChoreModal({ visible: true, name: chore.name, description: chore.description ?? '', difficulty: chore.difficulty, frequency: chore.frequency || 'WEEKLY', timesPerPeriod: chore.times_per_period || 1, icon: chore.icon || DEFAULT_CHORE_ICON, editId: chore.id });
+    };
+
+    const closeChoreModal = () => {
+        setShowModalErrors(false);
+        setFocusedField(null);
+        setChoreModal(m => ({ ...m, visible: false }));
+    };
 
     const handleSaveChore = async () => {
-        if (!choreModal.name.trim()) {
-            setAlert({ visible: true, title: 'Name Required', message: 'Please enter a chore name.' });
+        const validatedName = validateChoreName(choreModal.name);
+        const validatedDescription = validateChoreDescription(choreModal.description);
+
+        if (validatedName.value !== choreModal.name || validatedDescription.value !== choreModal.description) {
+            setChoreModal(m => ({
+                ...m,
+                name: validatedName.value,
+                description: validatedDescription.value,
+            }));
+        }
+
+        const validationError = validatedName.error ?? validatedDescription.error;
+        if (validationError) {
+            setShowModalErrors(true);
+            setAlert({ visible: true, title: 'Invalid Chore', message: validationError });
             return;
         }
+        setShowModalErrors(false);
+
         const token = await AsyncStorage.getItem('token');
         if (!token || !focusedHousehold) return;
 
@@ -76,17 +111,17 @@ export default function ManageChoresScreen() {
         try {
             if (choreModal.editId === null) {
                 const created = await choreApi.createChore(
-                    focusedHousehold.id, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod, choreModal.icon
+                    focusedHousehold.id, validatedName.value, choreModal.difficulty, token, validatedDescription.value, choreModal.frequency, choreModal.timesPerPeriod, choreModal.icon
                 );
                 setChores(prev => [...prev, created]);
                 choreApi.generateSchedule(focusedHousehold.id, getCurrentWeek(), token).catch(() => {});
             } else {
                 const updated = await choreApi.updateChore(
-                    focusedHousehold.id, choreModal.editId, choreModal.name.trim(), choreModal.difficulty, token, choreModal.description.trim(), choreModal.frequency, choreModal.timesPerPeriod, choreModal.icon
+                    focusedHousehold.id, choreModal.editId, validatedName.value, choreModal.difficulty, token, validatedDescription.value, choreModal.frequency, choreModal.timesPerPeriod, choreModal.icon
                 );
                 setChores(prev => prev.map(c => c.id === choreModal.editId ? updated : c));
             }
-            setChoreModal(m => ({ ...m, visible: false }));
+            closeChoreModal();
         } catch (err: any) {
             setAlert({ visible: true, title: 'Error', message: err.message });
         } finally {
@@ -115,7 +150,7 @@ export default function ManageChoresScreen() {
     return (
         <View style={{ flex: 1, backgroundColor: Colors.background_light }}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn} activeOpacity={0.7}>
                     <Ionicons name="chevron-back" size={28} color={Colors.tint_dark} />
                 </TouchableOpacity>
@@ -183,12 +218,12 @@ export default function ManageChoresScreen() {
                 transparent
                 animationType="fade"
                 statusBarTranslucent
-                onRequestClose={() => setChoreModal(m => ({ ...m, visible: false }))}
+                onRequestClose={closeChoreModal}
             >
                 <TouchableOpacity
                     style={styles.modalOverlay}
                     activeOpacity={1}
-                    onPress={() => setChoreModal(m => ({ ...m, visible: false }))}
+                    onPress={closeChoreModal}
                 >
                     <TouchableOpacity style={styles.modalCard} activeOpacity={1}>
                         <Text style={styles.modalTitle}>
@@ -197,26 +232,45 @@ export default function ManageChoresScreen() {
 
                         <Text style={styles.modalLabel}>Name</Text>
                         <TextInput
-                            style={[AuthStyles.input, styles.modalInput, { marginBottom: 16 }]}
-                            placeholder="Chore name..."
+                            style={[
+                                AuthStyles.input,
+                                styles.modalInput,
+                                choreNameError ? styles.modalInputError : null,
+                                { marginBottom: choreNameError ? 4 : 16 },
+                            ]}
+                            placeholder={focusedField === 'choreName' ? '' : 'Chore name...'}
+                            placeholderTextColor={Colors.tabIconDefault}
                             value={choreModal.name}
                             onChangeText={v => setChoreModal(m => ({ ...m, name: v }))}
+                            onFocus={() => setFocusedField('choreName')}
+                            onBlur={() => setFocusedField(null)}
                             autoFocus
-                            maxLength={50}
+                            maxLength={INPUT_LIMITS.choreNameMax}
                         />
+                        {choreNameError && <Text style={styles.modalError}>{choreNameError}</Text>}
 
                         <Text style={styles.modalLabel}>
                             Description <Text style={styles.modalLabelOptional}>(optional)</Text>
                         </Text>
                         <TextInput
-                            style={[AuthStyles.input, styles.modalInput, styles.descInput, { marginBottom: 20 }]}
-                            placeholder="Add a note..."
+                            style={[
+                                AuthStyles.input,
+                                styles.modalInput,
+                                styles.descInput,
+                                choreDescriptionError ? styles.modalInputError : null,
+                                { marginBottom: choreDescriptionError ? 4 : 20 },
+                            ]}
+                            placeholder={focusedField === 'choreDescription' ? '' : 'Add a note...'}
+                            placeholderTextColor={Colors.tabIconDefault}
                             value={choreModal.description}
                             onChangeText={v => setChoreModal(m => ({ ...m, description: v }))}
+                            onFocus={() => setFocusedField('choreDescription')}
+                            onBlur={() => setFocusedField(null)}
                             multiline
                             numberOfLines={2}
-                            maxLength={200}
+                            maxLength={INPUT_LIMITS.choreDescriptionMax}
                         />
+                        {choreDescriptionError && <Text style={styles.modalError}>{choreDescriptionError}</Text>}
 
                         <Text style={styles.modalLabel}>Icon</Text>
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
@@ -333,7 +387,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 12,
-        paddingTop: 56,
         paddingBottom: 12,
         backgroundColor: Colors.background_light,
         borderBottomWidth: StyleSheet.hairlineWidth,
@@ -409,6 +462,16 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: 4,
         elevation: 2,
+    },
+    modalInputError: {
+        borderWidth: 1.5,
+        borderColor: Colors.error,
+    },
+    modalError: {
+        marginLeft: 4,
+        marginBottom: 12,
+        fontSize: 12,
+        color: Colors.error,
     },
     modalTitle: {
         fontFamily: Fonts.sifonn,

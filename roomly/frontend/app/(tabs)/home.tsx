@@ -289,7 +289,7 @@ export default function HomeScreen() {
             {/* Today's Tasks card */}
             <View style={styles.card}>
                 <View style={styles.cardHeader}>
-                    <Text style={styles.cardTitle}>Today's Tasks</Text>
+                    <Text style={styles.cardTitle}>Today&apos;s Tasks</Text>
                     {!loading && total > 0 && (
                         <Text style={[styles.cardCount, allDone && styles.cardCountDone]}>
                             {done}/{total} done

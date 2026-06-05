@@ -220,7 +220,7 @@ export default function TasksScreen() {
                             const chore = choreMap.get(a.chore_id);
                             return chore ? { name: chore.name, completed: a.completed, day: a.day ?? '' } : null;
                         })
-                        .filter((t): t is { name: string; completed: boolean } => t !== null)
+                        .filter((t): t is { name: string; completed: boolean; day: string } => t !== null)
                         .sort((a, b) => Number(a.completed) - Number(b.completed)),
                 })),
             );
@@ -479,7 +479,11 @@ export default function TasksScreen() {
                                 const collapsedMTasks = isExpanded ? mTasks : mTasks.filter(t => collapsedDaySet.has(t.day));
                                 const toggleExpand = () => setExpandedMembers(prev => {
                                     const next = new Set(prev);
-                                    next.has(member.id) ? next.delete(member.id) : next.add(member.id);
+                                    if (next.has(member.id)) {
+                                        next.delete(member.id);
+                                    } else {
+                                        next.add(member.id);
+                                    }
                                     return next;
                                 });
                                 return (

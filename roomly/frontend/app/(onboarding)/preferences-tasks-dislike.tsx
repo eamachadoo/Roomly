@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import {
     View, Text, TouchableOpacity, StyleSheet,
-    ScrollView, ActivityIndicator,
+    ScrollView, ActivityIndicator, Image,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts } from '../../src/constants/theme';
 import { AuthStyles } from '../../src/styles/AuthStyles';
@@ -14,6 +15,7 @@ import StepDots from '../../src/components/StepDots';
 
 export default function PreferencesTasksDislikeScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const [likedTasks, setLikedTasks] = useState<Set<string>>(new Set());
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [isLoading, setIsLoading] = useState(false);
@@ -59,7 +61,7 @@ export default function PreferencesTasksDislikeScreen() {
 
     return (
         <View style={styles.container}>
-            <View style={styles.topSection}>
+            <View style={[styles.topSection, { paddingTop: insets.top + 10 }]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
                     <Ionicons name="chevron-back" size={25} color={Colors.background_light} />
                 </TouchableOpacity>
@@ -92,10 +94,13 @@ export default function PreferencesTasksDislikeScreen() {
                                             {isSelected && <Ionicons name="checkmark" size={14} color={Colors.background_light} />}
                                         </View>
                                         <View style={[styles.choreIconBg, isSelected && styles.choreIconBgSelected]}>
-                                            <Ionicons
-                                                name={chore.icon as any}
-                                                size={18}
-                                                color={isSelected ? Colors.background_light : Colors.tint_dark}
+                                            <Image
+                                                source={chore.image}
+                                                style={[
+                                                    styles.choreIcon,
+                                                    { tintColor: isSelected ? Colors.background_light : Colors.tint_dark },
+                                                ]}
+                                                resizeMode="contain"
                                             />
                                         </View>
                                         <Text style={[styles.choreName, isSelected && styles.choreNameSelected]} numberOfLines={1}>
@@ -144,7 +149,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: Colors.tint_dark,
         padding: 10,
-        paddingTop: 30,
     },
     backButton: {
         position: 'absolute',
@@ -236,6 +240,10 @@ const styles = StyleSheet.create({
     },
     choreIconBgSelected: {
         backgroundColor: Colors.tint_dark,
+    },
+    choreIcon: {
+        width: 18,
+        height: 18,
     },
     choreName: {
         fontSize: 14,

@@ -45,19 +45,15 @@ function RootLayoutInner() {
     const checkUserStatus = async () => {
       try {
         const token = await AsyncStorage.getItem('token');
-        console.log('[AUTH] token in storage:', token ? 'present' : 'null');
 
         if (!token) {
-          console.log('[AUTH] no token -> unauthenticated');
           return;
         }
 
         const me = await api.verifyToken(token);
-        console.log('[AUTH] token valid, user:', me);
         const userHasName = !!me.name?.trim();
 
         const householdId = await AsyncStorage.getItem('focused_household_id');
-        console.log('[AUTH] focused_household_id in storage:', householdId);
 
         const prefsDone = (await AsyncStorage.getItem('preferences_done')) === 'true';
 
@@ -66,16 +62,13 @@ function RootLayoutInner() {
             householdApi.getHousehold(Number(householdId), token),
             householdApi.getUserHouseholds(token),
           ]);
-          console.log('[AUTH] household restored:', household.name);
           setFocusedHousehold(household);
           setAllHouseholds(allHouseholds);
           setAuthState({ isAuthenticated: true, hasName: userHasName, hasPreferences: true, hasHousehold: true });
         } else {
-          console.log('[AUTH] no household -> onboarding');
           setAuthState({ isAuthenticated: true, hasName: userHasName, hasPreferences: prefsDone, hasHousehold: false });
         }
-      } catch (e) {
-        console.log('[AUTH] check failed:', e);
+      } catch {
         await AsyncStorage.removeItem('token');
         await AsyncStorage.removeItem('user');
         await AsyncStorage.removeItem('focused_household_id');

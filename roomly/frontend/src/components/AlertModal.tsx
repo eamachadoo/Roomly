@@ -3,6 +3,7 @@ import React from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, Image, ImageSourcePropType } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface AlertModalProps {
     visible: boolean;
@@ -19,6 +20,8 @@ interface AlertModalProps {
 }
 
 export default function AlertModal({ visible, title, message, onClose, onConfirm, confirmLabel = 'Confirm', confirmDanger = false, logo, confirmLogo, confirmColor, closeX = false }: AlertModalProps) {
+    const displayMessage = getFriendlyErrorMessage(message);
+
     return (
         <Modal
             transparent
@@ -36,7 +39,7 @@ export default function AlertModal({ visible, title, message, onClose, onConfirm
                     )}
                     {logo && <Image source={logo} style={styles.logo} resizeMode="contain" />}
                     <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.message}>{message}</Text>
+                    <Text style={styles.message}>{displayMessage}</Text>
                     {onConfirm ? (
                         closeX ? (
                             <TouchableOpacity

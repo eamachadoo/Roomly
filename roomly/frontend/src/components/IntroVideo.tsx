@@ -7,8 +7,19 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const source = require('../../assets/videos/intro.mp4');
 
+type VideoTrackWithSize = {
+    width?: number;
+    height?: number;
+};
+
 function calcHeight(trackWidth: number, trackHeight: number) {
     return (trackHeight / trackWidth) * SCREEN_WIDTH;
+}
+
+function getTrackHeight(track: unknown): number | null {
+    const sizedTrack = track as VideoTrackWithSize | null;
+    if (!sizedTrack?.width || !sizedTrack.height) return null;
+    return calcHeight(sizedTrack.width, sizedTrack.height);
 }
 
 export default function IntroVideo({ onFinish }: { onFinish: () => void }) {
@@ -22,14 +33,15 @@ export default function IntroVideo({ onFinish }: { onFinish: () => void }) {
     });
 
     useEffect(() => {
-        const existing = player.videoTrack;
-        if (existing && existing.width > 0) {
-            setVideoHeight(calcHeight(existing.width, existing.height));
+        const existingHeight = getTrackHeight(player.videoTrack);
+        if (existingHeight) {
+            setVideoHeight(existingHeight);
         }
 
         const trackSub = player.addListener('videoTrackChange', ({ videoTrack }) => {
-            if (videoTrack && videoTrack.width > 0) {
-                setVideoHeight(calcHeight(videoTrack.width, videoTrack.height));
+            const nextHeight = getTrackHeight(videoTrack);
+            if (nextHeight) {
+                setVideoHeight(nextHeight);
             }
         });
         const timeSub = player.addListener('timeUpdate', ({ currentTime }) => {
