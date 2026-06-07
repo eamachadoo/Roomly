@@ -11,6 +11,7 @@ import { householdApi } from '../../src/api/household';
 import { choreApi } from '../../src/api/chore';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import { useAuth } from '../../src/context/AuthContext';
+import { INPUT_LIMITS, validateHouseholdCode } from '../../src/utils/validation';
 
 function getToday(): string {
     const now = new Date();
@@ -34,18 +35,30 @@ export default function JoinHousehold() {
     const { setAuthState } = useAuth();
     const [code, setCode] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
+    const [isCodeFocused, setIsCodeFocused] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
+    const codeError = showErrors ? validateHouseholdCode(code).error : undefined;
+
     const handleRequestJoin = async () => {
-        if (!code.trim()) {
-            setAlert({ visible: true, title: 'Failed to Join', message: 'Please enter the household code' });
+        const validatedCode = validateHouseholdCode(code);
+
+        if (validatedCode.value !== code) {
+            setCode(validatedCode.value);
+        }
+        if (validatedCode.error) {
+            setShowErrors(true);
+            setAlert({ visible: true, title: 'Failed to Join', message: validatedCode.error });
             return;
         }
+        setShowErrors(false);
+
         setIsLoading(true);
         try {
             const token = await AsyncStorage.getItem('token');
             if (!token) throw new Error('Not authenticated');
-            const { household } = await householdApi.joinByCode(code.trim().toUpperCase(), token);
+            const { household } = await householdApi.joinByCode(validatedCode.value, token);
             await AsyncStorage.setItem('focused_household_id', String(household.id));
             await AsyncStorage.setItem(`household_access_date_${household.id}`, getToday());
             setFocusedHousehold(household);
@@ -72,14 +85,17 @@ export default function JoinHousehold() {
                 <View style={AuthStyles.inputGroup}>
                     <Text style={AuthStyles.label}>Household Code</Text>
                     <TextInput
-                        style={AuthStyles.input}
-                        placeholder="Enter code..."
+                        style={[AuthStyles.input, codeError ? { borderColor: Colors.error } : null]}
+                        placeholder={isCodeFocused ? '' : 'Enter code...'}
                         value={code}
                         onChangeText={setCode}
+                        onFocus={() => setIsCodeFocused(true)}
+                        onBlur={() => setIsCodeFocused(false)}
                         autoCapitalize="characters"
                         autoCorrect={false}
-                        maxLength={20}
+                        maxLength={INPUT_LIMITS.householdCodeMax}
                     />
+                    {codeError && <Text style={AuthStyles.fieldError}>{codeError}</Text>}
                 </View>
 
                 <View style={AuthStyles.blankSeperator} />

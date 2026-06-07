@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
     View, Text, TouchableOpacity, StyleSheet,
-    ScrollView, ActivityIndicator,
+    ScrollView, ActivityIndicator, Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -94,10 +94,13 @@ export default function PreferencesTasksDislikeScreen() {
                                             {isSelected && <Ionicons name="checkmark" size={14} color={Colors.background_light} />}
                                         </View>
                                         <View style={[styles.choreIconBg, isSelected && styles.choreIconBgSelected]}>
-                                            <Ionicons
-                                                name={chore.icon as any}
-                                                size={18}
-                                                color={isSelected ? Colors.background_light : Colors.tint_dark}
+                                            <Image
+                                                source={chore.image}
+                                                style={[
+                                                    styles.choreIcon,
+                                                    { tintColor: isSelected ? Colors.background_light : Colors.tint_dark },
+                                                ]}
+                                                resizeMode="contain"
                                             />
                                         </View>
                                         <Text style={[styles.choreName, isSelected && styles.choreNameSelected]} numberOfLines={1}>
@@ -237,6 +240,10 @@ const styles = StyleSheet.create({
     },
     choreIconBgSelected: {
         backgroundColor: Colors.tint_dark,
+    },
+    choreIcon: {
+        width: 18,
+        height: 18,
     },
     choreName: {
         fontSize: 14,

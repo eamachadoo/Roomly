@@ -1,6 +1,7 @@
 import React, { PropsWithChildren } from 'react';
 import {
     Keyboard,
+    Platform,
     StyleProp,
     StyleSheet,
     TouchableWithoutFeedback,
@@ -13,6 +14,14 @@ type KeyboardDismissViewProps = PropsWithChildren<{
 }>;
 
 export default function KeyboardDismissView({ children, style }: KeyboardDismissViewProps) {
+    if (Platform.OS === 'web') {
+        return (
+            <View style={[styles.container, style]}>
+                {children}
+            </View>
+        );
+    }
+
     return (
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View style={[styles.container, style]}>

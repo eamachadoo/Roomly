@@ -206,7 +206,11 @@ export default function NotificationsScreen() {
         if (selecting) {
             setSelected(prev => {
                 const next = new Set(prev);
-                next.has(id) ? next.delete(id) : next.add(id);
+                if (next.has(id)) {
+                    next.delete(id);
+                } else {
+                    next.add(id);
+                }
                 return next;
             });
             return;
@@ -315,7 +319,7 @@ export default function NotificationsScreen() {
                 <View style={styles.centered}>
                     <Ionicons name="notifications-off-outline" size={48} color={Colors.background_dark} />
                     <Text style={styles.emptyTitle}>No notifications</Text>
-                    <Text style={styles.emptyBody}>You're all caught up!</Text>
+                    <Text style={styles.emptyBody}>You&apos;re all caught up!</Text>
                 </View>
             ) : (
                 <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>

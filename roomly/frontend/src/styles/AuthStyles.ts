@@ -33,6 +33,12 @@ export const AuthStyles = StyleSheet.create({
         marginLeft: 10,
         marginBottom: 3, 
     },
+    fieldError: {
+        marginTop: 4,
+        marginLeft: 10,
+        fontSize: 12,
+        color: Colors.error,
+    },
     title: {
         fontSize: 25,
         color: Colors.tint_dark,
@@ -66,16 +72,6 @@ export const AuthStyles = StyleSheet.create({
     },
     eyeIcon: {
         paddingHorizontal: 15,
-    },
-    forgotPasswordContainer: {
-        width: '100%',
-        alignItems: 'flex-end',
-    },
-    forgotPasswordText: {
-        fontSize: 12,
-        color: Colors.tint,
-        textDecorationLine: 'underline',
-        fontWeight: '400',
     },
     loginButton: {
         width: '100%',
