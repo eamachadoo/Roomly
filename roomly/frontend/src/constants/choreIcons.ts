@@ -16,6 +16,11 @@ export const CHORE_ICON_LIST: { name: string; image: ImageSourcePropType }[] = [
     { name: 'household_icon',  image: require('../../assets/images/household_icon.png') },
     { name: 'eletricity_icon', image: require('../../assets/images/eletricity_icon.png') },
     { name: 'pharmacy_icon',   image: require('../../assets/images/pharmacy_icon.png') },
+    { name: 'dust_icon',       image: require('../../assets/images/dust_icon.png') },
+    { name: 'hammer_icon',     image: require('../../assets/images/hammer_icon.png') },
+    { name: 'mop_icon',        image: require('../../assets/images/mop_icon.png') },
+    { name: 'vaccum_icon',     image: require('../../assets/images/vaccum_icon.png') },
+    { name: 'tasktbd_icon',    image: require('../../assets/images/tasktbd_icon.png') },
 ];
 
 export const DEFAULT_CHORE_ICON = 'cleaning_icon';
