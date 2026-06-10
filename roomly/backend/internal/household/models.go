@@ -11,7 +11,7 @@ type User struct {
 	Email      string         `gorm:"uniqueIndex;not null" json:"email"`
 	Password   string         `gorm:"not null" json:"-"`
 	Name       string         `gorm:"not null" json:"name"`
-	Phone      string         `json:"phone"`
+	Phone      string         `gorm:"not null;index" json:"phone"`
 	Households []Household    `gorm:"many2many:household_users;" json:"-"`
 	CreatedAt  time.Time      `json:"created_at"`
 	UpdatedAt  time.Time      `json:"updated_at"`

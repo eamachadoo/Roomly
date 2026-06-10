@@ -33,7 +33,10 @@ export function getFriendlyErrorMessage(error: unknown, fallback = DEFAULT_ERROR
   if (includesAny(normalized, ['invalid email/phone or password', 'invalid credentials'])) {
     return 'Email/phone or password is incorrect.';
   }
-  if (includesAny(normalized, ['email already exists', 'already exists'])) {
+  if (includesAny(normalized, ['phone number already exists', 'phone already exists'])) {
+    return 'An account with this phone number already exists.';
+  }
+  if (includesAny(normalized, ['email already exists'])) {
     return 'An account with this email already exists.';
   }
   if (includesAny(normalized, ['invalid or expired invite code', 'invalid or expired code'])) {

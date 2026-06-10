@@ -10,13 +10,29 @@ import { api } from '../../src/api/auth';
 import { householdApi } from '../../src/api/household';
 import { useAuth } from '../../src/context/AuthContext';
 import { useHousehold } from '../../src/context/HouseholdContext';
-import { INPUT_LIMITS, validateLoginIdentifier, validatePassword } from '../../src/utils/validation';
+import {
+    INPUT_LIMITS,
+    validateEmail,
+    validateLoginIdentifier,
+    validatePassword,
+    validatePhone,
+} from '../../src/utils/validation';
+import CountryPhoneInput from '../../src/components/CountryPhoneInput';
+import {
+    buildInternationalPhone,
+    PORTUGAL_CALLING_CODE,
+} from '../../src/constants/countryCallingCodes';
+
+type LoginMode = 'email' | 'phone';
 
 export default function LoginScreen() {
     const router = useRouter();
     const { setAuthState } = useAuth();
     const { setFocusedHousehold, setAllHouseholds } = useHousehold();
-    const [identifier, setIdentifier] = useState('');
+    const [loginMode, setLoginMode] = useState<LoginMode>('email');
+    const [email, setEmail] = useState('');
+    const [phone, setPhone] = useState('');
+    const [selectedCountry, setSelectedCountry] = useState(PORTUGAL_CALLING_CODE);
     const [password, setPassword] = useState('');
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -28,12 +44,21 @@ export default function LoginScreen() {
     const [isRecoveryFocused, setIsRecoveryFocused] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: '', message: '' });
 
-    const identifierError = showErrors ? validateLoginIdentifier(identifier).error : undefined;
+    const identifierError = showErrors
+        ? loginMode === 'email'
+            ? validateEmail(email).error
+            : validatePhone(phone).error
+        : undefined;
     const passwordError = showErrors ? validatePassword(password) : undefined;
     const recoveryIdentifierError = showRecoveryErrors ? validateLoginIdentifier(recoveryIdentifier).error : undefined;
 
     const openRecoveryModal = () => {
-        setRecoveryIdentifier(identifier);
+        const currentIdentifier = loginMode === 'email'
+            ? email
+            : phone.trim()
+                ? buildInternationalPhone(selectedCountry, validatePhone(phone).value)
+                : '';
+        setRecoveryIdentifier(currentIdentifier);
         setShowRecoveryErrors(false);
         setIsRecoveryFocused(false);
         setIsRecoveryOpen(true);
@@ -65,11 +90,20 @@ export default function LoginScreen() {
     };
 
     const handleLogin = async () => {
-        const validatedIdentifier = validateLoginIdentifier(identifier);
+        const validatedNationalPhone = validatePhone(phone);
+        const internationalPhone = buildInternationalPhone(selectedCountry, validatedNationalPhone.value);
+        const validatedIdentifier = loginMode === 'email'
+            ? validateEmail(email)
+            : validatedNationalPhone.error
+                ? validatedNationalPhone
+                : validatePhone(internationalPhone);
         const validatedPasswordError = validatePassword(password);
 
-        if (validatedIdentifier.value !== identifier) {
-            setIdentifier(validatedIdentifier.value);
+        if (loginMode === 'email' && validatedIdentifier.value !== email) {
+            setEmail(validatedIdentifier.value);
+        }
+        if (loginMode === 'phone' && validatedNationalPhone.value !== phone) {
+            setPhone(validatedNationalPhone.value);
         }
 
         if (validatedIdentifier.error || validatedPasswordError) {
@@ -84,7 +118,10 @@ export default function LoginScreen() {
         setShowErrors(false);
         setIsLoading(true);
         try {
-            const data = await api.login(validatedIdentifier.value, password);
+            const loginIdentifier = loginMode === 'email'
+                ? validatedIdentifier.value
+                : validatedIdentifier.value;
+            const data = await api.login(loginIdentifier, password);
             const token = data.token!;
             await AsyncStorage.setItem('token', token);
             await AsyncStorage.setItem('user', JSON.stringify(data.user));
@@ -138,18 +175,74 @@ export default function LoginScreen() {
             {/* --- Input + actions card --- */}
             <View style={styles.inputCard}>
                 <View style={AuthStyles.inputGroup}>
-                    <Text style={AuthStyles.label}>Email or Phone Number</Text>
-                    <TextInput
-                        style={[styles.input, identifierError ? { borderColor: Colors.error } : null]}
-                        value={identifier}
-                        onChangeText={setIdentifier}
-                        onFocus={() => setFocusedField('identifier')}
-                        onBlur={() => setFocusedField(null)}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        keyboardType="default"
-                        maxLength={INPUT_LIMITS.emailMax}
-                    />
+                    <View style={styles.loginModeSelector}>
+                        <TouchableOpacity
+                            style={[styles.loginModeOption, loginMode === 'email' && styles.loginModeOptionActive]}
+                            onPress={() => {
+                                setLoginMode('email');
+                                setShowErrors(false);
+                                setFocusedField(null);
+                            }}
+                            activeOpacity={0.8}
+                        >
+                            <Ionicons
+                                name="mail-outline"
+                                size={16}
+                                color={loginMode === 'email' ? Colors.background_light : Colors.tabIconDefault}
+                            />
+                            <Text style={[styles.loginModeText, loginMode === 'email' && styles.loginModeTextActive]}>
+                                Email
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.loginModeOption, loginMode === 'phone' && styles.loginModeOptionActive]}
+                            onPress={() => {
+                                setLoginMode('phone');
+                                setShowErrors(false);
+                                setFocusedField(null);
+                            }}
+                            activeOpacity={0.8}
+                        >
+                            <Ionicons
+                                name="call-outline"
+                                size={16}
+                                color={loginMode === 'phone' ? Colors.background_light : Colors.tabIconDefault}
+                            />
+                            <Text style={[styles.loginModeText, loginMode === 'phone' && styles.loginModeTextActive]}>
+                                Phone
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                    <Text style={AuthStyles.label}>
+                        {loginMode === 'email' ? 'Email' : 'Phone Number'}
+                    </Text>
+                    {loginMode === 'email' ? (
+                        <TextInput
+                            style={[styles.input, identifierError ? { borderColor: Colors.error } : null]}
+                            placeholder={focusedField === 'identifier' ? '' : 'your_email@mail.com'}
+                            placeholderTextColor={Colors.tabIconDefault}
+                            value={email}
+                            onChangeText={setEmail}
+                            onFocus={() => setFocusedField('identifier')}
+                            onBlur={() => setFocusedField(null)}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            keyboardType="email-address"
+                            textContentType="emailAddress"
+                            maxLength={INPUT_LIMITS.emailMax}
+                        />
+                    ) : (
+                        <CountryPhoneInput
+                            value={phone}
+                            onChangeText={setPhone}
+                            selectedCountry={selectedCountry}
+                            onSelectCountry={setSelectedCountry}
+                            hasError={!!identifierError}
+                            placeholder={focusedField === 'identifier' ? '' : 'Phone number'}
+                            onFocus={() => setFocusedField('identifier')}
+                            onBlur={() => setFocusedField(null)}
+                        />
+                    )}
                     {identifierError && <Text style={AuthStyles.fieldError}>{identifierError}</Text>}
                 </View>
                 <View style={AuthStyles.inputGroup}>
@@ -292,6 +385,33 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 3,
         elevation: 1,
+    },
+    loginModeSelector: {
+        flexDirection: 'row',
+        height: 40,
+        padding: 3,
+        marginBottom: 10,
+        borderRadius: 10,
+        backgroundColor: Colors.background_dark,
+    },
+    loginModeOption: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 7,
+        borderRadius: 8,
+    },
+    loginModeOptionActive: {
+        backgroundColor: Colors.tint_dark,
+    },
+    loginModeText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: Colors.tabIconDefault,
+    },
+    loginModeTextActive: {
+        color: Colors.background_light,
     },
     forgotPasswordContainer: {
         width: '100%',

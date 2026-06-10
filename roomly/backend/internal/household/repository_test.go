@@ -42,7 +42,7 @@ func TestCreateUser(t *testing.T) {
 			"test@example.com", // email
 			sqlmock.AnyArg(),   // password (bcrypt hash)
 			"",                 // name
-			"123456789",        // phone
+			"+351123456789",    // normalized phone
 			sqlmock.AnyArg(),   // created_at
 			sqlmock.AnyArg(),   // updated_at
 			sqlmock.AnyArg(),   // deleted_at
@@ -57,8 +57,8 @@ func TestCreateUser(t *testing.T) {
 	if user.Email != "test@example.com" {
 		t.Errorf("expected email to be test@example.com, got %s", user.Email)
 	}
-	if user.Phone != "123456789" {
-		t.Errorf("expected phone to be 123456789, got %s", user.Phone)
+	if user.Phone != "+351123456789" {
+		t.Errorf("expected phone to be +351123456789, got %s", user.Phone)
 	}
 
 	if err := mock.ExpectationsWereMet(); err != nil {

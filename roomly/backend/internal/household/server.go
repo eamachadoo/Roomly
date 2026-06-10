@@ -69,7 +69,20 @@ func convertHousehold(h *Household) *pb.Household {
 }
 
 func (s *Server) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountResponse, error) {
-	user, err := s.repo.CreateUser(req.Email, req.Password, req.Phone)
+	normalizedPhone, err := NormalizePhone(req.Phone)
+	if err != nil {
+		return nil, err
+	}
+
+	existingUsers, err := s.repo.GetUsersByIdentifier(normalizedPhone)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check phone number: %w", err)
+	}
+	if len(existingUsers) > 0 {
+		return nil, fmt.Errorf("phone number already exists")
+	}
+
+	user, err := s.repo.CreateUser(req.Email, req.Password, normalizedPhone)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
@@ -80,13 +93,19 @@ func (s *Server) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest
 }
 
 func (s *Server) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
-	user, err := s.repo.GetUserByIdentifier(req.Email)
-	if err != nil {
+	users, err := s.repo.GetUsersByIdentifier(req.Email)
+	if err != nil || len(users) == 0 {
 		return nil, fmt.Errorf("invalid email/phone or password")
 	}
 
-	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password))
-	if err != nil {
+	var user *User
+	for i := range users {
+		if bcrypt.CompareHashAndPassword([]byte(users[i].Password), []byte(req.Password)) == nil {
+			user = &users[i]
+			break
+		}
+	}
+	if user == nil {
 		return nil, fmt.Errorf("invalid email/phone or password")
 	}
 
@@ -107,8 +126,23 @@ func (s *Server) CustomizeAccount(ctx context.Context, req *pb.CustomizeAccountR
 		return nil, fmt.Errorf("user not found")
 	}
 
+	normalizedPhone, err := NormalizePhone(req.Phone)
+	if err != nil {
+		return nil, err
+	}
+	currentPhone, currentErr := NormalizePhone(user.Phone)
+	if currentErr != nil || normalizedPhone != currentPhone {
+		conflict, err := s.repo.PhoneBelongsToAnotherUser(normalizedPhone, user.ID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to check phone number: %w", err)
+		}
+		if conflict {
+			return nil, fmt.Errorf("phone number already exists")
+		}
+	}
+
 	user.Name = req.Name
-	user.Phone = req.Phone
+	user.Phone = normalizedPhone
 
 	if err := s.repo.UpdateUser(user); err != nil {
 		return nil, fmt.Errorf("failed to update user")

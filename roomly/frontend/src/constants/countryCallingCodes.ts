@@ -214,3 +214,52 @@ export function countryFlag(isoCode: string): string {
       .map(character => 127397 + character.charCodeAt(0)),
   );
 }
+
+export function buildInternationalPhone(
+  country: CountryCallingCode,
+  nationalNumber: string,
+): string {
+  const digits = nationalNumber.replace(/\D/g, '');
+  const dialDigits = country.dialCode.slice(1);
+
+  if (digits.startsWith(`00${dialDigits}`)) {
+    return `+${digits.slice(2)}`;
+  }
+  if (digits.startsWith(dialDigits) && digits.length > dialDigits.length + 4) {
+    return `+${digits}`;
+  }
+  return `${country.dialCode}${digits}`;
+}
+
+export function splitPhoneNumber(value: string): {
+  country: CountryCallingCode;
+  nationalNumber: string;
+} {
+  let compact = value.trim().replace(/[\s().-]/g, '');
+  if (compact.startsWith('00')) {
+    compact = `+${compact.slice(2)}`;
+  }
+
+  if (!compact.startsWith('+')) {
+    return {
+      country: PORTUGAL_CALLING_CODE,
+      nationalNumber: compact.replace(/\D/g, ''),
+    };
+  }
+
+  const country = [...COUNTRY_CALLING_CODES]
+    .sort((a, b) => b.dialCode.length - a.dialCode.length)
+    .find(candidate => compact.startsWith(candidate.dialCode));
+
+  if (!country) {
+    return {
+      country: PORTUGAL_CALLING_CODE,
+      nationalNumber: compact.replace(/\D/g, ''),
+    };
+  }
+
+  return {
+    country,
+    nationalNumber: compact.slice(country.dialCode.length).replace(/\D/g, ''),
+  };
+}

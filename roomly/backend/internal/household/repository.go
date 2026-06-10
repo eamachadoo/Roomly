@@ -2,6 +2,7 @@ package household
 
 import (
 	"log"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/postgres"
@@ -23,7 +24,15 @@ func NewRepository(dsn string) *Repository {
 		log.Fatalf("Failed to auto-migrate database: %v", err)
 	}
 
-	return &Repository{db: db}
+	repo := &Repository{db: db}
+	if err := repo.migrateLegacyPhones(); err != nil {
+		log.Fatalf("Failed to migrate legacy phone numbers: %v", err)
+	}
+	if err := repo.enforcePhoneNotNullIfSafe(); err != nil {
+		log.Fatalf("Failed to update phone column constraints: %v", err)
+	}
+
+	return repo
 }
 
 func NewRepositoryWithDB(db *gorm.DB) *Repository {
@@ -31,15 +40,20 @@ func NewRepositoryWithDB(db *gorm.DB) *Repository {
 }
 
 func (r *Repository) CreateUser(email, password, phone string) (*User, error) {
+	normalizedPhone, err := NormalizePhone(phone)
+	if err != nil {
+		return nil, err
+	}
+
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}
 
 	user := &User{
-		Email:    email,
+		Email:    strings.ToLower(strings.TrimSpace(email)),
 		Password: string(hashedPassword),
-		Phone:     phone,
+		Phone:    normalizedPhone,
 	}
 
 	if err := r.db.Create(user).Error; err != nil {
@@ -64,18 +78,96 @@ func (r *Repository) GetUserByID(id uint) (*User, error) {
 	return &user, nil
 }
 
-// TODO: find better solution
 func (r *Repository) GetUserByIdentifier(identifier string) (*User, error) {
-	var user User
-	err := r.db.Where("email = ? OR phone = ?", identifier, identifier).First(&user).Error
+	users, err := r.GetUsersByIdentifier(identifier)
 	if err != nil {
 		return nil, err
 	}
-	return &user, nil
+	if len(users) == 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return &users[0], nil
+}
+
+func (r *Repository) GetUsersByIdentifier(identifier string) ([]User, error) {
+	identifier = strings.TrimSpace(identifier)
+	var users []User
+
+	if strings.Contains(identifier, "@") {
+		err := r.db.
+			Where("email = ?", strings.ToLower(identifier)).
+			Order("id ASC").
+			Find(&users).Error
+		return users, err
+	}
+
+	candidates, err := PhoneLookupCandidates(identifier)
+	if err != nil {
+		return nil, err
+	}
+	err = r.db.
+		Where("phone IN ?", candidates).
+		Order("id ASC").
+		Find(&users).Error
+	return users, err
 }
 
 func (r *Repository) UpdateUser(user *User) error {
+	normalizedPhone, err := NormalizePhone(user.Phone)
+	if err != nil {
+		return err
+	}
+	user.Email = strings.ToLower(strings.TrimSpace(user.Email))
+	user.Phone = normalizedPhone
 	return r.db.Save(user).Error
+}
+
+func (r *Repository) PhoneBelongsToAnotherUser(phone string, userID uint) (bool, error) {
+	candidates, err := PhoneLookupCandidates(phone)
+	if err != nil {
+		return false, err
+	}
+
+	var count int64
+	err = r.db.Model(&User{}).
+		Where("id <> ? AND phone IN ?", userID, candidates).
+		Count(&count).Error
+	return count > 0, err
+}
+
+func (r *Repository) migrateLegacyPhones() error {
+	var users []User
+	if err := r.db.Select("id", "phone").Where("phone IS NOT NULL AND phone <> ''").Find(&users).Error; err != nil {
+		return err
+	}
+
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		for _, user := range users {
+			normalized, err := NormalizePhone(user.Phone)
+			if err != nil || normalized == user.Phone {
+				continue
+			}
+			if err := tx.Model(&User{}).
+				Where("id = ?", user.ID).
+				UpdateColumn("phone", normalized).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (r *Repository) enforcePhoneNotNullIfSafe() error {
+	var blankCount int64
+	if err := r.db.Model(&User{}).
+		Where("phone IS NULL OR phone = ''").
+		Count(&blankCount).Error; err != nil {
+		return err
+	}
+	if blankCount > 0 {
+		return nil
+	}
+	return r.db.Exec(`ALTER TABLE "users" ALTER COLUMN "phone" SET NOT NULL`).Error
 }
 
 func (r *Repository) CreateHousehold(name, houseType string, ownerID uint, groceries, chores, debts bool) (*Household, error) {
