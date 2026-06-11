@@ -6,6 +6,7 @@ build:
 run:
 	$(MAKE) build
 	$(MAKE) -C backend run
+	@./backend/scripts/seed_demo.sh
 	$(MAKE) -C frontend run
 
 kill:
