@@ -5,21 +5,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Fonts } from '../../src/constants/theme';
-import { financeApi, PairBalance, PairExpenseDetail } from '../../src/api/finance';
+import {
+    ExpenseDetail,
+    financeApi,
+    PairBalance,
+    PairExpenseDetail,
+    RentStatus,
+} from '../../src/api/finance';
 import { householdApi, HouseholdMember } from '../../src/api/household';
 import { api } from '../../src/api/auth';
 import { useHousehold } from '../../src/context/HouseholdContext';
 import AlertModal from '../../src/components/AlertModal';
-
-// ── stubs ─────────────────────────────────────────────────────────────────────
-
-const STUB_RENT = {
-    total: 1200,
-    yourShare: 400,
-    dueDay: 1,
-    isPaid: false,
-    members: 3,
-};
+import { AddExpenseModal, RentAmountModal } from '../../src/components/CostsModals';
 
 const AVATAR_COLORS = ['#3ec7b9', '#008080', '#d2b48c', '#83d593', '#5a4343', '#7c9408'];
 function avatarColor(id: number) { return AVATAR_COLORS[id % AVATAR_COLORS.length]; }
@@ -35,8 +32,20 @@ export default function CostsScreen() {
 
     const [loading, setLoading] = useState(true);
     const [myBalance, setMyBalance] = useState(0);
+    const [myUserId, setMyUserId] = useState<number | null>(null);
+    const [ownerUserId, setOwnerUserId] = useState<number | null>(null);
     const [pairBalances, setPairBalances] = useState<PairBalance[]>([]);
+    const [expenses, setExpenses] = useState<ExpenseDetail[]>([]);
+    const [rent, setRent] = useState<RentStatus | null>(null);
     const [members, setMembers] = useState<HouseholdMember[]>([]);
+    const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+    const [rentModalOpen, setRentModalOpen] = useState(false);
+    const [addingExpense, setAddingExpense] = useState(false);
+    const [payingExpenseId, setPayingExpenseId] = useState<number | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<ExpenseDetail | null>(null);
+    const [deletingExpense, setDeletingExpense] = useState(false);
+    const [savingRent, setSavingRent] = useState(false);
+    const [payingRent, setPayingRent] = useState(false);
     const [settleTarget, setSettleTarget] = useState<PairBalance | null>(null);
     const [settling, setSettling] = useState<number | null>(null);
     const [reminding, setReminding] = useState<number | null>(null);
@@ -101,16 +110,22 @@ export default function CostsScreen() {
         const token = await AsyncStorage.getItem('token');
         if (!token || !focusedHousehold) { setLoading(false); return; }
         try {
-            const [me, balances, pairs, hh] = await Promise.all([
+            const [me, balances, pairs, expenseItems, rentStatus, hh] = await Promise.all([
                 api.verifyToken(token),
                 financeApi.getBalance(focusedHousehold.id, token),
                 financeApi.getPairwiseBalances(focusedHousehold.id, token),
+                financeApi.getExpenses(focusedHousehold.id, token),
+                financeApi.getRentStatus(focusedHousehold.id, token),
                 householdApi.getHousehold(focusedHousehold.id, token),
             ]);
             const myBal = balances.find(b => b.user_id === me.user_id);
+            setMyUserId(me.user_id);
             setMyBalance(myBal?.amount ?? 0);
             setPairBalances(pairs);
+            setExpenses(expenseItems);
+            setRent(rentStatus);
             setMembers(hh.members);
+            setOwnerUserId(hh.owner_user_id);
         } finally {
             setLoading(false);
         }
@@ -124,6 +139,7 @@ export default function CostsScreen() {
         setSettling(pair.other_user_id);
         try {
             await financeApi.settleDebt(focusedHousehold.id, pair.other_user_id, Math.abs(pair.amount), token);
+            setBreakdowns({});
             await load();
         } catch (e: any) {
             setErrorAlert({ visible: true, title: 'Could not settle debt', message: e?.message || 'Please try again.' });
@@ -131,6 +147,94 @@ export default function CostsScreen() {
             setSettling(null);
         }
     }, [focusedHousehold, load]);
+
+    const handleAddExpense = useCallback(async (
+        description: string,
+        amount: number,
+        userIds: number[],
+    ) => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold || myUserId === null) return;
+        setAddingExpense(true);
+        try {
+            await financeApi.logExpense(
+                focusedHousehold.id,
+                myUserId,
+                Math.round(amount * 100) / 100,
+                description,
+                userIds,
+                token,
+            );
+            setExpenseModalOpen(false);
+            setBreakdowns({});
+            await load();
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not add expense', message: e?.message || 'Please try again.' });
+        } finally {
+            setAddingExpense(false);
+        }
+    }, [focusedHousehold, load, myUserId]);
+
+    const handlePayExpense = useCallback(async (expenseId: number) => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setPayingExpenseId(expenseId);
+        try {
+            await financeApi.payExpense(focusedHousehold.id, expenseId, token);
+            setBreakdowns({});
+            await load();
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not pay expense', message: e?.message || 'Please try again.' });
+        } finally {
+            setPayingExpenseId(null);
+        }
+    }, [focusedHousehold, load]);
+
+    const handleDeleteExpense = useCallback(async () => {
+        if (!deleteTarget) return;
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setDeletingExpense(true);
+        try {
+            await financeApi.deleteExpense(focusedHousehold.id, deleteTarget.expense.id, token);
+            setDeleteTarget(null);
+            setBreakdowns({});
+            await load();
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not remove expense', message: e?.message || 'Please try again.' });
+        } finally {
+            setDeletingExpense(false);
+        }
+    }, [deleteTarget, focusedHousehold, load]);
+
+    const handleSetRent = useCallback(async (amount: number) => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setSavingRent(true);
+        try {
+            const updated = await financeApi.setRentAmount(focusedHousehold.id, amount, token);
+            setRent(updated);
+            setRentModalOpen(false);
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not update rent', message: e?.message || 'Please try again.' });
+        } finally {
+            setSavingRent(false);
+        }
+    }, [focusedHousehold]);
+
+    const handlePayRent = useCallback(async () => {
+        const token = await AsyncStorage.getItem('token');
+        if (!token || !focusedHousehold) return;
+        setPayingRent(true);
+        try {
+            await financeApi.markRentPaid(focusedHousehold.id, token);
+            setRent(previous => previous ? { ...previous, paid: true } : previous);
+        } catch (e: any) {
+            setErrorAlert({ visible: true, title: 'Could not update rent', message: e?.message || 'Please try again.' });
+        } finally {
+            setPayingRent(false);
+        }
+    }, [focusedHousehold]);
 
     const handleToggleBreakdown = useCallback(async (otherUserId: number) => {
         if (expandedUserId === otherUserId) {
@@ -170,7 +274,11 @@ export default function CostsScreen() {
     }, [focusedHousehold]);
 
     const memberById = (id: number) => members.find(m => m.id === id);
-    const dueLabel = `${STUB_RENT.dueDay}${ordinal(STUB_RENT.dueDay)} of each month`;
+    const dueDay = rent?.due_day ?? 1;
+    const dueLabel = `${dueDay}${ordinal(dueDay)} of each month`;
+    const rentConfigured = (rent?.amount ?? 0) > 0;
+    const rentShare = rentConfigured && members.length > 0 ? (rent?.amount ?? 0) / members.length : 0;
+    const isOwner = ownerUserId === myUserId;
 
     const isOwed = myBalance > 0.01;
     const owes = myBalance < -0.01;
@@ -184,8 +292,18 @@ export default function CostsScreen() {
             {/* ── Always-visible top: header only ── */}
             <View style={styles.topFixed}>
                 <View style={styles.header}>
-                    <Text style={styles.headerTitle}>Costs</Text>
-                    <Text style={styles.headerSub}>Track rent and shared expenses</Text>
+                    <View style={styles.headerCopy}>
+                        <Text style={styles.headerTitle}>Costs</Text>
+                        <Text style={styles.headerSub}>Track rent and shared expenses</Text>
+                    </View>
+                    <TouchableOpacity
+                        style={styles.addExpenseButton}
+                        onPress={() => setExpenseModalOpen(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Add expense"
+                    >
+                        <Ionicons name="add" size={22} color="#fff" />
+                    </TouchableOpacity>
                 </View>
             </View>
 
@@ -468,7 +586,93 @@ export default function CostsScreen() {
                     )}
                 </View>
 
-                {/* ── Rent card ── */}
+                {/* Expense history */}
+                <View style={styles.card}>
+                    <View style={styles.cardTop}>
+                        <View style={styles.cardIconWrap}>
+                            <Ionicons name="receipt-outline" size={18} color={Colors.tint_dark} />
+                        </View>
+                        <Text style={styles.cardTitle}>Expense history</Text>
+                    </View>
+
+                    {expenses.length === 0 ? (
+                        <View style={styles.emptyRow}>
+                            <Ionicons name="receipt-outline" size={19} color={Colors.tabIconDefault} />
+                            <Text style={styles.emptyText}>No expenses yet</Text>
+                        </View>
+                    ) : expenses.map((detail, index) => {
+                        const expense = detail.expense;
+                        const payer = memberById(expense.paid_by_user_id);
+                        const payerName = expense.paid_by_user_id === myUserId
+                            ? 'You'
+                            : payer?.name || payer?.email || `User #${expense.paid_by_user_id}`;
+                        const myShare = detail.shares.find(share => share.user_id === myUserId);
+                        const isPayer = expense.paid_by_user_id === myUserId;
+                        const remaining = myShare
+                            ? Math.max(0, myShare.amount - myShare.paid_amount)
+                            : 0;
+                        const paidShares = detail.shares.filter(share => share.paid).length;
+                        const status = detail.fully_paid
+                            ? 'Paid'
+                            : isPayer
+                                ? `${paidShares}/${detail.shares.length} paid`
+                                : myShare?.paid
+                                    ? 'Paid'
+                                    : myShare
+                                        ? `You owe €${remaining.toFixed(2)}`
+                                        : 'Not split with you';
+                        const canPay = !!myShare && !isPayer && !myShare.paid;
+                        const isPaying = payingExpenseId === expense.id;
+
+                        return (
+                            <View key={expense.id}>
+                                {index > 0 && <View style={styles.divider} />}
+                                <View style={styles.expenseHistoryRow}>
+                                    <View style={styles.expenseHistoryMain}>
+                                        <Text style={styles.expenseHistoryTitle} numberOfLines={1}>
+                                            {expense.description || 'Expense'}
+                                        </Text>
+                                        <Text style={styles.expenseHistoryMeta} numberOfLines={1}>
+                                            {expense.date} · Paid by {payerName}
+                                        </Text>
+                                        <Text style={[
+                                            styles.expenseHistoryStatus,
+                                            detail.fully_paid || myShare?.paid ? styles.amountPositive : null,
+                                        ]}>
+                                            {status}
+                                        </Text>
+                                    </View>
+                                    <View style={styles.expenseHistoryActions}>
+                                        <Text style={styles.expenseHistoryAmount}>€{expense.amount.toFixed(2)}</Text>
+                                        {canPay && (
+                                            <TouchableOpacity
+                                                style={[styles.expensePayButton, isPaying && styles.settleBtnDisabled]}
+                                                onPress={() => handlePayExpense(expense.id)}
+                                                disabled={isPaying}
+                                            >
+                                                {isPaying
+                                                    ? <ActivityIndicator size="small" color="#fff" />
+                                                    : <Text style={styles.expensePayButtonText}>Pay</Text>}
+                                            </TouchableOpacity>
+                                        )}
+                                        {isPayer && detail.fully_paid && (
+                                            <TouchableOpacity
+                                                style={styles.deleteExpenseButton}
+                                                onPress={() => setDeleteTarget(detail)}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Remove ${expense.description}`}
+                                            >
+                                                <Ionicons name="trash-outline" size={17} color={Colors.error} />
+                                            </TouchableOpacity>
+                                        )}
+                                    </View>
+                                </View>
+                            </View>
+                        );
+                    })}
+                </View>
+
+                {/* Monthly rent */}
                 <View style={styles.card}>
                     <View style={styles.rentTop}>
                         <View style={styles.cardIconWrap}>
@@ -476,43 +680,101 @@ export default function CostsScreen() {
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.rentLabel}>Monthly Rent</Text>
-                            <Text style={styles.rentTotal}>€{STUB_RENT.total.toLocaleString()}</Text>
-                        </View>
-                        <View style={[styles.statusBadge, STUB_RENT.isPaid && styles.statusBadgePositive]}>
-                            <Text style={[styles.statusText, STUB_RENT.isPaid && styles.statusTextPositive]}>
-                                {STUB_RENT.isPaid ? 'Paid' : 'Unpaid'}
+                            <Text style={styles.rentTotal}>
+                                {rentConfigured ? `€${rent!.amount.toFixed(2)}` : 'Not set'}
                             </Text>
                         </View>
+                        {rentConfigured && (
+                            <View style={[styles.statusBadge, rent?.paid && styles.statusBadgePositive]}>
+                                <Text style={[styles.statusText, rent?.paid && styles.statusTextPositive]}>
+                                    {rent?.paid ? 'Paid' : 'Unpaid'}
+                                </Text>
+                            </View>
+                        )}
+                        {isOwner && (
+                            <TouchableOpacity
+                                style={styles.rentSettingsButton}
+                                onPress={() => setRentModalOpen(true)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Set monthly rent"
+                            >
+                                <Ionicons name="settings-outline" size={19} color={Colors.tint_dark} />
+                            </TouchableOpacity>
+                        )}
                     </View>
 
-                    <View style={styles.divider} />
+                    {rentConfigured ? (
+                        <>
+                            <View style={styles.divider} />
 
-                    <View style={styles.infoRow}>
-                        <View style={styles.infoLeft}>
-                            <Ionicons name="person-outline" size={15} color={Colors.tabIconDefault} />
-                            <Text style={styles.infoLabel}>Your share</Text>
-                        </View>
-                        <Text style={styles.infoValue}>€{STUB_RENT.yourShare.toLocaleString()}</Text>
-                    </View>
+                            <View style={styles.infoRow}>
+                                <View style={styles.infoLeft}>
+                                    <Ionicons name="person-outline" size={15} color={Colors.tabIconDefault} />
+                                    <Text style={styles.infoLabel}>Your share</Text>
+                                </View>
+                                <Text style={styles.infoValue}>€{rentShare.toFixed(2)}</Text>
+                            </View>
 
-                    <View style={styles.infoRow}>
-                        <View style={styles.infoLeft}>
-                            <Ionicons name="people-outline" size={15} color={Colors.tabIconDefault} />
-                            <Text style={styles.infoLabel}>Split between</Text>
-                        </View>
-                        <Text style={styles.infoValue}>{STUB_RENT.members} people</Text>
-                    </View>
+                            <View style={styles.infoRow}>
+                                <View style={styles.infoLeft}>
+                                    <Ionicons name="people-outline" size={15} color={Colors.tabIconDefault} />
+                                    <Text style={styles.infoLabel}>Split between</Text>
+                                </View>
+                                <Text style={styles.infoValue}>{members.length} people</Text>
+                            </View>
 
-                    <View style={styles.infoRow}>
-                        <View style={styles.infoLeft}>
-                            <Ionicons name="calendar-outline" size={15} color={Colors.tabIconDefault} />
-                            <Text style={styles.infoLabel}>Due date</Text>
-                        </View>
-                        <Text style={styles.infoValue}>{dueLabel}</Text>
-                    </View>
+                            <View style={styles.infoRow}>
+                                <View style={styles.infoLeft}>
+                                    <Ionicons name="calendar-outline" size={15} color={Colors.tabIconDefault} />
+                                    <Text style={styles.infoLabel}>Due date</Text>
+                                </View>
+                                <Text style={styles.infoValue}>{dueLabel}</Text>
+                            </View>
+
+                            {!rent?.paid && (
+                                <TouchableOpacity
+                                    style={[styles.rentPayButton, payingRent && styles.settleBtnDisabled]}
+                                    onPress={handlePayRent}
+                                    disabled={payingRent}
+                                >
+                                    {payingRent ? (
+                                        <ActivityIndicator size="small" color="#fff" />
+                                    ) : (
+                                        <>
+                                            <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                                            <Text style={styles.rentPayButtonText}>Mark your share paid</Text>
+                                        </>
+                                    )}
+                                </TouchableOpacity>
+                            )}
+                        </>
+                    ) : (
+                        <Text style={styles.rentEmptyText}>
+                            {isOwner
+                                ? 'Set the monthly total to divide it equally across the household.'
+                                : 'The household owner has not set the monthly rent yet.'}
+                        </Text>
+                    )}
                 </View>
 
             </ScrollView>
+
+            <AddExpenseModal
+                visible={expenseModalOpen}
+                members={members}
+                currentUserId={myUserId}
+                submitting={addingExpense}
+                onClose={() => setExpenseModalOpen(false)}
+                onSubmit={handleAddExpense}
+            />
+
+            <RentAmountModal
+                visible={rentModalOpen}
+                currentAmount={rent?.amount ?? 0}
+                submitting={savingRent}
+                onClose={() => setRentModalOpen(false)}
+                onSubmit={handleSetRent}
+            />
 
             <AlertModal
                 visible={settleTarget !== null}
@@ -531,6 +793,20 @@ export default function CostsScreen() {
                 onConfirm={() => {
                     if (settleTarget) handleSettle(settleTarget);
                 }}
+            />
+
+            <AlertModal
+                visible={deleteTarget !== null}
+                title="Remove paid expense?"
+                message={
+                    deleteTarget
+                        ? `"${deleteTarget.expense.description}" is fully paid. Removing it will also remove its completed payment records.`
+                        : ''
+                }
+                confirmLabel={deletingExpense ? 'Removing...' : 'Remove'}
+                confirmDanger
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={handleDeleteExpense}
             />
 
             <AlertModal
@@ -576,8 +852,14 @@ const styles = StyleSheet.create({
     },
     // Header
     header: {
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingHorizontal: 4,
         paddingVertical: 4,
+        gap: 12,
+    },
+    headerCopy: {
+        flex: 1,
         gap: 4,
     },
     headerTitle: {
@@ -589,6 +871,14 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: Colors.tabIconDefault,
         marginTop: 2,
+    },
+    addExpenseButton: {
+        width: 42,
+        height: 42,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: Colors.tint_dark,
     },
     // Shared card
     card: {
@@ -859,6 +1149,62 @@ const styles = StyleSheet.create({
         color: Colors.tabIconDefault,
         fontWeight: '500',
     },
+    // Expense history
+    expenseHistoryRow: {
+        minHeight: 76,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    expenseHistoryMain: {
+        flex: 1,
+        minWidth: 0,
+        gap: 3,
+    },
+    expenseHistoryTitle: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: Colors.text,
+    },
+    expenseHistoryMeta: {
+        fontSize: 11,
+        color: Colors.tabIconDefault,
+    },
+    expenseHistoryStatus: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: Colors.error,
+    },
+    expenseHistoryActions: {
+        minWidth: 64,
+        alignItems: 'flex-end',
+        gap: 6,
+    },
+    expenseHistoryAmount: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: Colors.text,
+    },
+    expensePayButton: {
+        minWidth: 58,
+        height: 30,
+        paddingHorizontal: 12,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: Colors.success,
+    },
+    expensePayButtonText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#fff',
+    },
+    deleteExpenseButton: {
+        width: 32,
+        height: 32,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     // Rent card
     rentTop: {
         flexDirection: 'row',
@@ -877,6 +1223,31 @@ const styles = StyleSheet.create({
         fontSize: 22,
         color: Colors.text,
         marginTop: 2,
+    },
+    rentSettingsButton: {
+        width: 36,
+        height: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    rentEmptyText: {
+        fontSize: 13,
+        lineHeight: 19,
+        color: Colors.tabIconDefault,
+    },
+    rentPayButton: {
+        minHeight: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 7,
+        borderRadius: 8,
+        backgroundColor: Colors.success,
+    },
+    rentPayButtonText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#fff',
     },
     infoRow: {
         flexDirection: 'row',

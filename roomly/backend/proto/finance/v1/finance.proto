@@ -13,6 +13,19 @@ message Expense {
   string date = 6;
 }
 
+message ExpenseShare {
+  int64 user_id = 1;
+  double amount = 2;
+  double paid_amount = 3;
+  bool paid = 4;
+}
+
+message ExpenseDetail {
+  Expense expense = 1;
+  repeated ExpenseShare shares = 2;
+  bool fully_paid = 3;
+}
+
 message PairBalance {
   int64 other_user_id = 1;
   double amount = 2; // Positive: other owes me. Negative: I owe other.
@@ -48,6 +61,14 @@ message LogExpenseRequest {
 
 message LogExpenseResponse {
   Expense expense = 1;
+}
+
+message GetExpensesRequest {
+  int64 household_id = 1;
+}
+
+message GetExpensesResponse {
+  repeated ExpenseDetail expenses = 1;
 }
 
 message GetHouseholdBalanceRequest {
@@ -96,6 +117,65 @@ message SettleDebtResponse {
   bool success = 1;
 }
 
+message SettleExpenseRequest {
+  int64 household_id = 1;
+  int64 expense_id = 2;
+  int64 user_id = 3;
+}
+
+message SettleExpenseResponse {
+  bool success = 1;
+}
+
+message DeleteExpenseRequest {
+  int64 household_id = 1;
+  int64 expense_id = 2;
+  int64 requester_user_id = 3;
+}
+
+message DeleteExpenseResponse {
+  bool success = 1;
+}
+
+message RentStatus {
+  int64 household_id = 1;
+  double amount = 2;
+  int32 due_day = 3;
+  string period = 4;
+  bool paid = 5;
+}
+
+message GetRentStatusRequest {
+  int64 household_id = 1;
+  int64 user_id = 2;
+  string period = 3;
+}
+
+message GetRentStatusResponse {
+  RentStatus rent = 1;
+}
+
+message SetRentConfigRequest {
+  int64 household_id = 1;
+  double amount = 2;
+  int32 due_day = 3;
+  string period = 4;
+}
+
+message SetRentConfigResponse {
+  RentStatus rent = 1;
+}
+
+message MarkRentPaidRequest {
+  int64 household_id = 1;
+  int64 user_id = 2;
+  string period = 3;
+}
+
+message MarkRentPaidResponse {
+  bool success = 1;
+}
+
 // AgingDebt is an outstanding pair-wise debt whose oldest expense has not been
 // settled within a configured threshold. Amount is always positive: the debtor
 // owes the creditor `amount`.
@@ -118,10 +198,16 @@ message GetAgingDebtsResponse {
 
 service FinanceService {
   rpc LogExpense(LogExpenseRequest) returns (LogExpenseResponse);
+  rpc GetExpenses(GetExpensesRequest) returns (GetExpensesResponse);
   rpc GetHouseholdBalance(GetHouseholdBalanceRequest) returns (GetHouseholdBalanceResponse);
   rpc GetPairwiseBalances(GetPairwiseBalancesRequest) returns (GetPairwiseBalancesResponse);
   rpc GetPairwiseBreakdown(GetPairwiseBreakdownRequest) returns (GetPairwiseBreakdownResponse);
   rpc AddPaymentMethod(AddPaymentMethodRequest) returns (AddPaymentMethodResponse);
   rpc SettleDebt(SettleDebtRequest) returns (SettleDebtResponse);
+  rpc SettleExpense(SettleExpenseRequest) returns (SettleExpenseResponse);
+  rpc DeleteExpense(DeleteExpenseRequest) returns (DeleteExpenseResponse);
+  rpc GetRentStatus(GetRentStatusRequest) returns (GetRentStatusResponse);
+  rpc SetRentConfig(SetRentConfigRequest) returns (SetRentConfigResponse);
+  rpc MarkRentPaid(MarkRentPaidRequest) returns (MarkRentPaidResponse);
   rpc GetAgingDebts(GetAgingDebtsRequest) returns (GetAgingDebtsResponse);
 }

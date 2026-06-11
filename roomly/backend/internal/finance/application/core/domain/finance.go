@@ -19,6 +19,19 @@ type Split struct {
 	Amount    float64
 }
 
+type ExpenseShare struct {
+	UserID     int64
+	Amount     float64
+	PaidAmount float64
+	Paid       bool
+}
+
+type ExpenseDetail struct {
+	Expense   Expense
+	Shares    []ExpenseShare
+	FullyPaid bool
+}
+
 type Balance struct {
 	UserID int64
 	Amount float64
@@ -30,6 +43,8 @@ type Settlement struct {
 	FromUserID int64
 	ToUserID   int64
 	Amount     float64
+	ExpenseID  int64
+	CreatedAt  time.Time
 }
 
 // PairBalance is the net the viewer owes (Amount < 0) or is owed (Amount > 0)
@@ -55,7 +70,7 @@ const (
 // (or settlement) that contributes to their pair-wise balance, expressed from
 // the viewer's perspective via Direction.
 type PairExpenseDetail struct {
-	ExpenseID   int64  // 0 when this row is a settlement
+	ExpenseID   int64 // 0 when this row is a settlement
 	Description string
 	Date        string // "YYYY-MM-DD"; for settlements use CreatedAt
 	Amount      float64
@@ -66,6 +81,14 @@ type PaymentProfile struct {
 	UserID            int64
 	PaymentMethod     string
 	AccountIdentifier string
+}
+
+type RentStatus struct {
+	HouseholdID int64
+	Amount      float64
+	DueDay      int32
+	Period      string
+	Paid        bool
 }
 
 // AgingDebt represents an outstanding pair-wise debt whose oldest underlying

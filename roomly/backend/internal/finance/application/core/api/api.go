@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/application/core/domain"
@@ -30,22 +31,113 @@ func (a *Application) LogExpense(expense *domain.Expense, splitAmongUserIDs []in
 	if len(splitAmongUserIDs) == 0 {
 		return nil, errors.New("must split expense among at least one user")
 	}
+	if strings.TrimSpace(expense.Description) == "" {
+		return nil, errors.New("expense description is required")
+	}
 
 	expense.CreatedAt = time.Now()
+	expense.Description = strings.TrimSpace(expense.Description)
 
 	// Auto-Split Logic: equal distribution
-	numUsers := len(splitAmongUserIDs)
-	splitAmount := math.Round((expense.Amount/float64(numUsers))*100) / 100
+	uniqueUserIDs := make([]int64, 0, len(splitAmongUserIDs))
+	seen := make(map[int64]struct{}, len(splitAmongUserIDs))
+	for _, userID := range splitAmongUserIDs {
+		if userID <= 0 {
+			return nil, errors.New("split user IDs must be valid")
+		}
+		if _, exists := seen[userID]; exists {
+			continue
+		}
+		seen[userID] = struct{}{}
+		uniqueUserIDs = append(uniqueUserIDs, userID)
+	}
+	numUsers := len(uniqueUserIDs)
+	totalCents := int64(math.Round(expense.Amount * 100))
+	baseCents := totalCents / int64(numUsers)
+	remainderCents := totalCents % int64(numUsers)
 
 	var splits []domain.Split
-	for _, userID := range splitAmongUserIDs {
+	for index, userID := range uniqueUserIDs {
+		splitCents := baseCents
+		if int64(index) < remainderCents {
+			splitCents++
+		}
 		splits = append(splits, domain.Split{
 			UserID: userID,
-			Amount: splitAmount, // They owe this amount to the pool/payer
+			Amount: float64(splitCents) / 100,
 		})
 	}
 
 	return a.db.LogExpense(expense, splits)
+}
+
+func (a *Application) GetExpenses(householdID int64) ([]domain.ExpenseDetail, error) {
+	expenses, err := a.db.GetHouseholdExpenses(householdID)
+	if err != nil {
+		return nil, err
+	}
+	splits, err := a.db.GetHouseholdSplits(householdID)
+	if err != nil {
+		return nil, err
+	}
+	settlements, err := a.db.GetHouseholdSettlements(householdID)
+	if err != nil {
+		return nil, err
+	}
+
+	splitsByExpense := make(map[int64][]domain.Split)
+	for _, split := range splits {
+		splitsByExpense[split.ExpenseID] = append(splitsByExpense[split.ExpenseID], split)
+	}
+	settlementsByExpense := make(map[int64][]domain.Settlement)
+	for _, settlement := range settlements {
+		if settlement.ExpenseID > 0 {
+			settlementsByExpense[settlement.ExpenseID] = append(settlementsByExpense[settlement.ExpenseID], settlement)
+		}
+	}
+
+	result := make([]domain.ExpenseDetail, 0, len(expenses))
+	for _, expense := range expenses {
+		result = append(result, buildExpenseDetail(
+			expense,
+			splitsByExpense[expense.ID],
+			settlementsByExpense[expense.ID],
+		))
+	}
+	return result, nil
+}
+
+func buildExpenseDetail(expense domain.Expense, splits []domain.Split, settlements []domain.Settlement) domain.ExpenseDetail {
+	detail := domain.ExpenseDetail{
+		Expense:   expense,
+		FullyPaid: true,
+		Shares:    make([]domain.ExpenseShare, 0, len(splits)),
+	}
+
+	for _, split := range splits {
+		paidAmount := 0.0
+		if split.UserID == expense.PaidByUserID {
+			paidAmount = split.Amount
+		} else {
+			for _, settlement := range settlements {
+				if settlement.FromUserID == split.UserID && settlement.ToUserID == expense.PaidByUserID {
+					paidAmount += settlement.Amount
+				}
+			}
+		}
+		paidAmount = math.Min(split.Amount, math.Round(paidAmount*100)/100)
+		paid := paidAmount+0.001 >= split.Amount
+		if split.UserID != expense.PaidByUserID && !paid {
+			detail.FullyPaid = false
+		}
+		detail.Shares = append(detail.Shares, domain.ExpenseShare{
+			UserID:     split.UserID,
+			Amount:     split.Amount,
+			PaidAmount: paidAmount,
+			Paid:       paid,
+		})
+	}
+	return detail
 }
 
 func (a *Application) GetHouseholdBalance(householdID int64) ([]domain.Balance, error) {
@@ -255,13 +347,17 @@ func (a *Application) GetPairwiseBreakdown(householdID int64, userA int64, userB
 		switch {
 		case st.FromUserID == userA && st.ToUserID == userB:
 			details = append(details, domain.PairExpenseDetail{
-				Description: "Settlement",
+				ExpenseID:   st.ExpenseID,
+				Description: "Payment",
+				Date:        settlementDate(st.CreatedAt),
 				Amount:      math.Round(st.Amount*100) / 100,
 				Direction:   domain.PairDirectionISettled,
 			})
 		case st.FromUserID == userB && st.ToUserID == userA:
 			details = append(details, domain.PairExpenseDetail{
-				Description: "Settlement",
+				ExpenseID:   st.ExpenseID,
+				Description: "Payment",
+				Date:        settlementDate(st.CreatedAt),
 				Amount:      math.Round(st.Amount*100) / 100,
 				Direction:   domain.PairDirectionTheySettled,
 			})
@@ -269,6 +365,13 @@ func (a *Application) GetPairwiseBreakdown(householdID int64, userA int64, userB
 	}
 
 	return details, nil
+}
+
+func settlementDate(value time.Time) string {
+	if value.IsZero() {
+		return ""
+	}
+	return value.Format("2006-01-02")
 }
 
 func (a *Application) AddPaymentMethod(profile *domain.PaymentProfile) error {
@@ -282,7 +385,124 @@ func (a *Application) SettleDebt(householdID int64, fromUserID int64, toUserID i
 	if fromUserID == toUserID {
 		return errors.New("cannot settle debt with yourself")
 	}
-	return a.db.RecordSettlement(householdID, fromUserID, toUserID, amount)
+	return a.db.RecordSettlement(householdID, fromUserID, toUserID, amount, 0)
+}
+
+func (a *Application) SettleExpense(householdID int64, expenseID int64, userID int64) error {
+	expense, err := a.db.GetExpense(householdID, expenseID)
+	if err != nil {
+		return err
+	}
+	if expense.PaidByUserID == userID {
+		return errors.New("expense payer does not owe a share")
+	}
+
+	splits, err := a.db.GetExpenseSplits(expenseID)
+	if err != nil {
+		return err
+	}
+	var shareAmount float64
+	for _, split := range splits {
+		if split.UserID == userID {
+			shareAmount += split.Amount
+		}
+	}
+	if shareAmount <= 0 {
+		return errors.New("user is not included in this expense")
+	}
+
+	settlements, err := a.db.GetHouseholdSettlements(householdID)
+	if err != nil {
+		return err
+	}
+	var paidAmount float64
+	for _, settlement := range settlements {
+		if settlement.ExpenseID == expenseID &&
+			settlement.FromUserID == userID &&
+			settlement.ToUserID == expense.PaidByUserID {
+			paidAmount += settlement.Amount
+		}
+	}
+	remaining := math.Round((shareAmount-paidAmount)*100) / 100
+	if remaining <= 0 {
+		return errors.New("expense share is already paid")
+	}
+	return a.db.RecordSettlement(
+		householdID,
+		userID,
+		expense.PaidByUserID,
+		remaining,
+		expenseID,
+	)
+}
+
+func (a *Application) DeleteExpense(householdID int64, expenseID int64, requesterUserID int64) error {
+	expense, err := a.db.GetExpense(householdID, expenseID)
+	if err != nil {
+		return err
+	}
+	if expense.PaidByUserID != requesterUserID {
+		return errors.New("only the expense payer can remove it")
+	}
+
+	details, err := a.GetExpenses(householdID)
+	if err != nil {
+		return err
+	}
+	for _, detail := range details {
+		if detail.Expense.ID != expenseID {
+			continue
+		}
+		if !detail.FullyPaid {
+			return errors.New("expense can only be removed after it is fully paid")
+		}
+		return a.db.DeleteExpense(expenseID)
+	}
+	return errors.New("expense not found")
+}
+
+func (a *Application) GetRentStatus(householdID int64, userID int64, period string) (*domain.RentStatus, error) {
+	if err := validateRentPeriod(period); err != nil {
+		return nil, err
+	}
+	return a.db.GetRentStatus(householdID, userID, period)
+}
+
+func (a *Application) SetRentConfig(householdID int64, amount float64, dueDay int32, period string) (*domain.RentStatus, error) {
+	if amount <= 0 {
+		return nil, errors.New("rent amount must be greater than 0")
+	}
+	if dueDay < 1 || dueDay > 28 {
+		return nil, errors.New("rent due day must be between 1 and 28")
+	}
+	if err := validateRentPeriod(period); err != nil {
+		return nil, err
+	}
+	return a.db.SetRentConfig(householdID, math.Round(amount*100)/100, dueDay, period)
+}
+
+func (a *Application) MarkRentPaid(householdID int64, userID int64, period string) error {
+	if userID <= 0 {
+		return errors.New("user ID must be valid")
+	}
+	if err := validateRentPeriod(period); err != nil {
+		return err
+	}
+	status, err := a.db.GetRentStatus(householdID, userID, period)
+	if err != nil {
+		return err
+	}
+	if status.Amount <= 0 {
+		return errors.New("rent has not been configured")
+	}
+	return a.db.MarkRentPaid(householdID, userID, period)
+}
+
+func validateRentPeriod(period string) error {
+	if _, err := time.Parse("2006-01", period); err != nil {
+		return errors.New("rent period must use YYYY-MM format")
+	}
+	return nil
 }
 
 // GetAgingDebts returns per-pair outstanding debts whose oldest underlying

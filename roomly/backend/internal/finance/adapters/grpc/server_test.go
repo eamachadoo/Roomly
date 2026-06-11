@@ -12,16 +12,22 @@ import (
 )
 
 type mockAPIPort struct {
-	logExpenseRes      *domain.Expense
-	logExpenseErr      error
-	getBalanceRes      []domain.Balance
-	getBalanceErr      error
-	getPairBalancesRes []domain.PairBalance
-	getPairBalancesErr error
-	getBreakdownRes    []domain.PairExpenseDetail
-	getBreakdownErr    error
-	addPaymentErr      error
-	settleDebtErr      error
+	logExpenseRes              *domain.Expense
+	logExpenseErr              error
+	getExpensesRes             []domain.ExpenseDetail
+	getExpensesErr             error
+	getBalanceRes              []domain.Balance
+	getBalanceErr              error
+	getPairBalancesRes         []domain.PairBalance
+	getPairBalancesErr         error
+	getBreakdownRes            []domain.PairExpenseDetail
+	getBreakdownErr            error
+	addPaymentErr              error
+	settleDebtErr              error
+	settleExpenseErr           error
+	deleteExpenseErr           error
+	rentStatus                 *domain.RentStatus
+	rentErr                    error
 	getAgingDebtsRes           []domain.AgingDebt
 	getAgingDebtsErr           error
 	getAgingDebtsLastThreshold time.Duration
@@ -29,6 +35,9 @@ type mockAPIPort struct {
 
 func (m *mockAPIPort) LogExpense(expense *domain.Expense, splitAmongUserIDs []int64) (*domain.Expense, error) {
 	return m.logExpenseRes, m.logExpenseErr
+}
+func (m *mockAPIPort) GetExpenses(householdID int64) ([]domain.ExpenseDetail, error) {
+	return m.getExpensesRes, m.getExpensesErr
 }
 func (m *mockAPIPort) GetHouseholdBalance(householdID int64) ([]domain.Balance, error) {
 	return m.getBalanceRes, m.getBalanceErr
@@ -44,6 +53,21 @@ func (m *mockAPIPort) AddPaymentMethod(profile *domain.PaymentProfile) error {
 }
 func (m *mockAPIPort) SettleDebt(householdID int64, fromUserID int64, toUserID int64, amount float64) error {
 	return m.settleDebtErr
+}
+func (m *mockAPIPort) SettleExpense(householdID int64, expenseID int64, userID int64) error {
+	return m.settleExpenseErr
+}
+func (m *mockAPIPort) DeleteExpense(householdID int64, expenseID int64, requesterUserID int64) error {
+	return m.deleteExpenseErr
+}
+func (m *mockAPIPort) GetRentStatus(householdID int64, userID int64, period string) (*domain.RentStatus, error) {
+	return m.rentStatus, m.rentErr
+}
+func (m *mockAPIPort) SetRentConfig(householdID int64, amount float64, dueDay int32, period string) (*domain.RentStatus, error) {
+	return m.rentStatus, m.rentErr
+}
+func (m *mockAPIPort) MarkRentPaid(householdID int64, userID int64, period string) error {
+	return m.rentErr
 }
 func (m *mockAPIPort) GetAgingDebts(householdID int64, now time.Time, threshold time.Duration) ([]domain.AgingDebt, error) {
 	m.getAgingDebtsLastThreshold = threshold

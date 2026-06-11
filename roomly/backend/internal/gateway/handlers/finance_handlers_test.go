@@ -38,6 +38,7 @@ type mockFinanceClient struct {
 	pbFinance.FinanceServiceClient
 	logExpenseRes      *pbFinance.LogExpenseResponse
 	logExpenseErr      error
+	lastLogExpenseReq  *pbFinance.LogExpenseRequest
 	getBalanceRes      *pbFinance.GetHouseholdBalanceResponse
 	getBalanceErr      error
 	getPairBalancesRes *pbFinance.GetPairwiseBalancesResponse
@@ -51,6 +52,7 @@ type mockFinanceClient struct {
 }
 
 func (m *mockFinanceClient) LogExpense(ctx context.Context, in *pbFinance.LogExpenseRequest, opts ...grpc.CallOption) (*pbFinance.LogExpenseResponse, error) {
+	m.lastLogExpenseReq = in
 	return m.logExpenseRes, m.logExpenseErr
 }
 func (m *mockFinanceClient) GetHouseholdBalance(ctx context.Context, in *pbFinance.GetHouseholdBalanceRequest, opts ...grpc.CallOption) (*pbFinance.GetHouseholdBalanceResponse, error) {
@@ -154,6 +156,34 @@ func TestLogExpense(t *testing.T) {
 				t.Errorf("expected status %d, got %d", tc.expectedStatus, w.Code)
 			}
 		})
+	}
+}
+
+func TestLogExpenseUsesAuthenticatedUserAsPayer(t *testing.T) {
+	mockClient := &mockFinanceClient{
+		logExpenseRes: &pbFinance.LogExpenseResponse{
+			Expense: &pbFinance.Expense{Id: 1, Amount: 50},
+		},
+	}
+	handler := handlers.NewGatewayHandler(nil, nil, mockClient, nil, nil)
+	router := setupFinanceRouter(handler)
+	body := []byte(`{
+		"paid_by_user_id": 999,
+		"amount": 50,
+		"description": "Internet",
+		"split_among_user_ids": [1, 2]
+	}`)
+
+	request, _ := http.NewRequest(http.MethodPost, "/households/1/expenses", bytes.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+
+	if response.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusCreated)
+	}
+	if mockClient.lastLogExpenseReq == nil || mockClient.lastLogExpenseReq.PaidByUserId != 1 {
+		t.Fatalf("payer ID was not replaced with authenticated user: %+v", mockClient.lastLogExpenseReq)
 	}
 }
 

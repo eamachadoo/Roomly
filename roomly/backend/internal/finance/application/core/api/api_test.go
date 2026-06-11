@@ -1,6 +1,8 @@
 package api_test
 
 import (
+	"errors"
+	"math"
 	"testing"
 
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/finance/application/core/api"
@@ -10,12 +12,15 @@ import (
 type mockDBPort struct {
 	loggedExpense *domain.Expense
 	loggedSplits  []domain.Split
+	deletedID     int64
+	recorded      []domain.Settlement
+	rentStatus    *domain.RentStatus
 
 	// Configurable return values for balance/debt tests
 	expenses             []domain.Expense
 	splits               []domain.Split
-	settlements          []domain.Split        // legacy aplained form (signed)
-	householdSettlements []domain.Settlement   // directed form
+	settlements          []domain.Split      // legacy aplained form (signed)
+	householdSettlements []domain.Settlement // directed form
 }
 
 func (m *mockDBPort) LogExpense(expense *domain.Expense, splits []domain.Split) (*domain.Expense, error) {
@@ -26,20 +31,69 @@ func (m *mockDBPort) LogExpense(expense *domain.Expense, splits []domain.Split) 
 func (m *mockDBPort) GetHouseholdExpenses(householdID int64) ([]domain.Expense, error) {
 	return m.expenses, nil
 }
-func (m *mockDBPort) GetExpenseSplits(expenseID int64) ([]domain.Split, error)      { return nil, nil }
+func (m *mockDBPort) GetExpense(householdID int64, expenseID int64) (*domain.Expense, error) {
+	for _, expense := range m.expenses {
+		if expense.HouseholdID == householdID && expense.ID == expenseID {
+			copy := expense
+			return &copy, nil
+		}
+	}
+	return nil, errors.New("expense not found")
+}
+func (m *mockDBPort) GetExpenseSplits(expenseID int64) ([]domain.Split, error) {
+	var result []domain.Split
+	for _, split := range m.splits {
+		if split.ExpenseID == expenseID {
+			result = append(result, split)
+		}
+	}
+	return result, nil
+}
+func (m *mockDBPort) DeleteExpense(expenseID int64) error {
+	m.deletedID = expenseID
+	return nil
+}
 func (m *mockDBPort) AddPaymentMethod(profile *domain.PaymentProfile) error         { return nil }
 func (m *mockDBPort) GetPaymentMethod(userID int64) (*domain.PaymentProfile, error) { return nil, nil }
 func (m *mockDBPort) GetHouseholdSplits(householdID int64) ([]domain.Split, error) {
 	return m.splits, nil
 }
-func (m *mockDBPort) RecordSettlement(householdID int64, fromUserID int64, toUserID int64, amount float64) error {
+func (m *mockDBPort) RecordSettlement(householdID int64, fromUserID int64, toUserID int64, amount float64, expenseID int64) error {
+	m.recorded = append(m.recorded, domain.Settlement{
+		FromUserID: fromUserID,
+		ToUserID:   toUserID,
+		Amount:     amount,
+		ExpenseID:  expenseID,
+	})
 	return nil
 }
 func (m *mockDBPort) GetSettlements(householdID int64) ([]domain.Split, error) {
 	return m.settlements, nil
 }
 func (m *mockDBPort) GetHouseholdSettlements(householdID int64) ([]domain.Settlement, error) {
-	return m.householdSettlements, nil
+	return append(m.householdSettlements, m.recorded...), nil
+}
+func (m *mockDBPort) GetRentStatus(householdID int64, userID int64, period string) (*domain.RentStatus, error) {
+	if m.rentStatus != nil {
+		copy := *m.rentStatus
+		return &copy, nil
+	}
+	return &domain.RentStatus{HouseholdID: householdID, DueDay: 1, Period: period}, nil
+}
+func (m *mockDBPort) SetRentConfig(householdID int64, amount float64, dueDay int32, period string) (*domain.RentStatus, error) {
+	m.rentStatus = &domain.RentStatus{
+		HouseholdID: householdID,
+		Amount:      amount,
+		DueDay:      dueDay,
+		Period:      period,
+	}
+	return m.rentStatus, nil
+}
+func (m *mockDBPort) MarkRentPaid(householdID int64, userID int64, period string) error {
+	if m.rentStatus != nil {
+		m.rentStatus.Paid = true
+	}
+	return nil
 }
 
 // === LogExpense Tests ===
@@ -121,6 +175,32 @@ func TestLogExpense_Validation(t *testing.T) {
 				t.Errorf("LogExpense() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestLogExpenseDistributesRoundingRemainder(t *testing.T) {
+	db := &mockDBPort{}
+	app := api.NewApplication(db)
+
+	_, err := app.LogExpense(&domain.Expense{
+		HouseholdID:  1,
+		PaidByUserID: 101,
+		Amount:       10,
+		Description:  "Cleaning supplies",
+	}, []int64{101, 102, 103})
+	if err != nil {
+		t.Fatalf("LogExpense returned error: %v", err)
+	}
+
+	total := 0.0
+	for _, split := range db.loggedSplits {
+		total += split.Amount
+	}
+	if math.Round(total*100)/100 != 10 {
+		t.Fatalf("split total = %.2f, want 10.00", total)
+	}
+	if db.loggedSplits[0].Amount != 3.34 {
+		t.Fatalf("first split = %.2f, want 3.34", db.loggedSplits[0].Amount)
 	}
 }
 
@@ -534,5 +614,114 @@ func TestAddPaymentMethod(t *testing.T) {
 	})
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+func TestGetExpensesTracksLinkedPayments(t *testing.T) {
+	db := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 10, HouseholdID: 1, PaidByUserID: 101, Amount: 100, Description: "Internet"},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 10, UserID: 101, Amount: 50},
+			{ExpenseID: 10, UserID: 102, Amount: 50},
+		},
+		householdSettlements: []domain.Settlement{
+			{ExpenseID: 10, FromUserID: 102, ToUserID: 101, Amount: 20},
+			{FromUserID: 102, ToUserID: 101, Amount: 99}, // Legacy payment is not tied to this expense.
+		},
+	}
+
+	details, err := api.NewApplication(db).GetExpenses(1)
+	if err != nil {
+		t.Fatalf("GetExpenses returned error: %v", err)
+	}
+	if len(details) != 1 {
+		t.Fatalf("expected one expense, got %d", len(details))
+	}
+	if details[0].FullyPaid {
+		t.Fatal("expense should remain unpaid after a partial linked payment")
+	}
+	if got := details[0].Shares[1].PaidAmount; got != 20 {
+		t.Fatalf("linked paid amount = %.2f, want 20.00", got)
+	}
+}
+
+func TestSettleExpenseRecordsOnlyRemainingShare(t *testing.T) {
+	db := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 10, HouseholdID: 1, PaidByUserID: 101, Amount: 100, Description: "Internet"},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 10, UserID: 101, Amount: 50},
+			{ExpenseID: 10, UserID: 102, Amount: 50},
+		},
+		householdSettlements: []domain.Settlement{
+			{ExpenseID: 10, FromUserID: 102, ToUserID: 101, Amount: 20},
+		},
+	}
+
+	err := api.NewApplication(db).SettleExpense(1, 10, 102)
+	if err != nil {
+		t.Fatalf("SettleExpense returned error: %v", err)
+	}
+	if len(db.recorded) != 1 {
+		t.Fatalf("expected one settlement, got %d", len(db.recorded))
+	}
+	if got := db.recorded[0]; got.Amount != 30 || got.ExpenseID != 10 || got.ToUserID != 101 {
+		t.Fatalf("unexpected settlement: %+v", got)
+	}
+}
+
+func TestDeleteExpenseRequiresPayerAndFullPayment(t *testing.T) {
+	base := &mockDBPort{
+		expenses: []domain.Expense{
+			{ID: 10, HouseholdID: 1, PaidByUserID: 101, Amount: 100, Description: "Internet"},
+		},
+		splits: []domain.Split{
+			{ExpenseID: 10, UserID: 101, Amount: 50},
+			{ExpenseID: 10, UserID: 102, Amount: 50},
+		},
+	}
+	app := api.NewApplication(base)
+
+	if err := app.DeleteExpense(1, 10, 102); err == nil {
+		t.Fatal("non-payer should not be able to delete an expense")
+	}
+	if err := app.DeleteExpense(1, 10, 101); err == nil {
+		t.Fatal("unpaid expense should not be deletable")
+	}
+
+	base.householdSettlements = []domain.Settlement{
+		{ExpenseID: 10, FromUserID: 102, ToUserID: 101, Amount: 50},
+	}
+	if err := app.DeleteExpense(1, 10, 101); err != nil {
+		t.Fatalf("fully paid expense should be deletable: %v", err)
+	}
+	if base.deletedID != 10 {
+		t.Fatalf("deleted expense ID = %d, want 10", base.deletedID)
+	}
+}
+
+func TestRentConfigurationAndPayment(t *testing.T) {
+	db := &mockDBPort{}
+	app := api.NewApplication(db)
+
+	status, err := app.SetRentConfig(1, 1200, 1, "2026-06")
+	if err != nil {
+		t.Fatalf("SetRentConfig returned error: %v", err)
+	}
+	if status.Amount != 1200 || status.DueDay != 1 {
+		t.Fatalf("unexpected rent status: %+v", status)
+	}
+	if err := app.MarkRentPaid(1, 101, "2026-06"); err != nil {
+		t.Fatalf("MarkRentPaid returned error: %v", err)
+	}
+	status, err = app.GetRentStatus(1, 101, "2026-06")
+	if err != nil {
+		t.Fatalf("GetRentStatus returned error: %v", err)
+	}
+	if !status.Paid {
+		t.Fatal("rent should be marked paid")
 	}
 }

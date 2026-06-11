@@ -4,8 +4,6 @@ import (
 	"log"
 	"os"
 
-	"github.com/gin-contrib/cors"
-	"github.com/gin-gonic/gin"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/gateway/handlers"
 	"github.com/FEUP-LGP-2026/SC25/roomly/backend/internal/gateway/middleware"
 	pbChore "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/chore/v1"
@@ -13,6 +11,8 @@ import (
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
 	pbNotification "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/notification/v1"
 	pbShopping "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/shopping/v1"
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -128,12 +128,18 @@ func main() {
 
 				// Finances
 				householdScope.POST("/expenses", h.LogExpense)
+				householdScope.GET("/expenses", h.GetExpenses)
 				householdScope.GET("/expenses/balances", h.GetHouseholdBalance)
 				householdScope.GET("/expenses/balances/pair-wise", h.GetPairwiseBalances)
 				householdScope.GET("/expenses/balances/with/:other_user_id", h.GetPairwiseBreakdown)
 				householdScope.POST("/expenses/settle", h.SettleDebt)
+				householdScope.POST("/expenses/:expense_id/pay", h.SettleExpense)
+				householdScope.DELETE("/expenses/:expense_id", h.DeleteExpense)
 				householdScope.POST("/expenses/check-aging", h.CheckAgingDebts)
 				householdScope.POST("/expenses/remind/:debtor_id", h.RemindDebt)
+				householdScope.GET("/rent", h.GetRentStatus)
+				householdScope.PUT("/rent", h.SetRentConfig)
+				householdScope.POST("/rent/pay", h.MarkRentPaid)
 
 				// Shopping
 				householdScope.GET("/shopping", h.GetShoppingItems)
