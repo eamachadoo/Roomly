@@ -10,9 +10,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { User, api } from '../src/api/auth';
+import CountryPhoneInput from '../src/components/CountryPhoneInput';
 import { useAuth } from '../src/context/AuthContext';
 import { useHousehold } from '../src/context/HouseholdContext';
 import { INPUT_LIMITS, validatePersonName, validatePhone } from '../src/utils/validation';
+import {
+    buildInternationalPhone,
+    PORTUGAL_CALLING_CODE,
+    splitPhoneNumber,
+} from '../src/constants/countryCallingCodes';
 
 export default function ProfileScreen() {
     const router = useRouter();
@@ -28,6 +34,7 @@ export default function ProfileScreen() {
     const [isEditing, setIsEditing] = useState(false);
     const [editName, setEditName] = useState('');
     const [editPhone, setEditPhone] = useState('');
+    const [editPhoneCountry, setEditPhoneCountry] = useState(PORTUGAL_CALLING_CODE);
     const [isSaving, setIsSaving] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [showEditErrors, setShowEditErrors] = useState(false);
@@ -52,8 +59,10 @@ export default function ProfileScreen() {
     }, []);
 
     const startEditing = () => {
+        const parsedPhone = splitPhoneNumber(user?.phone ?? '');
         setEditName(user?.name ?? '');
-        setEditPhone(user?.phone ?? '');
+        setEditPhone(parsedPhone.nationalNumber);
+        setEditPhoneCountry(parsedPhone.country);
         setShowEditErrors(false);
         setFocusedField(null);
         setIsEditing(true);
@@ -67,13 +76,17 @@ export default function ProfileScreen() {
 
     const handleSave = async () => {
         const validatedName = validatePersonName(editName);
-        const validatedPhone = validatePhone(editPhone);
+        const validatedNationalPhone = validatePhone(editPhone);
+        const internationalPhone = buildInternationalPhone(editPhoneCountry, validatedNationalPhone.value);
+        const validatedPhone = validatedNationalPhone.error
+            ? validatedNationalPhone
+            : validatePhone(internationalPhone);
 
         if (validatedName.value !== editName) {
             setEditName(validatedName.value);
         }
-        if (validatedPhone.value !== editPhone) {
-            setEditPhone(validatedPhone.value);
+        if (validatedNationalPhone.value !== editPhone) {
+            setEditPhone(validatedNationalPhone.value);
         }
 
         const validationError = validatedName.error ?? validatedPhone.error;
@@ -193,15 +206,15 @@ export default function ProfileScreen() {
                                 </View>
                                 <View style={styles.fieldGroup}>
                                     <Text style={styles.fieldLabel}>Phone</Text>
-                                    <TextInput
-                                        style={[styles.fieldInput, phoneError ? styles.fieldInputError : null]}
+                                    <CountryPhoneInput
                                         value={editPhone}
                                         onChangeText={setEditPhone}
+                                        selectedCountry={editPhoneCountry}
+                                        onSelectCountry={setEditPhoneCountry}
+                                        hasError={!!phoneError}
                                         placeholder={focusedField === 'phone' ? '' : 'Your phone number'}
-                                        placeholderTextColor={Colors.tabIconDefault}
                                         onFocus={() => setFocusedField('phone')}
                                         onBlur={() => setFocusedField(null)}
-                                        keyboardType="phone-pad"
                                     />
                                     {phoneError && <Text style={styles.fieldError}>{phoneError}</Text>}
                                 </View>
@@ -319,7 +332,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background_light,
     },
     header: {
-        height: 73,
+        paddingBottom: 14,
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 16,

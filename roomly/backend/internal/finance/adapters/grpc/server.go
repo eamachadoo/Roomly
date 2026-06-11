@@ -45,6 +45,39 @@ func (a *Adapter) LogExpense(ctx context.Context, req *pb.LogExpenseRequest) (*p
 	}, nil
 }
 
+func (a *Adapter) GetExpenses(ctx context.Context, req *pb.GetExpensesRequest) (*pb.GetExpensesResponse, error) {
+	expenses, err := a.api.GetExpenses(req.HouseholdId)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]*pb.ExpenseDetail, 0, len(expenses))
+	for _, detail := range expenses {
+		shares := make([]*pb.ExpenseShare, 0, len(detail.Shares))
+		for _, share := range detail.Shares {
+			shares = append(shares, &pb.ExpenseShare{
+				UserId:     share.UserID,
+				Amount:     share.Amount,
+				PaidAmount: share.PaidAmount,
+				Paid:       share.Paid,
+			})
+		}
+		result = append(result, &pb.ExpenseDetail{
+			Expense: &pb.Expense{
+				Id:           detail.Expense.ID,
+				HouseholdId:  detail.Expense.HouseholdID,
+				PaidByUserId: detail.Expense.PaidByUserID,
+				Amount:       detail.Expense.Amount,
+				Description:  detail.Expense.Description,
+				Date:         detail.Expense.Date,
+			},
+			Shares:    shares,
+			FullyPaid: detail.FullyPaid,
+		})
+	}
+	return &pb.GetExpensesResponse{Expenses: result}, nil
+}
+
 func (a *Adapter) GetHouseholdBalance(ctx context.Context, req *pb.GetHouseholdBalanceRequest) (*pb.GetHouseholdBalanceResponse, error) {
 	balances, err := a.api.GetHouseholdBalance(req.HouseholdId)
 	if err != nil {
@@ -116,6 +149,53 @@ func (a *Adapter) SettleDebt(ctx context.Context, req *pb.SettleDebtRequest) (*p
 	}
 
 	return &pb.SettleDebtResponse{Success: true}, nil
+}
+
+func (a *Adapter) SettleExpense(ctx context.Context, req *pb.SettleExpenseRequest) (*pb.SettleExpenseResponse, error) {
+	if err := a.api.SettleExpense(req.HouseholdId, req.ExpenseId, req.UserId); err != nil {
+		return nil, err
+	}
+	return &pb.SettleExpenseResponse{Success: true}, nil
+}
+
+func (a *Adapter) DeleteExpense(ctx context.Context, req *pb.DeleteExpenseRequest) (*pb.DeleteExpenseResponse, error) {
+	if err := a.api.DeleteExpense(req.HouseholdId, req.ExpenseId, req.RequesterUserId); err != nil {
+		return nil, err
+	}
+	return &pb.DeleteExpenseResponse{Success: true}, nil
+}
+
+func (a *Adapter) GetRentStatus(ctx context.Context, req *pb.GetRentStatusRequest) (*pb.GetRentStatusResponse, error) {
+	status, err := a.api.GetRentStatus(req.HouseholdId, req.UserId, req.Period)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetRentStatusResponse{Rent: rentStatusToProto(status)}, nil
+}
+
+func (a *Adapter) SetRentConfig(ctx context.Context, req *pb.SetRentConfigRequest) (*pb.SetRentConfigResponse, error) {
+	status, err := a.api.SetRentConfig(req.HouseholdId, req.Amount, req.DueDay, req.Period)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.SetRentConfigResponse{Rent: rentStatusToProto(status)}, nil
+}
+
+func (a *Adapter) MarkRentPaid(ctx context.Context, req *pb.MarkRentPaidRequest) (*pb.MarkRentPaidResponse, error) {
+	if err := a.api.MarkRentPaid(req.HouseholdId, req.UserId, req.Period); err != nil {
+		return nil, err
+	}
+	return &pb.MarkRentPaidResponse{Success: true}, nil
+}
+
+func rentStatusToProto(status *domain.RentStatus) *pb.RentStatus {
+	return &pb.RentStatus{
+		HouseholdId: status.HouseholdID,
+		Amount:      status.Amount,
+		DueDay:      status.DueDay,
+		Period:      status.Period,
+		Paid:        status.Paid,
+	}
 }
 
 func (a *Adapter) GetAgingDebts(ctx context.Context, req *pb.GetAgingDebtsRequest) (*pb.GetAgingDebtsResponse, error) {

@@ -19,13 +19,16 @@ func TestServerCreateAccount(t *testing.T) {
 
 	server := household.NewServer(repo)
 
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE phone IN ($1,$2,$3,$4) AND "users"."deleted_at" IS NULL ORDER BY id ASC`)).
+		WithArgs("+351123456789", "351123456789", "00351123456789", "123456789").
+		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password", "name", "phone"}))
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(`INSERT INTO "users"`)).
 		WithArgs(
 			"john@example.com", // email
 			sqlmock.AnyArg(),   // password (bcrypt hash)
 			"",                 // name
-			"123456789",        // phone
+			"+351123456789",    // normalized phone
 			sqlmock.AnyArg(),   // created_at
 			sqlmock.AnyArg(),   // updated_at
 			sqlmock.AnyArg(),   // deleted_at
@@ -47,6 +50,9 @@ func TestServerCreateAccount(t *testing.T) {
 	if res.User.Email != "john@example.com" {
 		t.Errorf("expected email john@example.com, got %s", res.User.Email)
 	}
+	if res.User.Phone != "+351123456789" {
+		t.Errorf("expected normalized phone +351123456789, got %s", res.User.Phone)
+	}
 
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Errorf("unfulfilled expectations: %s", err)
@@ -66,8 +72,8 @@ func TestServerLogin(t *testing.T) {
 	rows := sqlmock.NewRows([]string{"id", "email", "password", "name"}).
 		AddRow(1, "john@example.com", string(hashedPassword), "John Doe")
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 OR phone = $2) AND "users"."deleted_at" IS NULL ORDER BY "users"."id" LIMIT $3`)).
-		WithArgs("john@example.com", "john@example.com", 1).
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE email = $1 AND "users"."deleted_at" IS NULL ORDER BY id ASC`)).
+		WithArgs("john@example.com").
 		WillReturnRows(rows)
 
 	req := &pb.LoginRequest{
@@ -102,8 +108,8 @@ func TestServerLogin_InvalidPassword(t *testing.T) {
 	rows := sqlmock.NewRows([]string{"id", "email", "password", "name"}).
 		AddRow(1, "john@example.com", string(hashedPassword), "John Doe")
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 OR phone = $2) AND "users"."deleted_at" IS NULL ORDER BY "users"."id" LIMIT $3`)).
-		WithArgs("john@example.com", "john@example.com", 1).
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE email = $1 AND "users"."deleted_at" IS NULL ORDER BY id ASC`)).
+		WithArgs("john@example.com").
 		WillReturnRows(rows)
 
 	req := &pb.LoginRequest{
@@ -129,8 +135,8 @@ func TestServerLogin_UserNotFound(t *testing.T) {
 
 	server := household.NewServer(repo)
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 OR phone = $2) AND "users"."deleted_at" IS NULL ORDER BY "users"."id" LIMIT $3`)).
-		WithArgs("nonexistent@example.com", "nonexistent@example.com", 1).
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE email = $1 AND "users"."deleted_at" IS NULL ORDER BY id ASC`)).
+		WithArgs("nonexistent@example.com").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password", "name"}))
 
 	req := &pb.LoginRequest{
@@ -143,6 +149,39 @@ func TestServerLogin_UserNotFound(t *testing.T) {
 		t.Fatal("expected error for non-existent user, got nil")
 	}
 
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unfulfilled expectations: %s", err)
+	}
+}
+
+func TestServerLogin_DuplicateLegacyPhoneUsesMatchingPassword(t *testing.T) {
+	repo, mock, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("failed to set up test DB: %s", err)
+	}
+
+	server := household.NewServer(repo)
+	firstPassword, _ := bcrypt.GenerateFromPassword([]byte("first-password"), bcrypt.DefaultCost)
+	secondPassword, _ := bcrypt.GenerateFromPassword([]byte("second-password"), bcrypt.DefaultCost)
+
+	rows := sqlmock.NewRows([]string{"id", "email", "password", "name", "phone"}).
+		AddRow(1, "first@example.com", string(firstPassword), "First", "912345678").
+		AddRow(2, "second@example.com", string(secondPassword), "Second", "+351912345678")
+
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE phone IN ($1,$2,$3,$4) AND "users"."deleted_at" IS NULL ORDER BY id ASC`)).
+		WithArgs("+351912345678", "351912345678", "00351912345678", "912345678").
+		WillReturnRows(rows)
+
+	res, err := server.Login(context.Background(), &pb.LoginRequest{
+		Email:    "+351912345678",
+		Password: "second-password",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.User.Email != "second@example.com" {
+		t.Fatalf("expected second duplicate account, got %s", res.User.Email)
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Errorf("unfulfilled expectations: %s", err)
 	}

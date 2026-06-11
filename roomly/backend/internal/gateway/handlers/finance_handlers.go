@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	pb "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/finance/v1"
 	pbHousehold "github.com/FEUP-LGP-2026/SC25/roomly/backend/proto/household/v1"
@@ -20,7 +21,44 @@ func (h *GatewayHandler) LogExpense(c *gin.Context) {
 	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
 	req.HouseholdId = householdID
 
-	userID, _ := c.Get("userID")
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	req.PaidByUserId = int64(userID.(uint))
+	if req.Date == "" {
+		req.Date = time.Now().Format("2006-01-02")
+	}
+	if len(req.SplitAmongUserIds) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "select at least one household member"})
+		return
+	}
+	if h.householdClient != nil {
+		householdRes, err := h.householdClient.GetHousehold(c.Request.Context(), &pbHousehold.GetHouseholdRequest{
+			HouseholdId: householdID,
+		})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to validate expense members"})
+			return
+		}
+		memberIDs := make(map[int64]struct{}, len(householdRes.Household.Members))
+		for _, member := range householdRes.Household.Members {
+			memberIDs[member.Id] = struct{}{}
+		}
+		seen := make(map[int64]struct{}, len(req.SplitAmongUserIds))
+		for _, splitUserID := range req.SplitAmongUserIds {
+			if _, isMember := memberIDs[splitUserID]; !isMember {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "expense can only be split with household members"})
+				return
+			}
+			if _, duplicate := seen[splitUserID]; duplicate {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "expense members must be unique"})
+				return
+			}
+			seen[splitUserID] = struct{}{}
+		}
+	}
 
 	res, err := h.financeClient.LogExpense(c.Request.Context(), &req)
 	if err != nil {
@@ -45,6 +83,18 @@ func (h *GatewayHandler) LogExpense(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, res)
+}
+
+func (h *GatewayHandler) GetExpenses(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	res, err := h.financeClient.GetExpenses(c.Request.Context(), &pb.GetExpensesRequest{
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
 }
 
 func (h *GatewayHandler) GetHouseholdBalance(c *gin.Context) {
@@ -222,5 +272,136 @@ func (h *GatewayHandler) SettleDebt(c *gin.Context) {
 		h.notify(c.Request.Context(), req.ToUserId, "debt_settled", "Confirm payment received", body)
 	}
 
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) SettleExpense(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	expenseID, err := strconv.ParseInt(c.Param("expense_id"), 10, 64)
+	if err != nil || expenseID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid expense_id"})
+		return
+	}
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	res, err := h.financeClient.SettleExpense(c.Request.Context(), &pb.SettleExpenseRequest{
+		HouseholdId: householdID,
+		ExpenseId:   expenseID,
+		UserId:      int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) DeleteExpense(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	expenseID, err := strconv.ParseInt(c.Param("expense_id"), 10, 64)
+	if err != nil || expenseID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid expense_id"})
+		return
+	}
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	res, err := h.financeClient.DeleteExpense(c.Request.Context(), &pb.DeleteExpenseRequest{
+		HouseholdId:     householdID,
+		ExpenseId:       expenseID,
+		RequesterUserId: int64(userID.(uint)),
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) GetRentStatus(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	res, err := h.financeClient.GetRentStatus(c.Request.Context(), &pb.GetRentStatusRequest{
+		HouseholdId: householdID,
+		UserId:      int64(userID.(uint)),
+		Period:      time.Now().Format("2006-01"),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) SetRentConfig(c *gin.Context) {
+	var body struct {
+		Amount float64 `json:"amount"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	if h.householdClient == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "household service unavailable"})
+		return
+	}
+	householdRes, err := h.householdClient.GetHousehold(c.Request.Context(), &pbHousehold.GetHouseholdRequest{
+		HouseholdId: householdID,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to verify household owner"})
+		return
+	}
+	if householdRes.Household.OwnerUserId != int64(userID.(uint)) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "only the household owner can set rent"})
+		return
+	}
+
+	res, err := h.financeClient.SetRentConfig(c.Request.Context(), &pb.SetRentConfigRequest{
+		HouseholdId: householdID,
+		Amount:      body.Amount,
+		DueDay:      1,
+		Period:      time.Now().Format("2006-01"),
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *GatewayHandler) MarkRentPaid(c *gin.Context) {
+	householdID, _ := strconv.ParseInt(c.Param("household_id"), 10, 64)
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	res, err := h.financeClient.MarkRentPaid(c.Request.Context(), &pb.MarkRentPaidRequest{
+		HouseholdId: householdID,
+		UserId:      int64(userID.(uint)),
+		Period:      time.Now().Format("2006-01"),
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, res)
 }

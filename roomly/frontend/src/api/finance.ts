@@ -25,6 +25,36 @@ export interface PairExpenseDetail {
   direction: string; // "owed_to_me" | "i_owe"
 }
 
+export interface ExpenseShare {
+  user_id: number;
+  amount: number;
+  paid_amount: number;
+  paid: boolean;
+}
+
+export interface Expense {
+  id: number;
+  household_id: number;
+  paid_by_user_id: number;
+  amount: number;
+  description: string;
+  date: string;
+}
+
+export interface ExpenseDetail {
+  expense: Expense;
+  shares: ExpenseShare[];
+  fully_paid: boolean;
+}
+
+export interface RentStatus {
+  household_id: number;
+  amount: number;
+  due_day: number;
+  period: string;
+  paid: boolean;
+}
+
 async function safeJson(res: Response): Promise<any> {
   const text = await res.text();
   try {
@@ -57,6 +87,37 @@ export const financeApi = {
     if (!res.ok) {
       const data = await safeJson(res).catch(() => ({}));
       throw new Error(data.error || `Failed to log expense (HTTP ${res.status})`);
+    }
+  },
+
+  async getExpenses(householdId: number, token: string): Promise<ExpenseDetail[]> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch expenses');
+    return data.expenses ?? [];
+  },
+
+  async payExpense(householdId: number, expenseId: number, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/${expenseId}/pay`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to pay expense');
+    }
+  },
+
+  async deleteExpense(householdId: number, expenseId: number, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/expenses/${expenseId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to remove expense');
     }
   },
 
@@ -127,6 +188,37 @@ export const financeApi = {
     if (!res.ok) {
       const data = await safeJson(res).catch(() => ({}));
       throw new Error(data.error || `Failed to settle debt (HTTP ${res.status})`);
+    }
+  },
+
+  async getRentStatus(householdId: number, token: string): Promise<RentStatus> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/rent`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch rent');
+    return data.rent;
+  },
+
+  async setRentAmount(householdId: number, amount: number, token: string): Promise<RentStatus> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/rent`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ amount: Math.round(amount * 100) / 100 }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to update rent');
+    return data.rent;
+  },
+
+  async markRentPaid(householdId: number, token: string): Promise<void> {
+    const res = await fetch(`${API_CONFIG.BASE_URL}/households/${householdId}/rent/pay`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await safeJson(res).catch(() => ({}));
+      throw new Error(data.error || 'Failed to mark rent as paid');
     }
   },
 };

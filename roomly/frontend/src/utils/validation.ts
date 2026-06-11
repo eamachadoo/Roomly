@@ -55,6 +55,14 @@ export function validatePhone(value: string): ValidationResult {
   if (!phone) {
     return { value: phone, error: 'Phone number is required.' };
   }
+  if (!/^\+?\d+$/.test(phone)) {
+    return { value: phone, error: 'Phone number can only include digits.' };
+  }
+
+  const digitCount = phone.replace(/\D/g, '').length;
+  if (digitCount < 3 || digitCount > 15) {
+    return { value: phone, error: 'Please enter a valid phone number.' };
+  }
 
   return { value: phone };
 }

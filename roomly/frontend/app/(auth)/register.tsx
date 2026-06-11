@@ -1,14 +1,22 @@
 // app/(auth)/register.tsx
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet } from 'react-native';
+import {
+    View, Text, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView,
+    Platform, ActivityIndicator, StyleSheet,
+} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { AuthStyles } from '../../src/styles/AuthStyles';
 import { Colors } from '../../src/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import AlertModal from '../../src/components/AlertModal';
+import CountryPhoneInput from '../../src/components/CountryPhoneInput';
 import { api } from '../../src/api/auth';
 import { INPUT_LIMITS, validateEmail, validatePassword, validatePhone } from '../../src/utils/validation';
+import {
+    buildInternationalPhone,
+    PORTUGAL_CALLING_CODE,
+} from '../../src/constants/countryCallingCodes';
 
 
 
@@ -16,6 +24,7 @@ export default function RegisterScreen() {
     const router = useRouter();
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
+    const [selectedCountry, setSelectedCountry] = useState(PORTUGAL_CALLING_CODE);
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -35,7 +44,11 @@ export default function RegisterScreen() {
             : undefined;
 
     const handleRegister = async () => {
-        const validatedPhone = validatePhone(phone);
+        const validatedNationalPhone = validatePhone(phone);
+        const internationalPhone = buildInternationalPhone(selectedCountry, validatedNationalPhone.value);
+        const validatedPhone = validatedNationalPhone.error
+            ? validatedNationalPhone
+            : validatePhone(internationalPhone);
         const validatedEmail = validateEmail(email);
         const validatedPasswordError = validatePassword(password);
         const validatedConfirmPasswordError = !confirmPassword
@@ -44,8 +57,8 @@ export default function RegisterScreen() {
                 ? 'Passwords do not match.'
                 : undefined;
 
-        if (validatedPhone.value !== phone) {
-            setPhone(validatedPhone.value);
+        if (validatedNationalPhone.value !== phone) {
+            setPhone(validatedNationalPhone.value);
         }
         if (validatedEmail.value !== email) {
             setEmail(validatedEmail.value);
@@ -98,16 +111,15 @@ export default function RegisterScreen() {
                         {/* --- Phone Input Group --- */}
                         <View style={AuthStyles.inputGroup}>
                             <Text style={AuthStyles.label}>Phone Number</Text>
-                            <TextInput
-                                style={[styles.input, phoneError ? { borderColor: Colors.error } : null]}
-                                placeholder={focusedField === 'phone' ? '' : '(+000) 12345'}
+                            <CountryPhoneInput
                                 value={phone}
                                 onChangeText={setPhone}
+                                selectedCountry={selectedCountry}
+                                onSelectCountry={setSelectedCountry}
+                                hasError={!!phoneError}
+                                placeholder={focusedField === 'phone' ? '' : 'Phone number'}
                                 onFocus={() => setFocusedField('phone')}
                                 onBlur={() => setFocusedField(null)}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                                keyboardType="phone-pad"
                             />
                             {phoneError && <Text style={AuthStyles.fieldError}>{phoneError}</Text>}
                         </View>
