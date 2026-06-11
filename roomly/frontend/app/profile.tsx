@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background_light,
     },
     header: {
-        height: 73,
+        paddingBottom: 14,
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 16,
