@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import {
-    View, Text, ScrollView, StyleSheet, ActivityIndicator,
+    View, Text, StyleSheet, ActivityIndicator,
     TouchableOpacity, AppState,
 } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -136,6 +138,11 @@ export default function HouseScreen() {
             }
         };
         loadFairness();
+        return () => {
+            setInviteCode(null);
+            if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+            expiresAtRef.current = 0;
+        };
     }, [focusedHousehold]));
 
     useEffect(() => {
@@ -212,11 +219,15 @@ export default function HouseScreen() {
                     ))}
 
                     {inviteCode ? (
-                        <View style={styles.codeBox}>
-                            <Text style={styles.codeLabel}>Invite Code</Text>
+                        <TouchableOpacity
+                            style={styles.codeBox}
+                            onPress={() => Clipboard.setStringAsync(inviteCode)}
+                            activeOpacity={0.7}
+                        >
+                            <Text style={styles.codeLabel}>Invite Code · Tap to copy</Text>
                             <Text style={styles.codeText}>{inviteCode}</Text>
                             <Text style={styles.codeTimer}>Expires in {formatTime(secondsLeft)}</Text>
-                        </View>
+                        </TouchableOpacity>
                     ) : (
                         <TouchableOpacity
                             style={styles.dashedButton}

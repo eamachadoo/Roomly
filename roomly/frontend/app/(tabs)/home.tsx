@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
-    View, Text, ScrollView, StyleSheet,
+    View, Text, StyleSheet,
     TouchableOpacity, ActivityIndicator, Animated, Image,
 } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
