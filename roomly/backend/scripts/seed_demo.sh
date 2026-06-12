@@ -69,7 +69,19 @@ ANA_ID=$(curl -s "$API/me" -H "Authorization: Bearer $TOKEN_ANA" | grep -o '"use
 BRUNO_ID=$(curl -s "$API/me" -H "Authorization: Bearer $TOKEN_BRUNO" | grep -o '"user_id":[0-9]*' | grep -o '[0-9]*')
 CARLOS_ID=$(curl -s "$API/me" -H "Authorization: Bearer $TOKEN_CARLOS" | grep -o '"user_id":[0-9]*' | grep -o '[0-9]*')
 
-echo "   Tokens obtidos (IDs: Ana=$ANA_ID Bruno=$BRUNO_ID Carlos=$CARLOS_ID)"
+curl -s -X PUT "$API/account" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN_ANA" \
+  -d '{"name":"Ana Costa","phone":"+351910000001"}' > /dev/null
+
+curl -s -X PUT "$API/account" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN_BRUNO" \
+  -d '{"name":"Bruno Silva","phone":"+351910000002"}' > /dev/null
+
+curl -s -X PUT "$API/account" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN_CARLOS" \
+  -d '{"name":"Carlos Ferreira","phone":"+351910000003"}' > /dev/null
+
+echo "   Tokens obtidos e nomes definidos (IDs: Ana=$ANA_ID Bruno=$BRUNO_ID Carlos=$CARLOS_ID)"
 
 # ── 3. Criar household e convidar membros ─────────────────────────────────────
 

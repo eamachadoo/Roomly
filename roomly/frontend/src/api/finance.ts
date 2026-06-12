@@ -64,6 +64,29 @@ async function safeJson(res: Response): Promise<any> {
   }
 }
 
+const n = (v: unknown): number => (v === undefined || v === null || v === '' ? 0 : Number(v));
+
+function normalizeExpenseDetail(d: any): ExpenseDetail {
+  const exp = d.expense ?? d;
+  return {
+    expense: {
+      id: exp.id,
+      household_id: exp.household_id,
+      paid_by_user_id: exp.paid_by_user_id,
+      amount: n(exp.amount),
+      description: exp.description ?? '',
+      date: exp.date ?? '',
+    },
+    shares: (d.shares ?? []).map((s: any) => ({
+      user_id: s.user_id,
+      amount: n(s.amount),
+      paid_amount: n(s.paid_amount),
+      paid: s.paid ?? false,
+    })),
+    fully_paid: d.fully_paid ?? false,
+  };
+}
+
 export const financeApi = {
   async logExpense(
     householdId: number,
@@ -96,7 +119,7 @@ export const financeApi = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to fetch expenses');
-    return data.expenses ?? [];
+    return (data.expenses ?? []).map(normalizeExpenseDetail);
   },
 
   async payExpense(householdId: number, expenseId: number, token: string): Promise<void> {
@@ -127,7 +150,7 @@ export const financeApi = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to fetch balance');
-    return data.balances ?? [];
+    return (data.balances ?? []).map((b: any) => ({ user_id: b.user_id, amount: n(b.amount) }));
   },
 
   async getBreakdown(householdId: number, otherUserId: number, token: string): Promise<PairExpenseDetail[]> {
@@ -136,7 +159,7 @@ export const financeApi = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to fetch breakdown');
-    return data.items ?? [];
+    return (data.items ?? []).map((i: any) => ({ ...i, amount: n(i.amount) }));
   },
 
   async getPairwiseBalances(householdId: number, token: string): Promise<PairBalance[]> {
@@ -145,7 +168,7 @@ export const financeApi = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || 'Failed to fetch balances');
-    return data.balances ?? [];
+    return (data.balances ?? []).map((b: any) => ({ other_user_id: b.other_user_id, amount: n(b.amount) }));
   },
 
   async getDebts(householdId: number, token: string): Promise<Debt[]> {
