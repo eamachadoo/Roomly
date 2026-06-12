@@ -76,7 +76,7 @@ export function AddExpenseModal({
         <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
             <KeyboardAvoidingView
                 style={styles.overlay}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
                 <View style={styles.sheet}>
                     <View style={styles.header}>
@@ -205,7 +205,7 @@ export function RentAmountModal({
         <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
             <KeyboardAvoidingView
                 style={[styles.overlay, styles.centeredOverlay]}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
                 <View style={styles.dialog}>
                     <View style={styles.header}>

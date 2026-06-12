@@ -479,7 +479,7 @@ export default function ShopScreen() {
             >
                 <KeyboardAvoidingView
                     style={styles.modalOverlay}
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 >
                     <KeyboardDismissView style={styles.modalDismissArea}>
                         <View style={styles.modalCard}>
